@@ -82,7 +82,9 @@ Rules to know before tuning:
 
 `rotationOrder` (the bench depth chart) is the roster's contribution
 ([roster.md](roster.md)); `rotationDepth` and `substitutionAggressiveness` are how the coach
-uses that chart.
+uses that chart. Who comes in reads position first and the chart second: the first player
+in the window who shares a position group with the one going out, else the freshest in it
+([game.md](game.md) *Rotation*).
 
 ## Not yet modelled
 

@@ -9,7 +9,7 @@
 '   diagram SCREEN-SIZED: past ~2,000px it stops being readable long before it stops
 '   rendering. ⚠ `-checkonly` does not lay out and does not catch deprecated syntax
 '   that renders as a warning box — look at the PNG.)
-title RotationState — between-possession substitution\n//§3.5 fatigue · §3.13 foul trouble · §3.14a technicals · §3.24 check-outs · §3.25 cadence//
+title RotationState — between-possession substitution\n//§3.5 fatigue · §3.13 foul trouble · §3.14a technicals · §3.24 check-outs · §3.25 cadence · §3.26 who comes in//
 
 skinparam ActivityDiamondFontSize 11
 skinparam ActivityFontSize 12
@@ -39,7 +39,7 @@ endif
 :**hard** — force off any fouled-out OR ejected player
 //isFouledOut() || isEjected() || isEjectedForFlagrant()//
 //(fouls >= 6 · technicalFouls >= 2 · flagrantTwos >= 1)//
-→ sub from full roster
+→ sub from the **full bench** (who comes in: below)
 records the swap: **FOULED_OUT**, else **EJECTED**;
 if (**soft** — an on-floor player at 3+ fouls\nwith a NEW foul since his last decision?) then (yes)
   if (**closing window?**\n//last 10% of regulation, or overtime//) then (yes)
@@ -49,7 +49,7 @@ if (**soft** — an on-floor player at 3+ fouls\nwith a NEW foul since his last 
     :roll the sit **once for that foul**
     //P = base(fouls) × subAggressiveness × value × roster//
     (a miss or a yield also uses up the decision);
-    if (sit, and an eligible, unheld replacement\nin the //rotationDepth// window?) then (yes)
+    if (sit, and an eligible, unheld replacement\nin the //rotationDepth// window?\n//(who comes in: below)//) then (yes)
       :swap — records **FOUL_TROUBLE**
       **held off until the next period**
       //(or until the closing window opens)//;
@@ -61,9 +61,21 @@ else (no)
 endif
 :fatigue sub — pull the most-tired player below
 //subAggressiveness// threshold (starters lower)
-for the freshest in the //rotationDepth// window who is
-**not held** and rested to the **re-entry threshold**
+from the //rotationDepth// window: players **not held**
+and rested to the **re-entry threshold**
+(who comes in: left)
 records the swap: **FATIGUE**;
+note left
+  **Who comes in — every path, from that path's pool:**
+  the first in **squad order** (rested starters, then
+  //rotationOrder//) who **shares a position group**
+  with the player going out:
+  GUARDS PG CG SG W SF · FORWARDS W SF F PF FC
+  BIGS PF F FC C.
+  **No one shares a group** → the freshest eligible
+  player in the same pool.
+  The pool is never widened to find a match.
+end note
 note right
   Three tiers: **hard/forced · soft/preference · fatigue**.
   Ejection extends the HARD tier via the `eligible(...)`

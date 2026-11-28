@@ -128,8 +128,9 @@ Size caps (`MAX_ACTIVE_ROSTER = 15`, `MAX_MINORS = 5` in `GametimeServiceImp`):
 - **Minors cap (5)** = count of `MINORS`. A sign never lands in `MINORS`, so this
   is purely a lineup-PUT invariant (400).
 - **Position** — intentionally unconstrained: there are no position minimums or
-  maximums. A team may carry any positional mix; a lopsided roster is punished by
-  the game engine, not an API rule.
+  maximums. A team may carry any positional mix. The engine matches a substitute's
+  position group to the player going out within the coach's `rotationDepth` window; a
+  window with no player of that group plays someone from another group instead.
 
 ## How gameplay consumes the roster
 
@@ -142,14 +143,16 @@ Size caps (`MAX_ACTIVE_ROSTER = 15`, `MAX_MINORS = 5` in `GametimeServiceImp`):
 `MINORS` player not yet slotted) never enters the squad and never plays.
 
 The two fields this domain owns cross into gameplay at exactly this point:
-`lineupRole == STARTER` becomes `PlayerGameState.isStarter()`, and `rotationOrder` becomes
-the bench queue `RotationState` draws from. The engine's rotation rules (fatigue subs,
+`lineupRole == STARTER` becomes `PlayerGameState.isStarter()`, `rotationOrder` becomes
+the bench queue `RotationState` draws from, and `Player.position` decides which of that
+queue may replace whom. The engine's rotation rules (fatigue subs,
 foul-trouble subs, disqualification, the on-floor five as the pool for technicals) are in
 [game.md](game.md); how the coach uses the bench queue is in [coach.md](coach.md).
 
 - **The squad list is not ordered by priority.** Starters are appended in whatever order
   `team.getPlayers()` returns, and starters carry a null `rotationOrder`, so squad indices
-  0–4 are unordered among themselves; only indices 5+ carry real priority. Anything that
+  0–4 are unordered among themselves; only indices 5+ carry real priority. When two benched
+  starters could both replace someone, that arbitrary order picks between them. Anything that
   needs "how good is this player" must use a skill composite
   (`PlayerGameState.valueComposite()`), never a position in this list.
 - **Simulation never writes back to the roster.** In-game substitutions, fatigue, foul-outs

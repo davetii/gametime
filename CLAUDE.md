@@ -124,7 +124,7 @@ gametime-service/      Multi-module Maven (Spring Boot 4.1.2)
   gametime-tools/      Build-time tools: generates docs/constants.md (no dependency on gametime-app)
 ```
 
-**Current state:** §3.24, check-in/check-out events (#050), is the latest engine sub-phase —
+**Current state:** §3.26, substitution selection (#052), is the latest engine sub-phase —
 **not the last** (see Part 1). Phase 4 (#045, statistics) has shipped; §3.23 opened the
 Phase 3 revisit, and its next design pass is up.
 

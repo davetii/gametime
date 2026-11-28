@@ -158,7 +158,8 @@ public class GameSimulator {
         return new SimResult(gameId, homeTeamId, awayTeamId,
                 homeScore, awayScore,
                 data.getPeriods(), data.getEvents().size(),
-                data.getOnFloorEnergySum(), data.getOnFloorFatigueFactorSum(), data.getOnFloorSamples());
+                data.getOnFloorEnergySum(), data.getOnFloorFatigueFactorSum(), data.getOnFloorSamples(),
+                data.getSubstitutionMix());
     }
 
     /**

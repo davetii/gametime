@@ -30,6 +30,7 @@ public class GameData {
     private double onFloorEnergySum;
     private double onFloorFatigueFactorSum;
     private long onFloorSamples;
+    private SubstitutionMix substitutionMix = SubstitutionMix.NONE;
 
     public void addEvent(String offTeamId, String defTeamId, int period,
                          int sequence, PlayType playType, String outcome,
@@ -98,6 +99,21 @@ public class GameData {
             onFloorSamples++;
         }
     }
+
+    /** Adds one substitution to the mix tally (#052 G). */
+    void addSwap(RotationState.Swap swap) {
+        substitutionMix = substitutionMix.plus(new SubstitutionMix(1, swap.fallback() ? 1 : 0,
+                swap.out().sharesGroupWith(swap.in()) ? 0 : 1, 0, 0, 0));
+    }
+
+    /** Adds one team's five, after that step's subs, to the floor-mix tally (#052 G). */
+    void addLineup(List<PlayerGameState> onFloor) {
+        boolean guard = onFloor.stream().anyMatch(p -> p.isIn(PositionGroup.GUARDS));
+        boolean big = onFloor.stream().anyMatch(p -> p.isIn(PositionGroup.BIGS));
+        substitutionMix = substitutionMix.plus(new SubstitutionMix(0, 0, 0, 1, guard ? 0 : 1, big ? 0 : 1));
+    }
+
+    public SubstitutionMix getSubstitutionMix() { return substitutionMix; }
 
     public double getOnFloorEnergySum() { return onFloorEnergySum; }
     public double getOnFloorFatigueFactorSum() { return onFloorFatigueFactorSum; }

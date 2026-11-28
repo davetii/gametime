@@ -505,3 +505,17 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **J** — the harness adds minutes per stint and on-floor energy.
 - **K** — built, 10 seeds, no re-tune: 30.6 subs, 6.75-min stints, foul-outs 0.27, as prototyped. 3P% +0.44 and top slot 37.3 are **accepted gaps (user calls)**. ⚠ The sub thresholds cannot pull slot 1 into band → `gametime-asb`.
 - **L** — `gametime-qs7` (plus/minus) does not wait on this phase.
+
+### 052 — Substitution selection (§3.26, `gametime-a0f`)
+
+**Date**: 2026-11
+
+- **A** — **three position groups**: GUARDS `PG CG SG W SF` · FORWARDS `W SF F PF FC` · BIGS `PF F FC C`. A replacement must **share a group** with the player going out. One swap at a time; no rule about what the five must hold (user call).
+- **B** — **among the matches, the first in squad order** (user call: rotation order): rested starters first, then the bench by `rotationOrder`. Replaces freshest-first; starters still return first (#023 C).
+- **C** — **no match → the freshest eligible player in the same pool**, today's rule.
+- **D** — **the match runs inside each path's existing pool** (#051 B, E, I): the coach's depth chart decides (user call), so VAN, with no guard in its first four, plays a big for a guard.
+- **E** — **every path uses it**: fatigue, foul trouble, foul-out, ejection (user call). A forced sub still always happens when anyone is eligible (#051 I).
+- **F** — no RNG drawn (#051 H). `Player.position` is read as a roster fact, as the jump ball reads it (#049 C).
+- **G** — the harness adds the fallback share, the cross-group share and the share of possessions with no guard or no big on the floor: **watch-only, no target** (user call). The guard rails are subs, stints and minutes by slot.
+- **H** — built, 10 seeds, no re-tune, as prototyped: cross-group swaps 44% → 20%, subs 30.6 → 31.1, stints 6.75 → 6.66, foul-outs 0.27 → 0.30, every other row within noise. No seeded test re-baselined. ⚠ The fallback share (~20%) is set by how few bench players are rested at once, not by roster gaps: only VAN lacks a guard in its first four. ⚠ Floors with no guard barely move (1.3% → 1.1%): the rule changes who comes in, not the floor's mix.
+- **I** — out of scope: when a player returns (#051 C), group substitutions (`gametime-adz`), late-game swaps (`gametime-zii`).

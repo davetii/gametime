@@ -1346,4 +1346,208 @@ class RotationStateTest {
         assertEquals(1, r.drainSwaps().size());
         assertTrue(r.drainSwaps().isEmpty());
     }
+
+    // ---------- §3.26: substitution selection — groups, squad order, the fallback (#052) ----------
+
+    /** A player at a position; an energy attribute of 0 means he never recovers on the bench. */
+    private PlayerGameState positioned(String id, LineupRole role, Integer order, int energy,
+                                       PositionEnum position) {
+        return TestPlayerFactory.createRotationPlayer(id, "T", 10.0, role, order, 10, energy, position);
+    }
+
+    /** Starters PG SG SF PF C, then a fully rested bench at the given positions (rotationOrder 1..n). */
+    private List<PlayerGameState> positionedSquad(PositionEnum... bench) {
+        List<PlayerGameState> squad = new ArrayList<>();
+        PositionEnum[] five = {PositionEnum.PG, PositionEnum.SG, PositionEnum.SF, PositionEnum.PF, PositionEnum.C};
+        for (int i = 0; i < 5; i++) {
+            squad.add(positioned("S" + (i + 1), LineupRole.STARTER, null, 10, five[i]));
+        }
+        for (int i = 0; i < bench.length; i++) {
+            squad.add(positioned("B" + (i + 1), LineupRole.ROTATION, i + 1, 10, bench[i]));
+        }
+        return squad;
+    }
+
+    /** Swaps a squad slot for a non-recovering player at the same slot and position, drained below {@code ceiling}. */
+    private PlayerGameState nonRecovering(List<PlayerGameState> squad, int index, PositionEnum position,
+                                          double ceiling) {
+        PlayerGameState old = squad.get(index);
+        PlayerGameState p = positioned(old.getPlayerId(), old.isStarter() ? LineupRole.STARTER : LineupRole.ROTATION,
+                old.getRotationOrder(), 0, position);
+        drainBelow(p, ceiling);
+        squad.set(index, p);
+        return p;
+    }
+
+    private static void drainBelow(PlayerGameState p, double ceiling) {
+        while (p.getCurrentEnergy() >= ceiling) {
+            p.drainForPossession();
+        }
+    }
+
+    private static RotationState.Swap onlySwap(RotationState r) {
+        List<RotationState.Swap> swaps = r.drainSwaps();
+        assertEquals(1, swaps.size(), "exactly one swap: " + swaps);
+        return swaps.get(0);
+    }
+
+    @Test
+    void aGroupMatchBeatsAFresherCrossGroupPlayer() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.C, PositionEnum.SG);
+        PlayerGameState center = squad.get(5);
+        PlayerGameState guard = nonRecovering(squad, 6, PositionEnum.SG, 97.0);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        drainBelow(squad.get(0), 40.0);
+
+        r.advancePossession(rng());
+
+        assertTrue(center.getCurrentEnergy() > guard.getCurrentEnergy(), "the center is the fresher of the two");
+        RotationState.Swap swap = onlySwap(r);
+        assertSame(squad.get(0), swap.out());
+        assertSame(guard, swap.in(), "a tired point guard is replaced by the guard, not the fresher center");
+        assertFalse(swap.fallback());
+    }
+
+    @Test
+    void amongTheMatchesBenchOrderBeatsEnergy() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.SG, PositionEnum.PG);
+        PlayerGameState first = nonRecovering(squad, 5, PositionEnum.SG, 97.0);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        drainBelow(squad.get(0), 40.0);
+
+        r.advancePossession(rng());
+
+        assertSame(first, onlySwap(r).in(), "the first bench guard comes in though the second is fresher");
+    }
+
+    @Test
+    void aRestedStarterBeatsTheFirstBenchPlayer() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.PG, PositionEnum.SG);
+        PlayerGameState starter = squad.get(0);
+        PlayerGameState secondGuard = squad.get(1);
+        PlayerGameState benchGuard = squad.get(6);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        drainBelow(starter, 40.0);
+        r.advancePossession(rng());
+        assertSame(squad.get(5), onlySwap(r).in());
+        for (int i = 0; i < 40 && starter.getCurrentEnergy() < SimConfig.MAX_ENERGY; i++) {
+            r.advancePossession(rng());
+        }
+        assertTrue(r.drainSwaps().isEmpty(), "nobody else tired while the starter rested");
+        for (int i = 0; i < 4; i++) {
+            starter.drainForPossession(); // rested, but less fresh than the untouched bench guard
+        }
+        drainBelow(secondGuard, 40.0);
+
+        r.advancePossession(rng());
+
+        assertTrue(starter.getCurrentEnergy() >= config.subReentryEnergyThreshold());
+        assertTrue(benchGuard.getCurrentEnergy() > starter.getCurrentEnergy());
+        RotationState.Swap swap = onlySwap(r);
+        assertSame(secondGuard, swap.out());
+        assertSame(starter, swap.in(), "the rested starter returns ahead of the fresher bench guard");
+    }
+
+    @Test
+    void withNoGroupMatchTheFreshestInThePoolComesIn() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.C, PositionEnum.FC);
+        nonRecovering(squad, 5, PositionEnum.C, 97.0);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        drainBelow(squad.get(0), 40.0);
+
+        r.advancePossession(rng());
+
+        RotationState.Swap swap = onlySwap(r);
+        assertSame(squad.get(6), swap.in(), "no guard on the bench: the fresher big comes in");
+        assertTrue(swap.fallback());
+    }
+
+    @Test
+    void aForcedSubTakesAGroupMatchFromBeyondTheWindow() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.C, PositionEnum.C, PositionEnum.C,
+                PositionEnum.PG, PositionEnum.SG);
+        RotationState r = rotation(squad, coachMods(1, 10));
+        foul(squad.get(0), config.foulOutLimit());
+        eject(squad.get(1));
+
+        r.advancePossession(rng());
+
+        List<RotationState.Swap> swaps = r.drainSwaps();
+        assertEquals(List.of(squad.get(8), squad.get(9)), swaps.stream().map(RotationState.Swap::in).toList(),
+                "the foul-out and the ejection both reach the deep bench for a guard");
+        assertTrue(swaps.stream().noneMatch(RotationState.Swap::fallback));
+    }
+
+    @Test
+    void aForcedSubWithOnlyCrossGroupPlayersStillReplacesHim() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.C, PositionEnum.FC);
+        nonRecovering(squad, 5, PositionEnum.C, 97.0);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        foul(squad.get(0), config.foulOutLimit());
+
+        r.advancePossession(rng());
+
+        assertFalse(r.onFloor().contains(squad.get(0)), "a disqualified player is replaced whenever anyone is eligible");
+        RotationState.Swap swap = onlySwap(r);
+        assertSame(squad.get(6), swap.in());
+        assertTrue(swap.fallback());
+    }
+
+    @Test
+    void aFoulTroubleSubFollowsTheGroups() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.C, PositionEnum.SG);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        foul(squad.get(0), 5);
+
+        r.advancePossession(foulRollOnly(0.0));
+
+        RotationState.Swap swap = onlySwap(r);
+        assertEquals(PossessionEngine.FOUL_TROUBLE_OUTCOME, swap.cause());
+        assertSame(squad.get(6), swap.in(), "the foul-troubled point guard sits for the guard, not the first big");
+    }
+
+    @Test
+    void aSquadWithNoGuardInTheWindowPlaysABigForAGuard() {
+        // VAN's shape: the first four bench slots are FC FC F F; the guard is fifth, outside the window.
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.FC, PositionEnum.FC, PositionEnum.F,
+                PositionEnum.F, PositionEnum.PG);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        drainBelow(squad.get(0), 40.0);
+
+        r.advancePossession(rng());
+
+        RotationState.Swap swap = onlySwap(r);
+        assertSame(squad.get(5), swap.in(), "the freshest in the window, ties by squad order");
+        assertTrue(swap.fallback());
+        assertFalse(r.onFloor().contains(squad.get(9)), "the coach's window is not widened to find a guard");
+    }
+
+    @Test
+    void aWingMatchesBothGuardsAndForwards() {
+        List<PlayerGameState> forGuard = positionedSquad(PositionEnum.C, PositionEnum.W);
+        RotationState r = rotation(forGuard, CoachModifiers.neutral());
+        drainBelow(forGuard.get(0), 40.0);
+        r.advancePossession(rng());
+        assertSame(forGuard.get(6), onlySwap(r).in(), "a W covers a point guard");
+
+        List<PlayerGameState> forForward = positionedSquad(PositionEnum.PG, PositionEnum.SF);
+        RotationState r2 = rotation(forForward, CoachModifiers.neutral());
+        drainBelow(forForward.get(3), 40.0);
+        r2.advancePossession(rng());
+        assertSame(forForward.get(6), onlySwap(r2).in(), "an SF covers a power forward");
+    }
+
+    @Test
+    void theGroupRuleDrawsNothing() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.C, PositionEnum.FC);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        drainBelow(squad.get(0), 40.0);
+        foul(squad.get(1), config.foulOutLimit());
+        CountingRng counting = new CountingRng();
+
+        r.advancePossession(counting);
+
+        assertEquals(2, r.drainSwaps().size());
+        assertEquals(3, counting.draws, "a fallback and a forced sub add no draw (#051 H)");
+    }
 }

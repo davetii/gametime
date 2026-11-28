@@ -160,7 +160,16 @@ class TestPlayerFactory {
     static PlayerGameState createRotationPlayer(String id, String teamId, double allSkillLevel,
                                                 LineupRole role, Integer rotationOrder,
                                                 int endurance, int energy) {
+        return createRotationPlayer(id, teamId, allSkillLevel, role, rotationOrder, endurance, energy, null);
+    }
+
+    /** §3.26 overload: the same rotation player at an explicit position (#052 A). */
+    static PlayerGameState createRotationPlayer(String id, String teamId, double allSkillLevel,
+                                                LineupRole role, Integer rotationOrder,
+                                                int endurance, int energy,
+                                                Player.PositionEnum position) {
         Player player = new Player();
+        player.setPosition(position);
         player.setId(id);
         player.setEndurance(endurance);
         player.setEnergy(energy);

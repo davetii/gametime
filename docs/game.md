@@ -174,11 +174,18 @@ the tiers. What it does not carry:
   unconditionally at a fixed point (the committer draw even when discarded), so the seed
   stream never forks on rotation state. The step is reproducible from the seed but not
   RNG-free.
+- **Who comes in** is the same rule on every path (fatigue, foul trouble, foul-out,
+  ejection), applied inside that path's pool. Positions fall into three groups: guards
+  (`PG CG SG W SF`), forwards (`W SF F PF FC`) and bigs (`PF F FC C`). The replacement is
+  the first eligible player in squad order who shares a group with the player going out:
+  benched starters first, then the bench by `rotationOrder`. If nobody in the pool shares a
+  group, the freshest eligible player comes in instead. The pool is never widened to find a
+  match, and nothing constrains what the five as a whole must hold.
 - **Fatigue sub**: the most-tired on-floor player below his energy threshold
   (`sim.base-sub-energy-threshold` × the coach factor, lower for starters by
-  `sim.starter-sub-threshold-bonus`) is replaced by the freshest bench player in the
-  `rotationDepth` window who is rested to `sim.sub-reentry-energy-threshold` and fresher than
-  him. If nobody is rested enough he stays on. Energy drains each possession on the floor
+  `sim.starter-sub-threshold-bonus`) is replaced from the bench players in the
+  `rotationDepth` window who are rested to `sim.sub-reentry-energy-threshold` and fresher
+  than him. If nobody is rested enough he stays on. Energy drains each possession on the floor
   and recovers on the bench at about twice that rate, so a starter plays long stretches and
   sits until he is nearly fresh.
 - **Fatigue is a multiplier, not a gate.** `effectiveSkill = skill × fatigueFactor(energy)`
@@ -200,8 +207,8 @@ substitution.
 - **It protects the best players more**, the inverse of fatigue, where starters tolerate
   more. Value is a derived defense-leaning composite (`PlayerGameState.valueComposite()`)
   combined with the `lineupRole`/`rotationOrder` signal.
-- **It yields**: it draws only from the `rotationDepth` window and fires only if an
-  eligible replacement who is not himself held exists. Otherwise the player keeps playing.
+- **It yields**: it draws only from the `rotationDepth` window, by the same group rule, and
+  fires only if an eligible replacement who is not himself held exists. Otherwise the player keeps playing.
 - **Held until the next period**: a player benched for fouls is left out of both soft
   subs' pools for the rest of the period, then returns through the fatigue sub like anyone
   else. A fouled-out player never returns.
@@ -210,7 +217,8 @@ substitution.
   The hold does not apply there, and a new foul is judged but never benches anyone. The
   fatigue rules, the re-entry threshold included, are unchanged.
 - **The forced removal ignores all of this**: a fouled-out or ejected player is replaced at
-  once from the whole bench, by a held or under-rested player if that is who is eligible.
+  once from the whole bench, by the group rule over all of it, and by a held, under-rested
+  or cross-group player if that is who is eligible.
 
 ### Technical fouls
 
