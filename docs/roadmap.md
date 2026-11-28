@@ -2,7 +2,7 @@
 
 Basketball simulation game — 40-team league with attribute-driven gameplay, season management, and a React frontend.
 
-_Last updated: 2026-11. **Next: the Phase 3 revisit**, starting with `gametime-3sc`._
+_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.24 (`gametime-3sc`) is execute-ready._
 
 ## What Exists Today
 
@@ -108,9 +108,8 @@ confusion.
 - [x] **§3.23 The jump ball** *(2026-11, [decisions.md](decisions.md) #049)*: a tip opens
   the game and each overtime; an alternating arrow sets who starts Q2–Q4. No re-tune; no
   seeded test re-baselined.
-- [ ] **Next candidate** `gametime-3sc`: check-in/check-out events for starters and
-  substitutions. When it lands, `box_score.started` and `team_id` are derived from the log
-  instead; the columns stay. Its design pass is still open.
+- [ ] **§3.24 Check-in/check-out events** *(designed 2026-11, [decisions.md](decisions.md)
+  #050, `gametime-3sc`)*: execute-ready in [todo.md](todo.md).
 - **Candidates** are the engine and calibration beads (`bd list --label engine`,
   `bd list --status deferred --label idea`). Its design pass picks which become sub-phases.
 - **Not a Phase 5 gate by default.** The design pass decides what must land before season
