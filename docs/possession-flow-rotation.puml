@@ -9,7 +9,7 @@
 '   diagram SCREEN-SIZED: past ~2,000px it stops being readable long before it stops
 '   rendering. ⚠ `-checkonly` does not lay out and does not catch deprecated syntax
 '   that renders as a warning box — look at the PNG.)
-title RotationState — between-possession substitution\n//§3.5 fatigue · §3.13 foul trouble · §3.14a technicals · §3.24 check-outs//
+title RotationState — between-possession substitution\n//§3.5 fatigue · §3.13 foul trouble · §3.14a technicals · §3.24 check-outs · §3.25 cadence//
 
 skinparam ActivityDiamondFontSize 11
 skinparam ActivityFontSize 12
@@ -41,13 +41,28 @@ endif
 //(fouls >= 6 · technicalFouls >= 2 · flagrantTwos >= 1)//
 → sub from full roster
 records the swap: **FOULED_OUT**, else **EJECTED**;
-:**soft** — foul-trouble sub
-//P = base(fouls) × subAggressiveness × value × roster//
-from //rotationDepth// window only; yields if bench can't cover
-records the swap: **FOUL_TROUBLE**;
-:fatigue sub — pull most-tired starter below
-//subAggressiveness// threshold for freshest bench
-within //rotationDepth//; starters pulled later / return first
+if (**soft** — an on-floor player at 3+ fouls\nwith a NEW foul since his last decision?) then (yes)
+  if (**closing window?**\n//last 10% of regulation, or overtime//) then (yes)
+    :decision used up — **nobody new is benched**
+    for fouls in the closing window;
+  else (no)
+    :roll the sit **once for that foul**
+    //P = base(fouls) × subAggressiveness × value × roster//
+    (a miss or a yield also uses up the decision);
+    if (sit, and an eligible replacement\nin the //rotationDepth// window?) then (yes)
+      :swap — records **FOUL_TROUBLE**
+      **held off until the next period**
+      //(or until the closing window opens)//;
+    else (no)
+      :he stays on until his next foul;
+    endif
+  endif
+else (no)
+endif
+:fatigue sub — pull the most-tired player below
+//subAggressiveness// threshold (starters lower)
+for the freshest in the //rotationDepth// window who is
+**not held** and rested to the **re-entry threshold**
 records the swap: **FATIGUE**;
 note right
   Three tiers: **hard/forced · soft/preference · fatigue**.
@@ -63,10 +78,12 @@ note right
   No swap, no record: a disqualified player kept on
   by the never-below-5 rule logs nothing.
   The soft rule protects the BEST players MORE — the deliberate
-  inverse of the fatigue rule's starter tolerance. Sticky sit:
-  return is EARNED via the fatigue freshness path, never
-  re-rolled. onFloor() is always exactly 5. A fouled-out
-  player NEVER returns.
+  inverse of the fatigue rule's starter tolerance. A held
+  player returns at the next period or when the closing
+  window opens, through the fatigue path.
+  The forced tier ignores the hold and the re-entry threshold.
+  onFloor() is always exactly 5. A fouled-out player NEVER
+  returns.
 end note
 
 :→ the possession begins

@@ -488,3 +488,20 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **F** — an on-floor interval closes at the next `CHECK_OUT` or the end of the game: no check-outs at period or game end; lineups carry across periods. A disqualified player kept on by the never-below-5 rule emits nothing.
 - **G** — `box_score.started` (a `STARTER` check-in), took-the-floor (any `CHECK_IN`) and `team_id` come from the log, and the #045 B guard compares each with `PlayerGameState`; a mismatch throws. Minutes are unchanged (#023 A): the log has no possession marker.
 - **H** — **behavior-neutral**: no RNG drawn, no decision reads the new events. The proof is a same-seed harness run before and after, box scores identical line for line. ⚠ Tests that index into the event list shift; that is expected, not a finding.
+
+### 051 — Substitution cadence (§3.25, `gametime-3m6`)
+
+**Date**: 2026-11
+
+- **A** — **target: 31.1 subs per team-game** (`TARGET`, user call), ESPN play-by-play, all 1,231 games of 2025-26, break subs included (the engine has no breaks). Stint 6.9 min (starters 7.5, bench 5.7) is a `ballpark`.
+- **B** — **players tire and recover more slowly** (drain `2.6 → 1.4`, recovery `5.5 → 2.96`, ratio kept) and **return only when rested** to `sim.sub-reentry-energy-threshold` (95). No minimum-minutes timer. ⚠ The threshold alone barely helps (87.5 → 81.3 subs); slower tiring is what lengthens stints.
+- **C** — this phase decides **when** a player leaves or returns, the re-entry threshold included; `gametime-a0f` decides **which** bench player comes in.
+- **D** — **the foul-trouble bench decision is made once per new foul**, not re-rolled every possession; the sit curve keeps its values. Supersedes #031 D. `sim.foul-trouble-freshness-margin` is removed (64 tunables).
+- **E** — **a player benched for fouls sits until the next period**. ⚠ Returning sooner raises foul-outs (no hold: 0.34).
+- **F** — **the closing window**: the last 10% of regulation (`CLOSING_WINDOW_FRACTION`, ~5 min) and all of overtime. Players benched for fouls may return; nobody new is benched for fouls. Foul-outs 0.21 → 0.27, the accepted cost (user call). ⚠ Rejected: no limits at all late (late subs +40% vs a real +15%).
+- **G** — subs are still checked between every possession; no fixed sub moments.
+- **H** — randomness unchanged: three draws every possession, so a seed replays the same game.
+- **I** — a foul-out or ejection is replaced at once, even by a player B, E or F would keep benched.
+- **J** — the harness adds minutes per stint and on-floor energy.
+- **K** — prototype, 10 seeds: 30.6 subs, 6.75-min stints, foul-outs 0.27. Side effects: 3P% +0.5, an accepted gap (user call), top slot 37.3, points within noise. Seeded tests re-baseline.
+- **L** — `gametime-qs7` (plus/minus) does not wait on this phase.

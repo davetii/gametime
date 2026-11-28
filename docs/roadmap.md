@@ -2,7 +2,7 @@
 
 Basketball simulation game — 40-team league with attribute-driven gameplay, season management, and a React frontend.
 
-_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.24 shipped; its next design pass is up._
+_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.25 substitution cadence is designed; its execution is up._
 
 ## What Exists Today
 
@@ -112,6 +112,9 @@ confusion.
   ten starter check-ins open the game and every substitution logs a check-out and a check-in;
   `box_score.started` and `team_id` now come from the log. Behavior-neutral: the 5-seed
   harness diff is identical but for its new check-outs line (~87 per team-game).
+- [ ] **§3.25 Substitution cadence** *(designed 2026-11, [decisions.md](decisions.md) #051,
+  `gametime-3m6`)*: how often players leave and return, against a sourced substitution count.
+  Changes outcomes. Lands before `gametime-a0f` (who comes in).
 - **Candidates** are the engine and calibration beads (`bd list --label engine`,
   `bd list --status deferred --label idea`). Its design pass picks which become sub-phases.
 - **Not a Phase 5 gate by default.** The design pass decides what must land before season
