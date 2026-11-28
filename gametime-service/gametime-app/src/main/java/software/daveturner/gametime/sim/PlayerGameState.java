@@ -6,6 +6,8 @@ import software.daveturner.gametime.model.PlayerSkills;
 import software.daveturner.gametime.model.RosterEntry;
 
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.Set;
 
 public class PlayerGameState {
 
@@ -28,6 +30,8 @@ public class PlayerGameState {
     private final boolean center;
     private final double size;
     private final double jumpWeight;
+    // The position groups a substitute must share with him (#052 A).
+    private final Set<PositionGroup> groups;
 
     // Offensive skills (converted to double at engine boundary)
     private final double drive;
@@ -141,6 +145,7 @@ public class PlayerGameState {
         // #023 Decision B note.)
         this.currentEnergy = SimConfig.MAX_ENERGY;
         this.center = player.getPosition() == Player.PositionEnum.C;
+        this.groups = Collections.unmodifiableSet(PositionGroup.of(player.getPosition()));
         this.size = attrToDouble(player.getSize());
         this.jumpWeight = size + attrToDouble(player.getAgility())
                 + attrToDouble(player.getVerticality()) + attrToDouble(player.getWingspan())
@@ -182,6 +187,8 @@ public class PlayerGameState {
     public boolean isStarter() { return starter; }
     public Integer getRotationOrder() { return rotationOrder; }
     public boolean isCenter() { return center; }
+    public boolean isIn(PositionGroup group) { return groups.contains(group); }
+    public boolean sharesGroupWith(PlayerGameState other) { return !Collections.disjoint(groups, other.groups); }
     public double getSize() { return size; }
     public double getJumpWeight() { return jumpWeight; }
     public double getEndurance() { return endurance; }

@@ -13,10 +13,12 @@ public class SimResult {
     private final double onFloorEnergySum;
     private final double onFloorFatigueFactorSum;
     private final long onFloorSamples;
+    private final SubstitutionMix substitutionMix;
 
     public SimResult(String gameId, String homeTeamId, String awayTeamId,
                      int homeScore, int awayScore, int periods, int totalEvents,
-                     double onFloorEnergySum, double onFloorFatigueFactorSum, long onFloorSamples) {
+                     double onFloorEnergySum, double onFloorFatigueFactorSum, long onFloorSamples,
+                     SubstitutionMix substitutionMix) {
         this.gameId = gameId;
         this.homeTeamId = homeTeamId;
         this.awayTeamId = awayTeamId;
@@ -27,6 +29,7 @@ public class SimResult {
         this.onFloorEnergySum = onFloorEnergySum;
         this.onFloorFatigueFactorSum = onFloorFatigueFactorSum;
         this.onFloorSamples = onFloorSamples;
+        this.substitutionMix = substitutionMix;
     }
 
     public String getGameId() { return gameId; }
@@ -39,4 +42,5 @@ public class SimResult {
     public double getOnFloorEnergySum() { return onFloorEnergySum; }
     public double getOnFloorFatigueFactorSum() { return onFloorFatigueFactorSum; }
     public long getOnFloorSamples() { return onFloorSamples; }
+    public SubstitutionMix getSubstitutionMix() { return substitutionMix; }
 }

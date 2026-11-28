@@ -2,7 +2,7 @@
 
 Basketball simulation game — 40-team league with attribute-driven gameplay, season management, and a React frontend.
 
-_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.26 substitution selection is designed (#052) and execute-ready._
+_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.26 substitution selection has shipped (#052); its next design pass is up._
 
 ## What Exists Today
 
@@ -116,8 +116,9 @@ confusion.
   tiring, a rested-to-return threshold, foul trouble decided once per foul and held to the
   next period, released in a closing window. Subs 87 → 30.6 per team-game against a sourced
   31.1. Top-minutes slot (37.3) left as a gap: `gametime-asb`.
-- [ ] **§3.26 Substitution selection** *([decisions.md](decisions.md) #052, `gametime-a0f`)*:
-  who comes in shares a position group with who goes out, in squad order. Execute-ready.
+- [x] **§3.26 Substitution selection** *(2026-11, [decisions.md](decisions.md) #052)*: who
+  comes in shares a position group with who goes out, in squad order, else the freshest.
+  Cross-group swaps 44% → 20%, subs 31.1 on target. No re-tune; no seeded test re-baselined.
 - **Candidates** are the engine and calibration beads (`bd list --label engine`,
   `bd list --status deferred --label idea`). Its design pass picks which become sub-phases.
 - **Not a Phase 5 gate by default.** The design pass decides what must land before season

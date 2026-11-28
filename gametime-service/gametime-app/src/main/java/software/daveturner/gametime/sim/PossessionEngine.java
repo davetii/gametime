@@ -90,6 +90,8 @@ public class PossessionEngine {
                 PlayerGameState awayTechnical = away.rotation().advancePossession(rng);
                 data.addOnFloorEnergy(home.onFloor());
                 data.addOnFloorEnergy(away.onFloor());
+                data.addLineup(home.onFloor());
+                data.addLineup(away.onFloor());
 
                 JumpBall tip = null;
                 if (poss == 0) {
@@ -173,6 +175,7 @@ public class PossessionEngine {
     // ⚠ The out and the in are two events: a teammate is never an opponent (#041 D, #050 E).
     private static void emitSwaps(Possession p, TeamContext team) {
         for (RotationState.Swap swap : team.rotation().drainSwaps()) {
+            p.data().addSwap(swap);
             p.emit(PlayType.CHECK_OUT, swap.cause(), swap.out().getPlayerId(), null, team.teamId());
             p.emit(PlayType.CHECK_IN, SUBSTITUTE_OUTCOME, swap.in().getPlayerId(), null, team.teamId());
         }

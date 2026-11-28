@@ -44,8 +44,11 @@ public class RotationState {
     private int period = 1;
     private boolean closingWindow;
 
-    /** One substitution: who left, who came in, and the check-out outcome saying why (#050 B). */
-    record Swap(PlayerGameState out, PlayerGameState in, String cause) { }
+    /** One substitution: who left, who came in, why (#050 B), and whether nobody in the pool shared a group (#052 C). */
+    record Swap(PlayerGameState out, PlayerGameState in, String cause, boolean fallback) { }
+
+    /** A chosen replacement, and whether it came from the no-match fallback (#052 C). */
+    private record Replacement(PlayerGameState player, boolean fallback) { }
 
     /**
      * @param squad the full rotation, ordered starters-first then bench ascending
@@ -285,7 +288,7 @@ public class RotationState {
         if (roll >= sitProbability) {
             return;
         }
-        PlayerGameState replacement = freshestEligibleBench(softBench());
+        Replacement replacement = replacementFor(candidate, softBench());
         if (replacement == null) {
             return; // the bench can't cover it — the rule yields and he keeps playing.
         }
@@ -325,8 +328,7 @@ public class RotationState {
      * The <b>hard/forced</b> tier: force off every on-floor player who has fouled out
      * (§3.5 Decision F), been ejected on two technicals (§3.14a, #032 F) or — since
      * §3.14b (#034 F) — been ejected on a flagrant-2, replacing each from the
-     * <b>full</b> bench (not just the rotationDepth window) with the freshest eligible
-     * player. If no eligible replacement exists, the disqualified player stays on —
+     * <b>full</b> bench (not just the rotationDepth window) by {@link #replacementFor}. If no eligible replacement exists, the disqualified player stays on —
      * the never-below-5 last resort (#023 F), which ejections do not weaken.
      *
      * <p>The method keeps its name: an ejection is the same forced removal under a
@@ -340,7 +342,7 @@ public class RotationState {
             if (!isDisqualified(p)) {
                 continue;
             }
-            PlayerGameState replacement = freshestEligibleBench(bench());
+            Replacement replacement = replacementFor(p, bench());
             if (replacement != null) {
                 swap(i, replacement, p.isFouledOut()
                         ? PossessionEngine.FOULED_OUT_OUTCOME : PossessionEngine.EJECTED_OUTCOME);
@@ -352,9 +354,9 @@ public class RotationState {
     /**
      * Fatigue subs (Decisions C/D): pull the most-tired on-floor player who is
      * below their (starter-adjusted, aggressiveness-scaled) energy threshold and
-     * swap for the freshest eligible bench player within the rotationDepth window
-     * who is not held and is rested to the re-entry threshold (#051 B), but only if
-     * that bench player is actually fresher. One swap per call.
+     * swap, by {@link #replacementFor}, for a bench player within the rotationDepth
+     * window who is not held and is rested to the re-entry threshold (#051 B), but
+     * only if that bench player is actually fresher. One swap per call.
      */
     private void runFatigueSubs() {
         PlayerGameState tired = mostTiredCandidate();
@@ -367,16 +369,17 @@ public class RotationState {
                 rested.add(p);
             }
         }
-        PlayerGameState replacement = freshestEligibleBench(rested);
-        if (replacement != null && replacement.getCurrentEnergy() > tired.getCurrentEnergy()) {
+        Replacement replacement = replacementFor(tired, rested);
+        if (replacement != null && replacement.player().getCurrentEnergy() > tired.getCurrentEnergy()) {
             swap(onFloor.indexOf(tired), replacement, PossessionEngine.FATIGUE_OUTCOME);
         }
     }
 
     // §3.20: mark before the swap completes — a sub may score on this very possession (PlayerGameState.tookFloor).
-    private void swap(int slot, PlayerGameState replacement, String cause) {
-        replacement.markTookFloor();
-        swaps.add(new Swap(onFloor.set(slot, replacement), replacement, cause));
+    private void swap(int slot, Replacement replacement, String cause) {
+        PlayerGameState in = replacement.player();
+        in.markTookFloor();
+        swaps.add(new Swap(onFloor.set(slot, in), in, cause, replacement.fallback()));
     }
 
     /**
@@ -438,14 +441,22 @@ public class RotationState {
     }
 
     /**
-     * The freshest (highest currentEnergy) eligible player in the pool, or null if
-     * none. Ties broken by squad order (starters before bench, then rotationOrder)
-     * so rested starters return first (Decision C).
+     * Who replaces {@code out} from the path's pool (#052 B, C, E): the first eligible
+     * player in squad order who shares a position group with him, so rested starters
+     * come first, then the bench by rotationOrder; with no match, the freshest eligible
+     * player, ties by squad order. Null if nobody in the pool is eligible.
      */
-    private PlayerGameState freshestEligibleBench(List<PlayerGameState> pool) {
-        return eligible(pool).stream()
-                .max(Comparator.comparingDouble(PlayerGameState::getCurrentEnergy)
-                        .thenComparing(p -> -squad.indexOf(p)))
+    private Replacement replacementFor(PlayerGameState out, List<PlayerGameState> pool) {
+        List<PlayerGameState> eligible = eligible(pool);
+        Comparator<PlayerGameState> squadOrder = Comparator.comparingInt(squad::indexOf);
+        return eligible.stream()
+                .filter(p -> p.sharesGroupWith(out))
+                .min(squadOrder)
+                .map(p -> new Replacement(p, false))
+                .or(() -> eligible.stream()
+                        .max(Comparator.comparingDouble(PlayerGameState::getCurrentEnergy)
+                                .thenComparing(squadOrder.reversed()))
+                        .map(p -> new Replacement(p, true)))
                 .orElse(null);
     }
 

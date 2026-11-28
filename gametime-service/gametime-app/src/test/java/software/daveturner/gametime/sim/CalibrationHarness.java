@@ -353,6 +353,7 @@ class CalibrationHarness {
         agg.onFloorEnergySum += result.getOnFloorEnergySum();
         agg.onFloorFatigueFactorSum += result.getOnFloorFatigueFactorSum();
         agg.onFloorSamples += result.getOnFloorSamples();
+        agg.substitutionMix = agg.substitutionMix.plus(result.getSubstitutionMix());
 
         // §3.10 (decisions.md #028 E): §3.10 is NOT free — bonus FTs add points that
         // do not exist today — so the new FT source must be VISIBLE before any
@@ -695,6 +696,7 @@ class CalibrationHarness {
         long starterMinutes, starterStints, benchMinutes, benchStints;
         double onFloorEnergySum, onFloorFatigueFactorSum;
         long onFloorSamples;
+        SubstitutionMix substitutionMix = SubstitutionMix.NONE;
 
         // §3.10 (#028 E): fouls by kind, per-team-period foul load, and the
         // bonus-FT share — the instrument for the recalibration pass.
@@ -1212,6 +1214,12 @@ class CalibrationHarness {
             System.out.printf("  On-floor energy:         %.1f / %.3f  (mean energy / fatigue factor per on-floor player per possession; no target)%n",
                     onFloorEnergySum / Math.max(1, onFloorSamples),
                     onFloorFatigueFactorSum / Math.max(1, onFloorSamples));
+            SubstitutionMix mix = substitutionMix;
+            System.out.printf("  Sub position mix:        fallback %.1f%% · cross-group %.1f%% · no guard %.1f%% / no big %.1f%%  (of subs, of subs, of team steps; no target)%n",
+                    100.0 * mix.fallbacks() / Math.max(1, mix.subs()),
+                    100.0 * mix.crossGroup() / Math.max(1, mix.subs()),
+                    100.0 * mix.noGuardSteps() / Math.max(1, mix.steps()),
+                    100.0 * mix.noBigSteps() / Math.max(1, mix.steps()));
 
             printEffectiveConfig(config, activeProfiles);
             System.out.println("========================================================");

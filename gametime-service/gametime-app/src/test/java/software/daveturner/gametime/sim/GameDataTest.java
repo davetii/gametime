@@ -22,6 +22,24 @@ class GameDataTest {
     }
 
     @Test
+    void substitutionMixCountsFallbacksCrossGroupSwapsAndFloorsWithoutAGuardOrABig() {
+        PlayerGameState guard = positioned("g", software.daveturner.gametime.model.Player.PositionEnum.PG);
+        PlayerGameState wing = positioned("w", software.daveturner.gametime.model.Player.PositionEnum.W);
+        PlayerGameState big = positioned("c", software.daveturner.gametime.model.Player.PositionEnum.C);
+        GameData data = new GameData();
+        data.addSwap(new RotationState.Swap(guard, wing, PossessionEngine.FATIGUE_OUTCOME, false));
+        data.addSwap(new RotationState.Swap(guard, big, PossessionEngine.FOULED_OUT_OUTCOME, true));
+        data.addLineup(java.util.List.of(guard, wing));
+        data.addLineup(java.util.List.of(big, big));
+        data.addLineup(java.util.List.of(wing, wing));
+        assertEquals(new SubstitutionMix(2, 1, 1, 3, 1, 2), data.getSubstitutionMix());
+    }
+
+    private static PlayerGameState positioned(String id, software.daveturner.gametime.model.Player.PositionEnum position) {
+        return TestPlayerFactory.createRotationPlayer(id, "T", 10.0, null, null, 10, 10, position);
+    }
+
+    @Test
     void addScoreTracksHomeAndAway() {
         GameData data = new GameData();
         data.setHomeTeamId("H");

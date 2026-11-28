@@ -62,6 +62,12 @@ the last round(CLOSING_WINDOW_FRACTION x paced x 2 x 4)
 steps of Q4 (20 of 200 at pace 25) plus all overtime:
 no hold, no new foul sits. The engine sets it with
 RotationState.setClock before each step; no RNG.
+§3.26 (#052): one selector, RotationState.replacementFor
+(out, pool), serves all four paths: eligible(pool), then
+the lowest squad index sharing a PositionGroup with out,
+else the max currentEnergy (ties by squad index) and the
+swap is flagged fallback. Groups are read once from
+Player.position; a null position is in all three. No RNG.
 
 ### §3.7 blocked shots (decisions.md #025)
 BLOCKED? is one leg of a three-way MAKE/MISS/BLOCK draw inside

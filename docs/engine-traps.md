@@ -96,6 +96,12 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   slows drain, `energy` speeds recovery). Deliberate, user-approved — recorded so code and
   decision do not silently disagree. **`fatigueFactor(MAX_ENERGY) == ×1.0` must mean "full
   tank" for everyone**, which a per-player max would break. → **#023 impl note**
+- **About 20% of substitutions break position, and it is NOT a roster gap.** Every
+  cross-group swap is a fallback: nobody in the pool shared a group. The pool is small
+  because few bench players are rested to the re-entry threshold at once; only VAN lacks a
+  guard in its first four. Widening the pool would be the coach's call, not a fix. **And
+  the floor's mix barely moves** (no guard on the floor 1.3% → 1.1%): the rule changes who
+  comes in, not what the five hold. → **#052 D/H**
 - **An and-1 that turns FLAGRANT produces THREE scoring channels on one possession** —
   basket counts, 2 FTs awarded, offense keeps the ball. Nothing else in the engine does
   this; **it looks exactly like a double-count bug in a play-by-play and is not one.**
@@ -321,7 +327,7 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   `BENCH_DISCOUNT_PER_SLOT`, `MIN_ROSTER_FACTOR` → **#031**;
   `foul-trouble-keep-probabilities` → **#047**; `CLOSING_WINDOW_FRACTION` → **#051**
 - **Sub cadence** — `energy-drain/recovery-per-possession`, `sub-reentry-energy-threshold`
-  → **#051**
+  → **#051**; who comes in (position groups, no knob) → **#052**
 - **Technicals** — `TECHNICAL_FOULS_PER_TEAM_GAME` → **#032**; **Flagrants** —
   `FLAGRANT_FOULS_PER_TEAM_GAME`, `FLAGRANT_EJECTION_LIMIT` → **#034**
 - **Shot bases and mix** — `base-drive/post/perimeter` (⚠ `base-three` deliberately
