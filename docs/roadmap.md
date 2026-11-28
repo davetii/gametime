@@ -105,9 +105,9 @@ real per-player stats rather than guesses. Its sub-phases continue Phase 3's num
 (§3.23+): Phase 3 is an open arc, and a new phase number would repeat the renumbering
 confusion.
 
-- [ ] **§3.23 The jump ball** (`gametime-9er`, [decisions.md](decisions.md) #049): a tip
-  opens the game and each overtime; an alternating arrow sets who starts Q2–Q4.
-  Execute-ready in `todo.md`.
+- [x] **§3.23 The jump ball** *(2026-11, [decisions.md](decisions.md) #049)*: a tip opens
+  the game and each overtime; an alternating arrow sets who starts Q2–Q4. No re-tune; no
+  seeded test re-baselined.
 - [ ] **Next candidate** `gametime-3sc`: check-in/check-out events for starters and
   substitutions. When it lands, `box_score.started` and `team_id` are derived from the log
   instead; the columns stay. Its design pass is still open.

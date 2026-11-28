@@ -471,7 +471,7 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **B** — **Q2–Q4 follow a college-style arrow**: tip loser, winner, loser. Periods still alternate an even count, so #045 F's `home == away` holds.
 - **C** — the jumper is the **on-floor `C`**, else the on-floor player with the **largest `size`** (also the tie-break between two Cs, then squad order).
 - **D** — **weight = `size + agility + verticality + wingspan + strength`, read from the attributes**, equally weighted; A wins with `wA / (wA + wB)`. ⚠ The engine's first raw-attribute read (user call): no skill covers jumping, unlike #032 C.
-- **E** — **one RNG stream**: one unconditional `nextDouble()` per tip, after both teams' `advancePossession`, before the `Possession` is built. Seeded tests re-baseline. ⚠ A separate stream does not avoid that: an away tip reorders every possession.
+- **E** — **one RNG stream**: one unconditional `nextDouble()` per tip, after both teams' `advancePossession`, before the `Possession` is built. Every seeded game changes; no seeded test pinned one. ⚠ A separate stream would not avoid that: an away tip reorders every possession.
 - **F** — order: `gametime-3sc`'s check-ins, then `JUMP_BALL`, then any technical from that check.
-- **G** — no target moves; a 5-seed harness run confirms noise-level.
+- **G** — no re-tune. Measured over 10 seeds: fouls **+0.26** and FGA **−0.40**, one coupled shift (each foul costs ~1.5 FGA) that moves both toward target; every other line within noise.
 - **H** — held balls are out of scope (`gametime-dcr`).

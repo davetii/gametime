@@ -254,4 +254,10 @@ class BoxScoreSummarizerTest {
             }
         }
     }
+
+    @Test
+    void aJumpBallCreditsNoOne() {
+        add(PlayType.JUMP_BALL, "OPENING_TIP", "h1", null, null, "a1");
+        assertTrue(summarize(events).lines().isEmpty());
+    }
 }

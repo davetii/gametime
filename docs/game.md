@@ -64,7 +64,11 @@ from stored rows and box scores are built from them. The log is the source of tr
 
 - Four periods of `sim.default-possessions-per-period` possessions **per team**, scaled by
   the average of the two coaches' `pace` multipliers (both teams share one count).
-- Possessions strictly alternate, **home first**. A second chance is part of the same
+- A **jump ball** opens period 1 and every overtime period; the winner's team has the first
+  possession. Who jumps and what decides it: [player.md](player.md).
+- Periods 2–4 start by an **alternating arrow**: the opening-tip loser, then the winner, then
+  the loser.
+- Within a period, possessions strictly alternate. A second chance is part of the same
   possession, not a new one.
 - A tie after period 4 adds overtime periods (`sim.ot-possessions-per-period` each) until
   the score differs.
@@ -350,6 +354,7 @@ than decisions, and any could be added later.
 | Transition vs. half-court, pick-and-roll, late-game clutch, off-ball movement | The skills exist on players but no event reads them; see [player.md](player.md) |
 | Bench and coach technicals | Technicals come only from players on the floor |
 | An ejection announcement | There is no `EJECTION` event; derive it from `TECHNICAL_FOUL` / `FLAGRANT_FOUL_2` events |
+| Held balls and other mid-game jump balls | Only period starts decide possession; the arrow is used for nothing else |
 
 ### Deliberately different from basketball
 

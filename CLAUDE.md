@@ -124,9 +124,9 @@ gametime-service/      Multi-module Maven (Spring Boot 4.1.2)
   gametime-tools/      Build-time tools: generates docs/constants.md (no dependency on gametime-app)
 ```
 
-**Current state:** §3.22 (#044) is the latest engine sub-phase — **not the last** (see
-Part 1). Phase 4 (#045, statistics) has shipped. The Phase 3 revisit has begun: §3.23, the
-jump ball (#049), is designed and execute-ready in `todo.md`.
+**Current state:** §3.23, the jump ball (#049), is the latest engine sub-phase — **not the
+last** (see Part 1). Phase 4 (#045, statistics) has shipped; §3.23 opened the Phase 3
+revisit, and its next design pass is up.
 
 ## Before touching the engine
 

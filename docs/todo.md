@@ -4,9 +4,9 @@ Tactical task list for the **current phase only**. For the phased roadmap and wh
 shipped, see [roadmap.md](roadmap.md). Chores and parked ideas live in beads (`bd list`);
 deferred *gameplay* scope lives in roadmap.md's phase bullets.
 
-Current focus: **§3.23 — the jump ball, EXECUTE-READY.** The first sub-phase of the Phase 3
-revisit, designed as [decisions.md](decisions.md) **#049**; built in `gametime-9er`. Next
-session: execution.
+Current focus: **§3.23 — the jump ball, EXECUTED (2026-11).** The first sub-phase of the
+Phase 3 revisit, designed as [decisions.md](decisions.md) **#049**; built in `gametime-9er`.
+Next session: the next revisit design pass, which rewrites this file.
 
 Phase 3 is an **open arc**. `gametime-3sc` (check-in/check-out events) is the next candidate;
 its own design pass still has open questions, so it follows this one.
@@ -52,60 +52,65 @@ cd gametime-service && for s in 1000 2000 3000 4000 5000; do SPRING_PROFILES_ACT
 ```
 
 **Step 0 — baseline and claim**
-- [ ] `bd update gametime-9er --claim --sandbox`.
-- [ ] Run the harness on the five seeds **before any change**; keep the output.
+- [x] `bd update gametime-9er --claim --sandbox`.
+- [x] Run the harness on the five seeds **before any change**; keep the output.
 
 **Step 1 — the play type (#049 A)**
-- [ ] `PlayType.JUMP_BALL` in `entity/PlayType.java`.
-- [ ] The OpenAPI enum in `gametime-api/yml/gametime.yaml` (`[SHOT, TURNOVER, REBOUND, FOUL,
+- [x] `PlayType.JUMP_BALL` in `entity/PlayType.java`.
+- [x] The OpenAPI enum in `gametime-api/yml/gametime.yaml` (`[SHOT, TURNOVER, REBOUND, FOUL,
       FREE_THROW]`, ~line 830). ⚠ `EntityMapper` maps through `GameEvent.PlayTypeEnum.fromValue`,
       which **throws** on a value the spec lacks: the spec change is not optional.
-- [ ] No schema change: `game_event.play_type` is `VARCHAR(15)` with no check constraint.
-- [ ] Outcome constants `OPENING_TIP` / `OVERTIME_TIP` beside the engine's other outcome
+- [x] No schema change: `game_event.play_type` is `VARCHAR(15)` with no check constraint.
+- [x] Outcome constants `OPENING_TIP` / `OVERTIME_TIP` beside the engine's other outcome
       constants.
-- [ ] `BoxScoreSummarizer`'s switch: an explicit no-op `case JUMP_BALL -> {}`. A tip credits
+- [x] `BoxScoreSummarizer`'s switch: an explicit no-op `case JUMP_BALL -> {}`. A tip credits
       no box-score column.
 
 **Step 2 — the jumper and the roll (#049 C, D)**
-- [ ] `PlayerGameState` gains the jumper's inputs at construction: the player's `position`
+- [x] `PlayerGameState` gains the jumper's inputs at construction: the player's `position`
       and the sum `size + agility + verticality + wingspan + strength`, each attribute
       null-safe through `attrToDouble` (league average 10), like `endurance` and `energy`.
-- [ ] Jumper selection over a team's `onFloor()`: a `C`, else the largest `size`; ties
+- [x] Jumper selection over a team's `onFloor()`: a `C`, else the largest `size`; ties
       (two Cs, or equal size) → the larger `size`, then squad order.
-- [ ] The roll: one `rng.nextDouble()`; the home jumper wins if it is below
+      *Built:* `RotationState.jumper()`; `PlayerGameState` keeps `isCenter`, `size` and the
+      summed `jumpWeight`; the roll is `PossessionEngine.jumpBall`.
+- [x] The roll: one `rng.nextDouble()`; the home jumper wins if it is below
       `wHome / (wHome + wAway)`.
-- [ ] Unit tests: a C beats a bigger non-C to the jump; no C → the largest size; two Cs →
+- [x] Unit tests: a C beats a bigger non-C to the jump; no C → the largest size; two Cs →
       the larger size; the probability at equal and unequal weights; null attributes.
 
 **Step 3 — the engine (#049 A, B, E, F)**
-- [ ] `PossessionEngine.simulate()`: the first offense of each period is no longer
+- [x] `PossessionEngine.simulate()`: the first offense of each period is no longer
       `poss % 2 == 0` → home. Period 1 and every OT period: the tip winner's team. Periods
       2–4: the opening-tip loser, winner, loser. Within a period, possessions still alternate.
-- [ ] ⚠ **Draw position (#049 E):** on the period's first iteration, run both teams'
+- [x] ⚠ **Draw position (#049 E):** on the period's first iteration, run both teams'
       `advancePossession` **first** (unchanged order: home, away), then pick the jumpers and
       roll, then build the `Possession` with the winner on offense. The jumpers are then on
       the floor for the possession they decide. `offense`/`defense` are currently chosen
       before `advancePossession`; move that after the tip.
-- [ ] Emit `JUMP_BALL` as the possession's **first** event (`p.emit`, which gives it the
+- [x] Emit `JUMP_BALL` as the possession's **first** event (`p.emit`, which gives it the
       winner's team as offense and the period), **before** `awardTechnicalFoul` (#049 F).
-- [ ] Tests: exactly one `JUMP_BALL` per game plus one per OT period, each the first event
+- [x] Tests: exactly one `JUMP_BALL` per game plus one per OT period, each the first event
       of its period; outcome by period; primary and opponent on opposite teams and both on
       the floor; the first offense of Q2–Q4 follows the arrow; `home == away` possessions
       still holds.
-- [ ] Re-baseline the seeded expectations that move; check each one moved because of the
+- [x] Re-baseline the seeded expectations that move; check each one moved because of the
       tip, not something else. Run the sim tests alone, then the harness (#049 G).
+      *Built:* nothing re-baselined: no seeded test pinned an exact result. The only failure
+      was the counterparty allow-list in `GameSimulatorIntegrationTest`, which gained
+      `JUMP_BALL/`. Harness: 10 seeds before and after (#049 G).
 
 **Step 4 — docs and beads**
-- [ ] [game-events.md](game-events.md): the master table gains `JUMP_BALL` /
+- [x] [game-events.md](game-events.md): the master table gains `JUMP_BALL` /
       `OPENING_TIP` and `OVERTIME_TIP`; rule 3's enum list gains `JUMP_BALL`.
-- [ ] [game.md](game.md) *Game structure*: replace "Possessions strictly alternate, **home
+- [x] [game.md](game.md) *Game structure*: replace "Possessions strictly alternate, **home
       first**" with the tip and the arrow. *Simplifications and gaps*: no held balls.
       Reference-doc rules: no `#NNN`, no history.
-- [ ] [player.md](player.md): the five attributes the engine now reads directly, and for what.
-- [ ] Confirm [possession-flow.puml](possession-flow.puml)'s period-start box matches what
+- [x] [player.md](player.md): the five attributes the engine now reads directly, and for what.
+- [x] Confirm [possession-flow.puml](possession-flow.puml)'s period-start box matches what
       shipped; render and look at the PNG.
-- [ ] [roadmap.md](roadmap.md): flip §3.23 to `[x]` with a few-line landing note citing #049.
-- [ ] Edit any #049 letter the build diverged from. Close `gametime-9er` after
+- [x] [roadmap.md](roadmap.md): flip §3.23 to `[x]` with a few-line landing note citing #049.
+- [x] Edit any #049 letter the build diverged from. Close `gametime-9er` after
       `grep -rn gametime-9er docs/ CLAUDE.md`.
 
 ### Do NOT

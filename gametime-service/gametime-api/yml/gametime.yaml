@@ -827,7 +827,7 @@ components:
           type: string
         playType:
           type: string
-          enum: [SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW]
+          enum: [SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW, JUMP_BALL]
         outcome:
           type: string
         primaryPlayerId:

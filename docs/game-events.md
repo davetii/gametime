@@ -94,7 +94,7 @@ than from the emit site.
 
 `outcome` is an unconstrained `VARCHAR`, so **a new outcome string is free**: no
 migration, no API change. `play_type` is a **closed OpenAPI enum**
-(`[SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW]`), so **a new play type is expensive**: an
+(`[SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW, JUMP_BALL]`), so **a new play type is expensive**: an
 API change plus an unhandled case for every exhaustive consumer. That asymmetry is why
 nine turnover causes, technicals, flagrants and the non-shooting foul cost nothing, and
 why a `PlayType.STEAL` was rejected (every reader counting `TURNOVER` events would
@@ -139,6 +139,7 @@ unpopulated.
 | `REBOUND` | `OFFENSIVE` | the rebounder | — *(a contest against four, no named loser)* | — | — | Ball stays with the shooting team for a second chance. ⚠ **Emitted from THREE sites** — a missed `SHOT`, a **blocked** shot recovered in bounds (#043 E), and a missed **last** `FREE_THROW` (#043 C) — and the three have different offensive shares. See *Rebound sources* |
 | `REBOUND` | `DEFENSIVE` | the rebounder | — *(a contest against four, no named loser)* | — | — | Possession ends. Same three sites as `OFFENSIVE` above |
 | `REBOUND` | `OUT_OF_BOUNDS_OFFENSE` · `OUT_OF_BOUNDS_DEFENSE` | — *(**no rebounder**)* | — | — | — | The attempt left the court — off a missed `SHOT`, a **blocked** shot knocked out (#043 E2), or a missed last `FREE_THROW`. ⚠ Reuses the `REBOUND` play type but is **excluded from the rebound reconciliation**, which matches on a **non-null `primary_player_id`**, so it never counts as a box-score rebound |
+| `JUMP_BALL` | `OPENING_TIP` · `OVERTIME_TIP` | the **winning** jumper | the **losing** jumper | — | — | Opens period 1 and every overtime period, as that period's first event. The jumper is each team's on-floor `C`, else its largest `size`. `offense` = the winner's team, which has the first possession. Credits no box-score column. Q2–Q4 have no tip: the arrow alternates from it |
 
 > A recovered block is a rebound for whoever comes up with the ball. `BlockRecovery`
 > draws the **side** from flat weights (`sim.block-recovered-*`, `sim.block-oob-*`); a
@@ -160,6 +161,7 @@ nowhere else. Every populated value is a player an existing draw already selecte
 | `FOUL` / `AND_ONE` | the **committer** | the fouled **shooter** |
 | `FOUL` / `NON_SHOOTING_FOUL` | the **committer** | the fouled **shooter** |
 | `FOUL` / `FLAGRANT_FOUL_*` *(shot sites)* | the **committer** | the fouled **shooter** |
+| `JUMP_BALL` / `*_TIP` | the **winning** jumper | the **losing** jumper |
 
 ⚠ **Note the relationship INVERTS between play types, and that is by design.** On
 `SHOT` and `TURNOVER`, primary is the **victim** and the opponent is the actor. On every

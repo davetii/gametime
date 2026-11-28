@@ -760,7 +760,8 @@ class GameSimulatorIntegrationTest {
                             || key.equals("FOUL/AND_ONE")
                             || key.equals("FOUL/NON_SHOOTING_FOUL")
                             || key.startsWith("FOUL/FLAGRANT_FOUL_")
-                            || key.startsWith("SHOT/BLOCKED_"),
+                            || key.startsWith("SHOT/BLOCKED_")
+                            || key.startsWith("JUMP_BALL/"),
                     "unexpected event carries a counterparty: " + key
                             + " — populating a site because a player is REACHABLE is "
                             + "the trap; it must be one the contest identified");
@@ -782,6 +783,8 @@ class GameSimulatorIntegrationTest {
         assertTrue(withOpponent.containsKey("FOUL/SHOOTING_FOUL"));
         assertTrue(withOpponent.containsKey("FOUL/AND_ONE"),
                 "a 40-possession game must produce an and-1");
+        assertTrue(withOpponent.containsKey("JUMP_BALL/OPENING_TIP"),
+                "the losing jumper is the tip's counterparty");
     }
 
     /**

@@ -125,6 +125,33 @@ class TestPlayerFactory {
         return new PlayerGameState(id, teamId, entry, cfg);
     }
 
+    /** A jump-ball player: a position and the five attributes the tip reads (#049 C, D). */
+    static PlayerGameState createJumper(String id, String teamId, Player.PositionEnum position,
+                                        int size, int agility, int verticality,
+                                        int wingspan, int strength) {
+        Player player = new Player();
+        player.setId(id);
+        player.setPosition(position);
+        player.setSize(size);
+        player.setAgility(agility);
+        player.setVerticality(verticality);
+        player.setWingspan(wingspan);
+        player.setStrength(strength);
+        player.setSkills(new PlayerSkills());
+
+        RosterEntry entry = new RosterEntry();
+        entry.setPlayer(player);
+        entry.setLineupRole(LineupRole.STARTER);
+
+        return new PlayerGameState(id, teamId, entry, config);
+    }
+
+    /** A jumper whose five attributes all equal {@code size}. */
+    static PlayerGameState createJumper(String id, String teamId, Player.PositionEnum position,
+                                        int size) {
+        return createJumper(id, teamId, position, size, size, size, size, size);
+    }
+
     /**
      * §3.5 overload: an all-average-skill player with an explicit rotation slot
      * (lineupRole + rotationOrder) and endurance/energy attributes, for testing

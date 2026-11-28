@@ -1,6 +1,7 @@
 package software.daveturner.gametime.sim;
 
 import org.junit.jupiter.api.Test;
+import software.daveturner.gametime.model.Player.PositionEnum;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -488,5 +489,24 @@ class PlayerGameStateTest {
         assertTrue(p.isEjectedForFlagrant(), "…and ejects on its own grade");
         assertEquals(config.foulOutLimit(), p.getFouls(),
                 "…counted exactly once, not twice");
+    }
+
+    // --- Jump ball (#049 C, D) ---
+
+    @Test
+    void jumpWeightSumsTheFiveAttributes() {
+        PlayerGameState p = TestPlayerFactory.createJumper("c", "T",
+                PositionEnum.C, 15, 12, 14, 13, 11);
+        assertEquals(65.0, p.getJumpWeight(), 1e-9);
+        assertEquals(15.0, p.getSize(), 1e-9);
+        assertTrue(p.isCenter());
+    }
+
+    @Test
+    void missingAttributesAndPositionCountAsAnAverageNonCenter() {
+        PlayerGameState p = TestPlayerFactory.create("p", "T", 10);
+        assertEquals(5 * SimConfig.SCALE_AVG, p.getJumpWeight(), 1e-9);
+        assertEquals(SimConfig.SCALE_AVG, p.getSize(), 1e-9);
+        assertFalse(p.isCenter());
     }
 }
