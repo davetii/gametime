@@ -94,7 +94,7 @@ than from the emit site.
 
 `outcome` is an unconstrained `VARCHAR`, so **a new outcome string is free**: no
 migration, no API change. `play_type` is a **closed OpenAPI enum**
-(`[SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW, JUMP_BALL]`), so **a new play type is expensive**: an
+(`[SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW, JUMP_BALL, CHECK_IN, CHECK_OUT]`), so **a new play type is expensive**: an
 API change plus an unhandled case for every exhaustive consumer. That asymmetry is why
 nine turnover causes, technicals, flagrants and the non-shooting foul cost nothing, and
 why a `PlayType.STEAL` was rejected (every reader counting `TURNOVER` events would
@@ -112,8 +112,10 @@ the rules**; everything else is in `notes`.
 
 Column key — `primary` = `primary_player_id`, `opponent` = `opponent_player_id` (the
 counterparty, always the other team), `assist` = `assist_player_id` (a teammate),
-`committing` = `committing_team_id`. A dash means **null by contract**, not
-unpopulated.
+`committing` = `committing_team_id`: the committer's team on a `FOUL`, the player's own
+team on a `CHECK_IN` or `CHECK_OUT`, null on everything else. ⚠ It means two different
+things, so **every reader filters on `play_type` first**. A dash means **null by
+contract**, not unpopulated.
 
 | `play_type` | `outcome` | primary | opponent | assist | committing | notes |
 |---|---|---|---|---|---|---|
@@ -129,7 +131,7 @@ unpopulated.
 | `FOUL` | `REBOUNDING_FOUL_DEFENSE` | the defender who pushed | — *(**no individual victim is identified**)* | — | defense | Box-out push in the rebound phase — the **offense** is fouled, so it retains, or shoots **bonus** FTs in the penalty |
 | `FOUL` | `REBOUNDING_FOUL_OFFENSE` | the offensive player | — *(as above)* | — | **offense** | Over-the-back — the **defense** is fouled and the possession **ends**. The two-sidedness of this pair is why `committing_team_id` exists |
 | `FOUL` | `AND_ONE` | the defender | **the fouled shooter** | — | defense | ⚠ **The FGA and FGM are already charged** on the preceding `SHOT` event — an and-1 is a made basket, so unlike a stopped shot it *is* an attempt. Foul on **any** made shot — the basket counts and **one** FT follows, a made three included. Never consults the bonus. The FT is the trip's last, so it is **live**: a miss is rebounded, and an offensive board returns the ball. An ordinary and-1 otherwise ends the possession |
-| `FOUL` | `TECHNICAL_FOUL` | the committer | — *(the FT shooter is **not** a counterparty)* | — | committer's team | Rolled **between possessions** in `RotationState`, off the possession path. **One** FT to the other team, **possession unchanged**. Charged to a separate `technicalFouls` counter: **excluded** from the 6-foul limit and from the bonus tally — the only such exclusion |
+| `FOUL` | `TECHNICAL_FOUL` | the committer | — *(the FT shooter is **not** a counterparty)* | — | committer's team | Rolled **between possessions** in `RotationState`, off the possession path, and logged before that step's substitutions; its FT comes after them and the tip. **One** FT to the other team, **possession unchanged**. Charged to a separate `technicalFouls` counter: **excluded** from the 6-foul limit and from the bonus tally — the only such exclusion |
 | `FOUL` | `FLAGRANT_FOUL_1` · `FLAGRANT_FOUL_2` | the committer | **the fouled player**, at the two shot sites — **null** at the rebounding site | — | committer's team | A severity roll **on top of** a foul that already happened, at all three foul sites. ⚠ **The counterparty follows the underlying foul**: at the shot sites the fouled shooter is identified, so it is carried; at the rebounding site no individual victim exists (see below), so it is null. **Always exactly 2 FTs, which REPLACE the underlying award** (a flagrant stopped three is 2, not 3 and not 5). Unlike a technical it **is** a personal foul and **counts** toward the bonus. A defensive one **returns the ball**; `_2` (flat 15%) ejects immediately |
 | `FREE_THROW` | `MADE_SHOOTING` · `MISSED_SHOOTING` | the shooter | — *(belongs to the `FOUL`)* | — | — | From a foul that **stopped** the shot — 2 per trip, **3 if the stopped shot was a `THREE`**. ⚠ **A missed LAST attempt is followed by a `REBOUND` event** (#043 C) — see *Rebound sources* |
 | `FREE_THROW` | `MADE_BONUS` · `MISSED_BONUS` | the shooter | — *(belongs to the `FOUL`)* | — | — | A **penalty** trip: after a rebounding foul, or a `NON_SHOOTING_FOUL` committed in the penalty. 2 per trip. ⚠ **A missed LAST attempt is followed by a `REBOUND`** (#043 C), and at the rebounding site the shooter's team may be the DEFENSE — the board is resolved for the **possession's** offense either way |
@@ -139,7 +141,10 @@ unpopulated.
 | `REBOUND` | `OFFENSIVE` | the rebounder | — *(a contest against four, no named loser)* | — | — | Ball stays with the shooting team for a second chance. ⚠ **Emitted from THREE sites** — a missed `SHOT`, a **blocked** shot recovered in bounds (#043 E), and a missed **last** `FREE_THROW` (#043 C) — and the three have different offensive shares. See *Rebound sources* |
 | `REBOUND` | `DEFENSIVE` | the rebounder | — *(a contest against four, no named loser)* | — | — | Possession ends. Same three sites as `OFFENSIVE` above |
 | `REBOUND` | `OUT_OF_BOUNDS_OFFENSE` · `OUT_OF_BOUNDS_DEFENSE` | — *(**no rebounder**)* | — | — | — | The attempt left the court — off a missed `SHOT`, a **blocked** shot knocked out (#043 E2), or a missed last `FREE_THROW`. ⚠ Reuses the `REBOUND` play type but is **excluded from the rebound reconciliation**, which matches on a **non-null `primary_player_id`**, so it never counts as a box-score rebound |
-| `JUMP_BALL` | `OPENING_TIP` · `OVERTIME_TIP` | the **winning** jumper | the **losing** jumper | — | — | Opens period 1 and every overtime period, as that period's first event. The jumper is each team's on-floor `C`, else its largest `size`. `offense` = the winner's team, which has the first possession. Credits no box-score column. Q2–Q4 have no tip: the arrow alternates from it |
+| `JUMP_BALL` | `OPENING_TIP` · `OVERTIME_TIP` | the **winning** jumper | the **losing** jumper | — | — | Opens period 1 and every overtime period, as that period's first event after its check-ins and any technical foul. The jumper is each team's on-floor `C`, else its largest `size`. `offense` = the winner's team, which has the first possession. Credits no box-score column. Q2–Q4 have no tip: the arrow alternates from it |
+| `CHECK_IN` | `STARTER` | the starter | — | — | **his team** | Ten open the game, home five then away five in squad order: the first events of period 1, before the tip. Makes `box_score.started`. Credits no other column |
+| `CHECK_IN` | `SUBSTITUTE` | the player coming on | — | — | **his team** | Always the second half of a substitution, straight after its `CHECK_OUT`. Credits no column |
+| `CHECK_OUT` | `FATIGUE` · `FOUL_TROUBLE` · `FOULED_OUT` · `EJECTED` | the player leaving | — *(his replacement is a **teammate**, on the next row)* | — | **his team** | Why he left: tired, benched for foul trouble, a sixth foul, or an ejection (two technicals or a flagrant-2; a player both fouled out and ejected reads `FOULED_OUT`). The substitutions the rotation made before a possession lead that possession, after any technical foul from the same step: home's, then away's, each `CHECK_OUT` then `CHECK_IN`, then the tip, then the technical's free throw. So a second technical is logged before the `EJECTED` check-out it causes, and replaying these rows puts every event's players on the floor. **Nobody checks out at a period's or the game's end**: lineups carry across periods, and an on-floor stretch closes at the next `CHECK_OUT` or the final event. A disqualified player kept on because nobody eligible is left emits nothing |
 
 > A recovered block is a rebound for whoever comes up with the ball. `BlockRecovery`
 > draws the **side** from flat weights (`sim.block-recovered-*`, `sim.block-oob-*`); a
@@ -182,7 +187,7 @@ test asserts these stay empty. Three distinct reasons:
 | Reason | Events |
 |---|---|
 | **No individual victim is identified** — the foul is against the TEAM contesting the board. The bonus/flagrant FT shooter is a weighted **draw standing in for the award**, not the player who was pushed; using them would attribute the foul to someone the engine never decided was fouled | `REBOUNDING_FOUL_DEFENSE`, `REBOUNDING_FOUL_OFFENSE`, and a flagrant at the rebounding site |
-| **No counterparty exists at all** | `TECHNICAL_FOUL` (behavioral, no contest — the same premise that makes its FT shooter a best-shooter pick), every `REBOUND` (a contest against four, with a winner but no named loser), every `FREE_THROW` (uncontested; the other side belongs to the `FOUL` that caused it), and the seven unforced turnover causes |
+| **No counterparty exists at all** | `TECHNICAL_FOUL` (behavioral, no contest — the same premise that makes its FT shooter a best-shooter pick), every `CHECK_IN` and `CHECK_OUT` (a substitution swaps teammates, so the out and the in are two rows, never one row with the other in `opponent`), every `REBOUND` (a contest against four, with a winner but no named loser), every `FREE_THROW` (uncontested; the other side belongs to the `FOUL` that caused it), and the seven unforced turnover causes |
 | **One exists but is not modelled** | `OFFENSIVE_FOUL` (both its events) — the charge-drawer is real, but the engine never picks one and doing so requires a new RNG draw |
 
 ---
@@ -237,7 +242,9 @@ exclusion; any new foul type must decide whether it counts and pin that with a t
 ### Reconciliation identities
 
 The box score is built from these events at game end and checked against the engine's
-counters on every write, so the identities hold by construction. The derivation, column by
+counters on every write, so the identities hold by construction. Replaying the
+`CHECK_IN`/`CHECK_OUT` rows gives exactly five on the floor per team at every other event,
+and every player an event names is among them. The derivation, column by
 column, and the guard are in [game.md](game.md), under `BoxScore`.
 
 ---

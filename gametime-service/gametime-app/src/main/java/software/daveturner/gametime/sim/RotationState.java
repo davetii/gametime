@@ -20,7 +20,8 @@ import java.util.random.RandomGenerator;
  * and consumes <b>exactly one draw per call</b>, taken unconditionally at a fixed
  * point so the stream never forks on rotation state. Everything else here is still
  * state-derived (energy, fouls, the coach's rotation factors), and the step still
- * emits no {@link GameData} events.
+ * emits no {@link GameData} events: it records its swaps and {@link PossessionEngine}
+ * emits them (#050 E).
  *
  * <p><b>Invariant (Decision F):</b> {@link #onFloor()} is <b>always exactly 5</b>.
  * Substitutions swap one-for-one, and the last-resort path keeps the least-fouled
@@ -37,6 +38,11 @@ public class RotationState {
     private final List<PlayerGameState> onFloor;
     /** How far down the rotationOrder bench queue fatigue subs may draw. */
     private final int rotationDepth;
+    /** Swaps made since the last {@link #drainSwaps()}, in the order made (#050 E). */
+    private final List<Swap> swaps = new ArrayList<>();
+
+    /** One substitution: who left, who came in, and the check-out outcome saying why (#050 B). */
+    record Swap(PlayerGameState out, PlayerGameState in, String cause) { }
 
     /**
      * @param squad the full rotation, ordered starters-first then bench ascending
@@ -64,6 +70,13 @@ public class RotationState {
     /** The current on-floor five (always exactly 5). */
     public List<PlayerGameState> onFloor() {
         return onFloor;
+    }
+
+    /** The swaps made since the last call, in the order made, then forgets them (#050 E). */
+    List<Swap> drainSwaps() {
+        List<Swap> made = List.copyOf(swaps);
+        swaps.clear();
+        return made;
     }
 
     /** The full squad (for box-score population — every player who took the floor). */
@@ -295,11 +308,7 @@ public class RotationState {
                 <= candidate.getCurrentEnergy() + config.foulTroubleFreshnessMargin()) {
             return;
         }
-        // §3.20: mark BEFORE the swap completes — a substituted-in player may score
-        // on this very possession, and the box-score row depends on this flag, not
-        // on a drained possession (see PlayerGameState.tookFloor).
-        replacement.markTookFloor();
-        onFloor.set(onFloor.indexOf(candidate), replacement);
+        swap(onFloor.indexOf(candidate), replacement, PossessionEngine.FOUL_TROUBLE_OUTCOME);
     }
 
     /**
@@ -350,8 +359,8 @@ public class RotationState {
             }
             PlayerGameState replacement = freshestEligibleBench(bench());
             if (replacement != null) {
-                replacement.markTookFloor();   // §3.20, see PlayerGameState.tookFloor
-                onFloor.set(i, replacement);
+                swap(i, replacement, p.isFouledOut()
+                        ? PossessionEngine.FOULED_OUT_OUTCOME : PossessionEngine.EJECTED_OUTCOME);
             }
             // else: no eligible player anywhere — keep them on (floor stays at 5).
         }
@@ -372,10 +381,14 @@ public class RotationState {
         }
         PlayerGameState replacement = freshestEligibleBench(benchWithinDepth());
         if (replacement != null && replacement.getCurrentEnergy() > tired.getCurrentEnergy()) {
-            int idx = onFloor.indexOf(tired);
-            replacement.markTookFloor();   // §3.20, see PlayerGameState.tookFloor
-            onFloor.set(idx, replacement);
+            swap(onFloor.indexOf(tired), replacement, PossessionEngine.FATIGUE_OUTCOME);
         }
+    }
+
+    // §3.20: mark before the swap completes — a sub may score on this very possession (PlayerGameState.tookFloor).
+    private void swap(int slot, PlayerGameState replacement, String cause) {
+        replacement.markTookFloor();
+        swaps.add(new Swap(onFloor.set(slot, replacement), replacement, cause));
     }
 
     /**

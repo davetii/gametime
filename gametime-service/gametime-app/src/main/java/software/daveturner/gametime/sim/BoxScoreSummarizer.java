@@ -64,7 +64,15 @@ public final class BoxScoreSummarizer {
         }
     }
 
-    public record Summary(Map<String, Line> lines) {
+    /** A player who checked in: his team and whether he started, read off his check-ins (#050 G). */
+    public record Appearance(String teamId, boolean started) { }
+
+    public record Summary(Map<String, Line> lines, Map<String, Appearance> appearances) {
+
+        /** Null when the player never checked in. */
+        public Appearance appearanceOf(String playerId) {
+            return appearances.get(playerId);
+        }
 
         public Line lineFor(String playerId) {
             Line line = lines.get(playerId);
@@ -83,6 +91,7 @@ public final class BoxScoreSummarizer {
 
     public static Summary summarize(List<GameData.EventRecord> events) {
         Map<String, Tally> tallies = new LinkedHashMap<>();
+        Map<String, Appearance> appearances = new LinkedHashMap<>();
         for (GameData.EventRecord e : events) {
             switch (e.playType()) {
                 case SHOT -> shot(e, tallies);
@@ -91,11 +100,25 @@ public final class BoxScoreSummarizer {
                 case TURNOVER -> turnover(e, tallies);
                 case FOUL -> foul(e, tallies);
                 case JUMP_BALL -> { } // a tip credits no box-score column
+                case CHECK_IN -> checkIn(e, appearances);
+                case CHECK_OUT -> { } // leaving credits no box-score column
             }
         }
         Map<String, Line> lines = new LinkedHashMap<>();
         tallies.forEach((id, t) -> lines.put(id, t.toLine(id)));
-        return new Summary(Collections.unmodifiableMap(lines));
+        return new Summary(Collections.unmodifiableMap(lines),
+                Collections.unmodifiableMap(appearances));
+    }
+
+    private static void checkIn(GameData.EventRecord e, Map<String, Appearance> appearances) {
+        boolean starter = PossessionEngine.STARTER_OUTCOME.equals(e.outcome());
+        Appearance seen = appearances.get(e.primaryPlayerId());
+        if (seen != null && !Objects.equals(seen.teamId(), e.committingTeamId())) {
+            throw new IllegalStateException("Player " + e.primaryPlayerId()
+                    + " checks in for " + seen.teamId() + " and " + e.committingTeamId());
+        }
+        appearances.put(e.primaryPlayerId(), new Appearance(e.committingTeamId(),
+                starter || (seen != null && seen.started())));
     }
 
     private static void shot(GameData.EventRecord e, Map<String, Tally> tallies) {

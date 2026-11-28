@@ -106,22 +106,8 @@ public class GameSimulator {
             gameEventRepo.save(event);
         }
 
-        // §3.5: every player who took the floor gets a box-score row, not just the
-        // 5 starters.
-        //
-        // §3.20 — ⚠ THE PREDICATE IS tookFloor(), NOT onFloorPossessions == 0, AND
-        // THE DIFFERENCE IS A REAL BUG THIS FIXES. The old filter read "never
-        // checked in" off the minutes counter, but RotationState.advancePossession
-        // drains for the five on the floor at the TOP of the call and substitutes
-        // AFTERWARDS — so a substituted-in player could take the floor, SCORE, and
-        // still hold a count of 0, at which point his row (and his points) were
-        // silently dropped. Measured at ~1 game in 1200: box score 237 against an
-        // event log and final score that both read 240.
-        // ⚠ Caught ONLY by §3.19's points identity; no test failed. Today the
-        // damage is ~0.001 on FGA, but Phase 4's leaderboards read this table.
-        // ⚠ Do NOT "simplify" this back to the possession count: the two answer
-        // different questions, and onFloorPossessions must stay the pure minutes
-        // denominator (a row with points and 0 minutes is the other wrong answer).
+        // A row for every player who checked in; started and team come from the log too (#050 G).
+        // ⚠ Never onFloorPossessions == 0: a sub can score before his first drained possession (§3.20).
         List<PlayerGameState> allPlayers = new ArrayList<>(homeSquad);
         allPlayers.addAll(awaySquad);
         int totalGameMinutes = SimConfig.PERIODS * SimConfig.MINUTES_PER_PERIOD
@@ -129,7 +115,8 @@ public class GameSimulator {
         int homeOnFloorPossessions = totalOnFloorPossessions(homeSquad);
         int awayOnFloorPossessions = totalOnFloorPossessions(awaySquad);
         for (PlayerGameState p : allPlayers) {
-            if (!p.tookFloor()) {
+            BoxScoreSummarizer.Appearance appearance = summary.appearanceOf(p.getPlayerId());
+            if (appearance == null) {
                 continue;
             }
             BoxScoreSummarizer.Line line = summary.lineFor(p.getPlayerId());
@@ -137,8 +124,8 @@ public class GameSimulator {
             bs.setId(UUID.randomUUID().toString());
             bs.setGameId(gameId);
             bs.setPlayerId(p.getPlayerId());
-            bs.setTeamId(p.getTeamId());
-            bs.setStarted(p.startedGame());
+            bs.setTeamId(appearance.teamId());
+            bs.setStarted(appearance.started());
             bs.setPoints(line.points());
             bs.setOffensiveRebounds(line.offensiveRebounds());
             bs.setDefensiveRebounds(line.defensiveRebounds());
@@ -152,7 +139,7 @@ public class GameSimulator {
             // team is 5-on-the-floor every possession, so team on-floor possessions
             // sum to 5 × (team possessions); a player's minutes are their share of
             // that × the team's total minutes (5 × game minutes). No game clock.
-            int teamPossessions = p.getTeamId().equals(homeTeamId)
+            int teamPossessions = appearance.teamId().equals(homeTeamId)
                     ? homeOnFloorPossessions : awayOnFloorPossessions;
             int minutes = teamPossessions == 0 ? 0
                     : (int) Math.round(
@@ -223,19 +210,31 @@ public class GameSimulator {
         for (PlayerGameState p : byId.values()) {
             BoxScoreSummarizer.Line line = summary.lineFor(p.getPlayerId());
             for (BoxScoreSummarizer.Column c : BoxScoreSummarizer.Column.values()) {
-                int derived = c.derived(line);
-                int counted = c.counted(p);
-                if (derived != counted) {
-                    throw new IllegalStateException("Box-score guard: player " + p.getPlayerId()
-                            + " " + c.columnName() + " derived " + derived
-                            + " from the event log, counted " + counted);
-                }
+                checkColumn(p, c.columnName(), c.derived(line), c.counted(p));
             }
+            checkAppearance(p, summary.appearanceOf(p.getPlayerId()));
         }
         checkTeamPoints("home", data.getHomeTeamId(),
                 summary.points(playerIds(homeSquad)), data.getHomeScore());
         checkTeamPoints("away", data.getAwayTeamId(),
                 summary.points(playerIds(awaySquad)), data.getAwayScore());
+    }
+
+    // #050 G: who took the floor, who started and for which team, from the check-ins.
+    private static void checkAppearance(PlayerGameState p, BoxScoreSummarizer.Appearance appearance) {
+        checkColumn(p, "took_floor", appearance != null, p.tookFloor());
+        if (appearance != null) {
+            checkColumn(p, "started", appearance.started(), p.startedGame());
+            checkColumn(p, "team_id", appearance.teamId(), p.getTeamId());
+        }
+    }
+
+    private static void checkColumn(PlayerGameState p, String column, Object derived, Object counted) {
+        if (!Objects.equals(derived, counted)) {
+            throw new IllegalStateException("Box-score guard: player " + p.getPlayerId()
+                    + " " + column + " derived " + derived
+                    + " from the event log, counted " + counted);
+        }
     }
 
     private static void checkTeamPoints(String side, String teamId, int derived, int counted) {

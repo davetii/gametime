@@ -326,6 +326,13 @@ class CalibrationHarness {
             }
         }
 
+        // §3.24 (#050 B): substitutions by cause — gametime-a0f's baseline and the event volume.
+        for (GameEventEntity e : events) {
+            if (e.getPlayType() == PlayType.CHECK_OUT) {
+                agg.checkOutCauses.merge(e.getOutcome(), 1L, Long::sum);
+            }
+        }
+
         // §3.10 (decisions.md #028 E): §3.10 is NOT free — bonus FTs add points that
         // do not exist today — so the new FT source must be VISIBLE before any
         // "points re-centered" claim (#026 D "build the instrument"). Three things
@@ -663,6 +670,7 @@ class CalibrationHarness {
         final long[] periodFgm = new long[MAX_TRACKED_PERIODS];
         // §3.9 per-cause turnover tally (outcome string → count), for the mix line.
         final java.util.Map<String, Long> turnoverCauses = new java.util.HashMap<>();
+        final java.util.Map<String, Long> checkOutCauses = new java.util.HashMap<>();
 
         // §3.10 (#028 E): fouls by kind, per-team-period foul load, and the
         // bonus-FT share — the instrument for the recalibration pass.
@@ -1164,6 +1172,15 @@ class CalibrationHarness {
             System.out.printf("  Flagrant-2s / team/game: %.3f  (~15%% of the above — the"
                             + " ejection driver; ~5 events per run, NOT independently tunable)%n",
                     flagrantTwos / tg);
+
+            long checkOuts = checkOutCauses.values().stream().mapToLong(Long::longValue).sum();
+            System.out.printf("  Check-outs / team / game:%.2f  (%s; no target)%n", checkOuts / tg,
+                    java.util.stream.Stream.of(PossessionEngine.FATIGUE_OUTCOME,
+                                    PossessionEngine.FOUL_TROUBLE_OUTCOME,
+                                    PossessionEngine.FOULED_OUT_OUTCOME,
+                                    PossessionEngine.EJECTED_OUTCOME)
+                            .map(c -> String.format("%s %.2f", c, checkOutCauses.getOrDefault(c, 0L) / tg))
+                            .collect(java.util.stream.Collectors.joining(" · ")));
 
             printEffectiveConfig(config, activeProfiles);
             System.out.println("========================================================");

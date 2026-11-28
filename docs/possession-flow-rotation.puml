@@ -9,7 +9,7 @@
 '   diagram SCREEN-SIZED: past ~2,000px it stops being readable long before it stops
 '   rendering. ⚠ `-checkonly` does not lay out and does not catch deprecated syntax
 '   that renders as a warning box — look at the PNG.)
-title RotationState — between-possession substitution\n//§3.5 fatigue · §3.13 foul trouble · §3.14a technicals//
+title RotationState — between-possession substitution\n//§3.5 fatigue · §3.13 foul trouble · §3.14a technicals · §3.24 check-outs//
 
 skinparam ActivityDiamondFontSize 11
 skinparam ActivityFontSize 12
@@ -39,13 +39,16 @@ endif
 :**hard** — force off any fouled-out OR ejected player
 //isFouledOut() || isEjected() || isEjectedForFlagrant()//
 //(fouls >= 6 · technicalFouls >= 2 · flagrantTwos >= 1)//
-→ sub from full roster;
+→ sub from full roster
+records the swap: **FOULED_OUT**, else **EJECTED**;
 :**soft** — foul-trouble sub
 //P = base(fouls) × subAggressiveness × value × roster//
-from //rotationDepth// window only; yields if bench can't cover;
+from //rotationDepth// window only; yields if bench can't cover
+records the swap: **FOUL_TROUBLE**;
 :fatigue sub — pull most-tired starter below
 //subAggressiveness// threshold for freshest bench
-within //rotationDepth//; starters pulled later / return first;
+within //rotationDepth//; starters pulled later / return first
+records the swap: **FATIGUE**;
 note right
   Three tiers: **hard/forced · soft/preference · fatigue**.
   Ejection extends the HARD tier via the `eligible(...)`
@@ -55,8 +58,10 @@ note right
   roll and the committer draw — ALL taken unconditionally at
   fixed points, even when unneeded, so the stream never forks
   on rotation state.
-  The step emits no events: it RETURNS the technical's
-  committer; PossessionEngine emits the FOUL + free throw.
+  The step emits no events: it returns the technical's
+  committer and its swaps; PossessionEngine emits them.
+  No swap, no record: a disqualified player kept on
+  by the never-below-5 rule logs nothing.
   The soft rule protects the BEST players MORE — the deliberate
   inverse of the fatigue rule's starter tolerance. Sticky sit:
   return is EARNED via the fatigue freshness path, never
@@ -65,6 +70,9 @@ note right
 end note
 
 :→ the possession begins
-//possession-flow.puml//;
+//possession-flow.puml//
+emitted first: the technical's FOUL, then each swap
+as **CHECK_OUT** (its cause) then **CHECK_IN** SUBSTITUTE,
+home's then away's, then the tip, then the technical's FT;
 stop
 @enduml

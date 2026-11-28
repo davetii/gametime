@@ -1198,4 +1198,89 @@ class RotationStateTest {
                 jumper("bench-c", PositionEnum.C, 19));
         assertSame(big, r.jumper());
     }
+
+    // --- §3.24 (#050 B, E, F): the rotation hands back its swaps ---
+
+    @Test
+    void noSubstitutionMeansNoSwaps() {
+        RotationState r = rotation(squad(4), CoachModifiers.neutral());
+        r.advancePossession(rng());
+        assertTrue(r.drainSwaps().isEmpty());
+    }
+
+    @Test
+    void aFatigueSubIsRecordedOutThenInWithItsCause() {
+        RotationState r = rotation(squad(4), CoachModifiers.neutral());
+        List<RotationState.Swap> swaps = List.of();
+        for (int i = 0; i < 200 && swaps.isEmpty(); i++) {
+            List<PlayerGameState> before = List.copyOf(r.onFloor());
+            r.advancePossession(rng());
+            swaps = r.drainSwaps();
+            if (!swaps.isEmpty()) {
+                RotationState.Swap swap = swaps.get(0);
+                assertEquals(1, swaps.size(), "fatigue swaps one per call");
+                assertEquals(PossessionEngine.FATIGUE_OUTCOME, swap.cause());
+                assertTrue(before.contains(swap.out()));
+                assertFalse(r.onFloor().contains(swap.out()));
+                assertTrue(r.onFloor().contains(swap.in()));
+            }
+        }
+        assertFalse(swaps.isEmpty(), "precondition: a fatigue sub must fire");
+    }
+
+    @Test
+    void aFoulTroubleSitIsRecordedWithItsCause() {
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        PlayerGameState troubled = squad.get(0);
+        drainTheFloor(r, 6);
+        r.drainSwaps();
+        foul(troubled, 5);
+
+        r.advancePossession(fixedRng(0.0));
+
+        RotationState.Swap swap = r.drainSwaps().get(0);
+        assertSame(troubled, swap.out());
+        assertEquals(PossessionEngine.FOUL_TROUBLE_OUTCOME, swap.cause());
+        assertTrue(r.onFloor().contains(swap.in()));
+    }
+
+    @Test
+    void forcedSwapsInOneCallAreRecordedInFloorOrderWithTheirCauses() {
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        foul(squad.get(0), config.foulOutLimit());
+        eject(squad.get(1));
+        squad.get(2).recordFlagrantTwo();
+        foul(squad.get(3), config.foulOutLimit());
+        eject(squad.get(3)); // fouled out AND ejected: the foul-out names it
+
+        r.advancePossession(rng());
+
+        List<RotationState.Swap> swaps = r.drainSwaps();
+        assertEquals(List.of(squad.get(0), squad.get(1), squad.get(2), squad.get(3)),
+                swaps.stream().map(RotationState.Swap::out).toList());
+        assertEquals(List.of(PossessionEngine.FOULED_OUT_OUTCOME, PossessionEngine.EJECTED_OUTCOME,
+                        PossessionEngine.EJECTED_OUTCOME, PossessionEngine.FOULED_OUT_OUTCOME),
+                swaps.stream().map(RotationState.Swap::cause).toList());
+    }
+
+    @Test
+    void aDisqualifiedPlayerKeptOnByTheNeverBelowFiveRuleRecordsNothing() {
+        List<PlayerGameState> squad = squad(0);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        squad.forEach(p -> foul(p, config.foulOutLimit()));
+        r.advancePossession(rng());
+        assertTrue(r.drainSwaps().isEmpty());
+    }
+
+    @Test
+    void drainingForgetsTheSwapsAlreadyHandedBack() {
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        foul(squad.get(0), config.foulOutLimit());
+        r.advancePossession(rng());
+        assertEquals(1, r.drainSwaps().size());
+        assertTrue(r.drainSwaps().isEmpty());
+    }
 }

@@ -25,6 +25,7 @@ class GameSimulatorGuardTest {
         a1 = TestPlayerFactory.create("a1", "A", 10);
         a2 = TestPlayerFactory.create("a2", "A", 10);
         h1.markTookFloor();
+        h1.markStartedGame();
         a1.markTookFloor();
         home = List.of(h1);
         away = List.of(a1, a2);
@@ -32,7 +33,9 @@ class GameSimulatorGuardTest {
         data.setHomeTeamId("H");
         data.setAwayTeamId("A");
 
-        // h1 makes a three; the engine counts it on both sides.
+        // h1 starts, a1 comes off the bench, then h1 makes a three; the engine counts it on both sides.
+        events.add(checkIn("h1", "H", PossessionEngine.STARTER_OUTCOME));
+        events.add(checkIn("a1", "A", PossessionEngine.SUBSTITUTE_OUTCOME));
         events.add(new GameData.EventRecord("H", "A", 1, 1, PlayType.SHOT, "MADE_3PT",
                 "h1", null, null, null));
         h1.recordFieldGoalAttempt();
@@ -40,6 +43,11 @@ class GameSimulatorGuardTest {
         h1.recordFieldGoalMade(3);
         h1.recordThreePointMade();
         data.addScore("H", 3);
+    }
+
+    private static GameData.EventRecord checkIn(String playerId, String teamId, String outcome) {
+        return new GameData.EventRecord("H", "A", 1, 0, PlayType.CHECK_IN, outcome,
+                playerId, null, teamId, null);
     }
 
     private void verify() {
@@ -97,5 +105,43 @@ class GameSimulatorGuardTest {
         data.addScore("H", 1);
         IllegalStateException e = assertThrows(IllegalStateException.class, this::verify);
         assertTrue(e.getMessage().contains("home team H"), e.getMessage());
+    }
+
+    @Test
+    void aPlayerWhoTookTheFloorWithNoCheckInThrows() {
+        a2.markTookFloor();
+        IllegalStateException e = assertThrows(IllegalStateException.class, this::verify);
+        assertTrue(e.getMessage().contains("a2 took_floor derived false"), e.getMessage());
+        assertTrue(e.getMessage().contains("counted true"), e.getMessage());
+    }
+
+    @Test
+    void aCheckInForAPlayerWhoNeverTookTheFloorThrows() {
+        events.add(checkIn("a2", "A", PossessionEngine.SUBSTITUTE_OUTCOME));
+        IllegalStateException e = assertThrows(IllegalStateException.class, this::verify);
+        assertTrue(e.getMessage().contains("a2 took_floor derived true"), e.getMessage());
+    }
+
+    @Test
+    void aStarterCheckInForABenchPlayerThrows() {
+        events.add(checkIn("a1", "A", PossessionEngine.STARTER_OUTCOME));
+        IllegalStateException e = assertThrows(IllegalStateException.class, this::verify);
+        assertTrue(e.getMessage().contains("a1 started derived true"), e.getMessage());
+        assertTrue(e.getMessage().contains("counted false"), e.getMessage());
+    }
+
+    @Test
+    void aStarterWithNoStarterCheckInThrows() {
+        a1.markStartedGame();
+        IllegalStateException e = assertThrows(IllegalStateException.class, this::verify);
+        assertTrue(e.getMessage().contains("a1 started derived false"), e.getMessage());
+    }
+
+    @Test
+    void aCheckInForTheWrongTeamThrows() {
+        events.set(0, checkIn("h1", "A", PossessionEngine.STARTER_OUTCOME));
+        IllegalStateException e = assertThrows(IllegalStateException.class, this::verify);
+        assertTrue(e.getMessage().contains("h1 team_id derived A"), e.getMessage());
+        assertTrue(e.getMessage().contains("counted H"), e.getMessage());
     }
 }

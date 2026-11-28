@@ -32,8 +32,12 @@ skinparam NoteFontSize 11
 
 start
 
+:**Game start only** — ten **CHECK_IN** STARTER
+//home five then away five, the log's first events//;
+
 :**RotationState** — subs, fatigue, technical foul
 //runs BETWEEN possessions, OUTSIDE the loop//
+//each swap logs a CHECK_OUT then a CHECK_IN//
 //→ possession-flow-rotation.puml//;
 
 :**Period start only** — who has the ball

@@ -4,9 +4,9 @@ Tactical task list for the **current phase only**. For the phased roadmap and wh
 shipped, see [roadmap.md](roadmap.md). Chores and parked ideas live in beads (`bd list`);
 deferred *gameplay* scope lives in roadmap.md's phase bullets.
 
-Current focus: **§3.24 — check-in/check-out events, EXECUTE-READY (2026-11).** The second
-sub-phase of the Phase 3 revisit, designed as [decisions.md](decisions.md) **#050**; built in
-`gametime-3sc`. Next session: the execution.
+Current focus: **§3.24 — check-in/check-out events, BUILT (2026-11), awaiting commit.** The
+second sub-phase of the Phase 3 revisit, designed as [decisions.md](decisions.md) **#050**;
+built in `gametime-3sc`. Next session: the next design pass, which rewrites this file.
 
 Phase 3 is an **open arc**. `gametime-a0f` (substitution selection) is blocked by this phase
 and is the next candidate; it changes outcomes, so it lands only after this one is proven
@@ -51,69 +51,69 @@ cd gametime-service && for s in 1000 2000 3000 4000 5000; do SPRING_PROFILES_ACT
 ```
 
 **Step 0 — baseline**
-- [ ] Run the harness on the five seeds **before any change**; keep the output.
+- [x] Run the harness on the five seeds **before any change**; keep the output.
 
 **Step 1 — the play types (#050 A, B)**
-- [ ] `PlayType.CHECK_IN`, `PlayType.CHECK_OUT` in `entity/PlayType.java`.
-- [ ] The OpenAPI enum in `gametime-api/yml/gametime.yaml` (~line 830). The spec's
+- [x] `PlayType.CHECK_IN`, `PlayType.CHECK_OUT` in `entity/PlayType.java`.
+- [x] The OpenAPI enum in `gametime-api/yml/gametime.yaml` (~line 830). The spec's
       `committingTeamId` description (~line 854) gains the check-in/check-out meaning (#050 D).
-- [ ] No schema change: `game_event.play_type` is `VARCHAR(15)`, and `CHECK_OUT` is 9.
-- [ ] Outcome constants beside the engine's others: `STARTER`, `SUBSTITUTE`, `FATIGUE`,
+- [x] No schema change: `game_event.play_type` is `VARCHAR(15)`, and `CHECK_OUT` is 9.
+- [x] Outcome constants beside the engine's others: `STARTER`, `SUBSTITUTE`, `FATIGUE`,
       `FOUL_TROUBLE`, `FOULED_OUT`, `EJECTED`. None collides with an existing outcome.
-- [ ] `BoxScoreSummarizer`'s switch: explicit cases for both (no default exists). They
+- [x] `BoxScoreSummarizer`'s switch: explicit cases for both (no default exists). They
       credit no stat column; Step 4 reads them.
 
 **Step 2 — the rotation hands back its swaps (#050 B, E)**
-- [ ] `RotationState` records each swap it makes as (out, in, cause), in the order made, and
+- [x] `RotationState` records each swap it makes as (out, in, cause), in the order made, and
       the engine takes them after each `advancePossession`. Causes by tier:
       `replaceFouledOut` → `FOULED_OUT` when fouls reach the limit, else `EJECTED`;
       `runFoulTroubleSub` → `FOUL_TROUBLE`; `runFatigueSubs` → `FATIGUE`.
-- [ ] No swap, no record: the never-below-5 case and a yielded foul-trouble sit emit nothing
+- [x] No swap, no record: the never-below-5 case and a yielded foul-trouble sit emit nothing
       (#050 F).
-- [ ] ⚠ No RNG change: the three draws stay where they are.
-- [ ] Unit tests per tier: the cause, the order of several forced swaps in one call, and an
+- [x] ⚠ No RNG change: the three draws stay where they are.
+- [x] Unit tests per tier: the cause, the order of several forced swaps in one call, and an
       empty list when nothing changes.
 
 **Step 3 — the engine emits (#050 C, D, E)**
-- [ ] The opening five of each team, read **before** the first `advancePossession`, become
+- [x] The opening five of each team, read **before** the first `advancePossession`, become
       ten `CHECK_IN`/`STARTER` events: the first events of the first possession, home five
       then away five, in squad order.
-- [ ] At the top of every possession: home's swaps then away's, each a `CHECK_OUT` then a
+- [x] At the top of every possession: home's swaps then away's, each a `CHECK_OUT` then a
       `CHECK_IN`; then `JUMP_BALL`; then technicals (#049 F extended).
-- [ ] Each event: primary = the player, `committing_team_id` = his team, assist and
+- [x] Each event: primary = the player, `committing_team_id` = his team, assist and
       opponent null; period and sides are the possession's.
-- [ ] Tests (invariants, not seeds): replaying the log gives exactly five on the floor per
+- [x] Tests (invariants, not seeds): replaying the log gives exactly five on the floor per
       team at every event; every `CHECK_OUT` is followed by its team's `CHECK_IN`; nobody
       checks in while on the floor or out while off it; exactly five `STARTER`s per team;
       a scorer is always on the floor by the log; same seed, same log.
 
 **Step 4 — the box score reads the log (#050 G)**
-- [ ] The summary derives, per player: started (a `STARTER` check-in), took the floor (any
+- [x] The summary derives, per player: started (a `STARTER` check-in), took the floor (any
       `CHECK_IN`) and team (`committing_team_id` of his check-ins).
-- [ ] `GameSimulator` writes `box_score.started`, `team_id` and the row predicate from the
+- [x] `GameSimulator` writes `box_score.started`, `team_id` and the row predicate from the
       summary instead of `PlayerGameState`.
-- [ ] `verifyAgainstCounters` compares all three with `startedGame()`, `tookFloor()` and
+- [x] `verifyAgainstCounters` compares all three with `startedGame()`, `tookFloor()` and
       `getTeamId()`; a mismatch throws. Test each mismatch.
-- [ ] Minutes unchanged (#023 A).
+- [x] Minutes unchanged (#023 A).
 
 **Step 5 — re-point tests, verify, docs**
-- [ ] Re-point the index-based tests (*Verified facts*). Rewrite
+- [x] Re-point the index-based tests (*Verified facts*). Rewrite
       `nonFoulEventsCarryNoCommittingTeam`: FOUL, `CHECK_IN` and `CHECK_OUT` carry it, the
       rest stay null.
-- [ ] Harness on the five seeds after; diff against Step 0: **identical line for line**.
+- [x] Harness on the five seeds after; diff against Step 0: **identical line for line**.
       Add one count line, check-outs by cause per team-game: it gives `gametime-a0f` its
       baseline and measures the event volume (risks.md *Simulation performance*).
-- [ ] [game-events.md](game-events.md): master-table rows for both types; rule 3's enum
+- [x] [game-events.md](game-events.md): master-table rows for both types; rule 3's enum
       list; the `committing` column now names the team on check-ins too.
-- [ ] [game.md](game.md): the `committing_team_id` row (~line 54, "every FOUL event and only
+- [x] [game.md](game.md): the `committing_team_id` row (~line 54, "every FOUL event and only
       those"); where `box_score.started` and `team_id` come from. No `#NNN`, no history.
-- [ ] [possession-flow-rotation.puml](possession-flow-rotation.puml): each tier records its
+- [x] [possession-flow-rotation.puml](possession-flow-rotation.puml): each tier records its
       swap and cause; the note "The step emits no events" becomes "returns the technical's
       committer and its swaps; PossessionEngine emits them".
       [possession-flow.puml](possession-flow.puml): the game start gains the ten `STARTER`
       check-ins before the period-start box. Render both and look at the PNGs.
-- [ ] [roadmap.md](roadmap.md): flip §3.24 to `[x]` with a few-line landing note citing #050.
-- [ ] Edit any #050 letter the build diverged from. Close `gametime-3sc` after
+- [x] [roadmap.md](roadmap.md): flip §3.24 to `[x]` with a few-line landing note citing #050.
+- [x] Edit any #050 letter the build diverged from. Close `gametime-3sc` after
       `grep -rn gametime-3sc docs/ CLAUDE.md`; `gametime-a0f` and `gametime-qs7` unblock.
 
 ### Do NOT

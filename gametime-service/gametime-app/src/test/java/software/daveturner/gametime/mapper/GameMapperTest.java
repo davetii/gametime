@@ -70,6 +70,15 @@ class GameMapperTest {
     }
 
     @Test
+    void everyPlayTypeIsInTheSpecEnum() {
+        for (PlayType type : PlayType.values()) {
+            GameEventEntity e = new GameEventEntity();
+            e.setPlayType(type);
+            assertEquals(type.name(), mapper.entityToGameEvent(e).getPlayType().getValue());
+        }
+    }
+
+    @Test
     void entityToGameEventLeavesAssistNullWhenUnassisted() {
         GameEventEntity e = new GameEventEntity();
         e.setSequence(1);
