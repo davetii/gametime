@@ -72,6 +72,7 @@ public class PossessionEngine {
         List<PlayerGameState> homeStarters = List.copyOf(home.onFloor());
         List<PlayerGameState> awayStarters = List.copyOf(away.onFloor());
 
+        int windowSteps = closingWindowSteps(pacedPossessions);
         boolean homeWonOpeningTip = false;
         while (true) {
             int possessionsThisPeriod = (period <= SimConfig.PERIODS)
@@ -80,10 +81,15 @@ public class PossessionEngine {
             boolean homeStartsPeriod = false;
 
             for (int poss = 0; poss < possessionsThisPeriod * 2; poss++) {
+                boolean closing = inClosingWindow(period, poss, possessionsThisPeriod * 2, windowSteps);
+                home.rotation().setClock(period, closing);
+                away.rotation().setClock(period, closing);
                 // Subs, fatigue and the technical roll, between possessions (#023, #031, #032).
                 // ⚠ Home, away, the tip, then the possession: fixed so the seeded RNG stream reproduces.
                 PlayerGameState homeTechnical = home.rotation().advancePossession(rng);
                 PlayerGameState awayTechnical = away.rotation().advancePossession(rng);
+                data.addOnFloorEnergy(home.onFloor());
+                data.addOnFloorEnergy(away.onFloor());
 
                 JumpBall tip = null;
                 if (poss == 0) {
@@ -145,6 +151,17 @@ public class PossessionEngine {
 
         data.setPeriods(period);
         return data;
+    }
+
+    /** How many steps of the last regulation period make up the closing window (#051 F). */
+    static int closingWindowSteps(int pacedPossessions) {
+        return (int) Math.round(SimConfig.CLOSING_WINDOW_FRACTION * pacedPossessions * 2 * SimConfig.PERIODS);
+    }
+
+    /** The closing window: the last {@code windowSteps} steps of regulation, and all of overtime (#051 F). */
+    static boolean inClosingWindow(int period, int step, int stepsThisPeriod, int windowSteps) {
+        return period > SimConfig.PERIODS
+                || (period == SimConfig.PERIODS && step >= stepsThisPeriod - windowSteps);
     }
 
     private static void emitStarters(Possession p, String teamId, List<PlayerGameState> starters) {

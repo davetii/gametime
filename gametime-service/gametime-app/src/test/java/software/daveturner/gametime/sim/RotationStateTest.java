@@ -49,6 +49,23 @@ class RotationStateTest {
         };
     }
 
+    /** Every call: the foul-trouble roll at {@code value}, the technical and committer draws never fire. */
+    private static RandomGenerator foulRollOnly(double value) {
+        return new RandomGenerator() {
+            private int i;
+
+            @Override
+            public double nextDouble() {
+                return i++ % 3 == 0 ? value : 1.0;
+            }
+
+            @Override
+            public long nextLong() {
+                return 0L;
+            }
+        };
+    }
+
     private PlayerGameState player(String id, LineupRole role, Integer rotationOrder,
                                    int endurance, int energy) {
         return TestPlayerFactory.createRotationPlayer(id, "T", 10.0, role, rotationOrder,
@@ -393,12 +410,7 @@ class RotationStateTest {
         }
     }
 
-    /**
-     * Drain the on-floor five (and rest the bench) so a bench player clears the
-     * anti-oscillation freshness margin — the ordinary mid-game state. At tip-off
-     * everyone is at MAX_ENERGY, so no replacement is meaningfully fresher and the
-     * foul-trouble rule correctly declines to fire.
-     */
+    /** Drain the on-floor five and rest the bench, the ordinary mid-game state. Foul only AFTER: each step uses up a decision. */
     private void drainTheFloor(RotationState r, int possessions) {
         for (int i = 0; i < possessions; i++) {
             r.advancePossession(rng());
@@ -420,33 +432,21 @@ class RotationStateTest {
     }
 
     @Test
-    void foulTroubleSubRequiresAFresherReplacement() {
-        // The anti-oscillation guard, asserted as an INVARIANT rather than against a
-        // particular FOUL_TROUBLE_FRESHNESS_MARGIN value (which is a tuning constant):
-        // whenever the rule sits a player, the man replacing him is strictly fresher.
-        List<PlayerGameState> squad = squad(6);
-        RotationState r = rotation(squad, coachMods(10, 10));
-        PlayerGameState troubled = squad.get(0);
-        foul(troubled, 5);
+    void aHeldPlayerIsNotAFoulTroubleReplacement() {
+        // #051 E: the bench is B1 and the held S1, so a second foul-trouble sit has nobody to bring on.
+        List<PlayerGameState> squad = squad(1);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        PlayerGameState first = squad.get(0);
+        PlayerGameState second = squad.get(1);
+        foul(first, 5);
+        r.advancePossession(fixedRng(0.0));
+        assertFalse(r.onFloor().contains(first), "the first foul-troubled player sits");
 
-        for (int i = 0; i < 200; i++) {
-            List<PlayerGameState> before = new ArrayList<>(r.onFloor());
-            boolean wasOn = before.contains(troubled);
-            r.advancePossession(fixedRng(0.0));
-            if (wasOn && !r.onFloor().contains(troubled)) {
-                // He was just swapped out. Compare energies as the rule saw them —
-                // i.e. AFTER this possession's drain/recovery, which is the state the
-                // guard reads. The man who came in must be strictly fresher.
-                for (PlayerGameState p : r.onFloor()) {
-                    if (!before.contains(p)) {
-                        assertTrue(p.getCurrentEnergy() > troubled.getCurrentEnergy(),
-                                "the replacement must be fresher than the player he"
-                                        + " replaces: replacement=" + p.getCurrentEnergy()
-                                        + " benched=" + troubled.getCurrentEnergy());
-                    }
-                }
-            }
-        }
+        foul(second, 5);
+        r.advancePossession(fixedRng(0.0));
+        assertTrue(r.onFloor().contains(second),
+                "the only bench body is held for fouls, so the rule yields");
+        assertFalse(r.onFloor().contains(first), "the held player is not reached for");
     }
 
     @Test
@@ -536,30 +536,23 @@ class RotationStateTest {
     }
 
     @Test
-    void aFoulTroubledPlayerIsBenchedMoreOftenThanACleanOneOverARun() {
-        // The behavioral end-to-end check the probability comparisons above cannot
-        // make: over a long run at a fixed roll, a 4-foul starter spends more time
-        // off the floor than an identical team-mate with no fouls.
-        List<PlayerGameState> squad = valuedSquad(6, 15.0, 8.0);
-        RotationState r = rotation(squad, coachMods(10, 10));
+    void aFoulTroubleDecisionIsMadeOncePerNewFoul() {
+        // #051 D: a miss uses the decision up; he stays on until his next foul, however the rolls fall.
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
         PlayerGameState troubled = squad.get(0);
-        PlayerGameState clean = squad.get(1);
         foul(troubled, 4);
 
-        int troubledSits = 0;
-        int cleanSits = 0;
-        for (int i = 0; i < 400; i++) {
-            r.advancePossession(fixedRng(0.02));
-            if (!r.onFloor().contains(troubled)) {
-                troubledSits++;
-            }
-            if (!r.onFloor().contains(clean)) {
-                cleanSits++;
-            }
+        r.advancePossession(foulRollOnly(1.0)); // the decision at 4 fouls misses
+        for (int i = 0; i < 20; i++) {
+            r.advancePossession(foulRollOnly(0.0));
+            assertTrue(r.onFloor().contains(troubled),
+                    "no new foul, no new decision: a roll that would fire is not read");
         }
-        assertTrue(troubledSits > cleanSits,
-                "the foul-troubled player sits more than his clean team-mate:"
-                        + " troubled=" + troubledSits + " clean=" + cleanSits);
+
+        foul(troubled, 1);
+        r.advancePossession(foulRollOnly(0.0));
+        assertFalse(r.onFloor().contains(troubled), "his fifth foul is decided afresh");
     }
 
     @Test
@@ -631,91 +624,62 @@ class RotationStateTest {
     }
 
     @Test
-    void aFoulTroubleBenchedPlayerDoesNotReturnOnTheNextCheckWhileTired() {
-        // STICKY SIT (#031 D): once benched the player is an ordinary bench player.
-        // There is no competing foul-trouble roll to bring him back, and the freshness
-        // path cannot return him until he has actually recovered energy.
+    void aFoulTroubleSitHoldsHimOutUntilThePeriodChanges() {
+        // #051 E: rested past the re-entry threshold and with the floor tiring, he still sits out the period.
         List<PlayerGameState> squad = squad(4);
         RotationState r = rotation(squad, coachMods(10, 20));
         PlayerGameState troubled = squad.get(0);
-
-        // Drain the floor first so the returning player must genuinely out-rest a
-        // bench body rather than walking straight back on.
-        for (int i = 0; i < 20; i++) {
-            r.advancePossession(rng());
-        }
+        drainTheFloor(r, 10);
         foul(troubled, 5);
         r.advancePossession(fixedRng(0.0));
         assertFalse(r.onFloor().contains(troubled), "he should be benched for foul trouble");
 
-        r.advancePossession(fixedRng(0.0));
-        assertFalse(r.onFloor().contains(troubled),
-                "he must not re-enter on the very next check — the return is earned"
-                        + " through the freshness path, not re-rolled");
+        for (int i = 0; i < 150; i++) {
+            r.advancePossession(rng());
+            assertFalse(r.onFloor().contains(troubled), "held through period 1, step " + i);
+        }
+        assertTrue(troubled.getCurrentEnergy() >= config.subReentryEnergyThreshold(),
+                "he is rested enough to return, so only the hold keeps him off");
+
+        r.setClock(2, false);
+        boolean returned = false;
+        for (int i = 0; i < 300 && !returned; i++) {
+            r.advancePossession(rng());
+            returned = r.onFloor().contains(troubled);
+        }
+        assertTrue(returned, "the hold lifts when the period changes");
     }
 
     @Test
     void aFoulTroubledPlayerDoesNotOscillateOnAndOffTheFloor() {
-        // #031 D/E: substitution is re-decided ~100 times per team per game. A rule
-        // that re-rolled in both directions would flicker. Assert a realistic minimum
-        // gap between being benched and returning, over a long run.
-        // What "no oscillation" actually means here, measured against a CONTROL (an
-        // identical team-mate with no fouls, same run): a foul-troubled player's
-        // bench stints are EXPECTED to be shorter than a purely-exhausted player's —
-        // he is benched more often, and a foul-trouble sit begins while he is still
-        // relatively fresh, so he earns his way back sooner. That is the design, not
-        // flicker. The thing #031 D forbids is a stint of one or two possessions
-        // (~30-60 game-seconds), so the assertion is an absolute floor on the average
-        // sit, with the control reported for context.
+        // #051 D/E: one foul, one sit whatever the rolls, and the first return comes only after the period.
         List<PlayerGameState> squad = squad(6);
         RotationState r = rotation(squad, coachMods(10, 10));
         PlayerGameState troubled = squad.get(0);
-        PlayerGameState clean = squad.get(1);
         foul(troubled, 4);
 
-        SitStats troubledStats = new SitStats();
-        SitStats cleanStats = new SitStats();
-        for (int i = 0; i < 400; i++) {
-            r.advancePossession(fixedRng(0.02));
-            troubledStats.observe(r.onFloor().contains(troubled));
-            cleanStats.observe(r.onFloor().contains(clean));
-        }
-
-        assertTrue(troubledStats.cycles > 0,
-                "the foul-troubled player should be benched and return at least once");
-        assertTrue(troubledStats.averageSit() >= 3.0,
-                "a benched foul-troubled player must sit for several possessions on"
-                        + " average before returning — a 1-2 possession stint is the"
-                        + " flicker #031 D forbids. troubled avg sit="
-                        + troubledStats.averageSit() + " (clean control avg sit="
-                        + cleanStats.averageSit() + ")");
-        assertTrue(troubledStats.cycles > cleanStats.cycles,
-                "the foul-troubled player is benched MORE often than his clean"
-                        + " team-mate — the rule is doing its job: troubled cycles="
-                        + troubledStats.cycles + " clean cycles=" + cleanStats.cycles);
-    }
-
-    /** Tracks how long a player's completed bench stints last across a run. */
-    private static final class SitStats {
-        private boolean wasOn = true;
-        private int sitLength;
-        private int totalSat;
-        private int cycles;
-
-        void observe(boolean isOn) {
-            if (!isOn) {
-                sitLength++;
-            } else if (!wasOn) {
-                totalSat += sitLength;
-                cycles++;
-                sitLength = 0;
+        int foulTroubleSits = 0;
+        int satInPeriod = 0;
+        int returnedInPeriod = 0;
+        for (int period = 1; period <= 4; period++) {
+            r.setClock(period, false);
+            for (int i = 0; i < 100; i++) {
+                r.advancePossession(foulRollOnly(0.0));
+                for (RotationState.Swap swap : r.drainSwaps()) {
+                    if (swap.cause().equals(PossessionEngine.FOUL_TROUBLE_OUTCOME)) {
+                        foulTroubleSits++;
+                        satInPeriod = period;
+                    }
+                }
+                if (satInPeriod > 0 && returnedInPeriod == 0 && r.onFloor().contains(troubled)) {
+                    returnedInPeriod = period;
+                }
             }
-            wasOn = isOn;
         }
-
-        double averageSit() {
-            return cycles == 0 ? Double.MAX_VALUE : (double) totalSat / cycles;
-        }
+        assertEquals(1, foulTroubleSits, "one foul, one sit, whatever the rolls");
+        assertEquals(1, satInPeriod, "he sits on the first check");
+        assertTrue(returnedInPeriod > satInPeriod,
+                "he is held through the period he sat in: returned in " + returnedInPeriod);
     }
 
     @Test
@@ -777,6 +741,105 @@ class RotationStateTest {
         public long nextLong() {
             return 0L;
         }
+    }
+
+    @Test
+    void aFatigueReturnNeedsTheReentryThreshold() {
+        // #051 B: every fatigue sub brings on a player rested to the threshold, even when a fresher-than-tired one waits.
+        List<PlayerGameState> squad = squad(2);
+        RotationState r = rotation(squad, coachMods(10, 20));
+        int fatigueSubs = 0;
+        for (int i = 0; i < 1000; i++) {
+            r.advancePossession(rng());
+            for (RotationState.Swap swap : r.drainSwaps()) {
+                if (swap.cause().equals(PossessionEngine.FATIGUE_OUTCOME)) {
+                    fatigueSubs++;
+                    assertTrue(swap.in().getCurrentEnergy() >= config.subReentryEnergyThreshold(),
+                            "a fatigue sub came on at " + swap.in().getCurrentEnergy());
+                }
+            }
+        }
+        assertTrue(fatigueSubs > 2, "the run must actually exercise returns: " + fatigueSubs);
+    }
+
+    @Test
+    void aTiredPlayerStaysOnWhenNobodyIsRestedEnough() {
+        // #051 B: the one bench body is fresher than a tired man but under the threshold, so nobody is swapped.
+        List<PlayerGameState> squad = squad(1);
+        CoachModifiers mods = coachMods(10, 20);
+        RotationState r = rotation(squad, mods);
+        boolean sawTheGate = false;
+        for (int i = 0; i < 1000 && !sawTheGate; i++) {
+            r.advancePossession(rng());
+            boolean swapped = !r.drainSwaps().isEmpty();
+            PlayerGameState waiting = squad.stream()
+                    .filter(p -> !r.onFloor().contains(p)).findFirst().orElseThrow();
+            boolean someoneTired = r.onFloor().stream().anyMatch(p -> p.getCurrentEnergy()
+                    < Math.min(waiting.getCurrentEnergy(),
+                               config.subEnergyThreshold(mods.subAggressivenessFactor(), p.isStarter())));
+            if (!swapped && someoneTired
+                    && waiting.getCurrentEnergy() < config.subReentryEnergyThreshold()) {
+                sawTheGate = true;
+            }
+        }
+        assertTrue(sawTheGate, "a tired player stayed on while a fresher, under-rested body waited");
+    }
+
+    @Test
+    void theClosingWindowReleasesAHeldPlayer() {
+        // #051 F: in the closing window the hold does not apply; the ordinary fatigue rules bring him back.
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = rotation(squad, coachMods(10, 20));
+        PlayerGameState troubled = squad.get(0);
+        r.setClock(4, false);
+        drainTheFloor(r, 10);
+        foul(troubled, 5);
+        r.advancePossession(fixedRng(0.0));
+        assertFalse(r.onFloor().contains(troubled), "benched for fouls in period 4");
+
+        r.setClock(4, true);
+        boolean returned = false;
+        for (int i = 0; i < 300 && !returned; i++) {
+            r.advancePossession(rng());
+            returned = r.onFloor().contains(troubled);
+        }
+        assertTrue(returned, "the closing window lets a held player back");
+    }
+
+    @Test
+    void theClosingWindowBenchesNobodyNewForFoulsAndUsesTheDecisionUp() {
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        PlayerGameState troubled = squad.get(0);
+        foul(troubled, 5);
+        r.setClock(4, true);
+        r.advancePossession(foulRollOnly(0.0));
+        assertTrue(r.onFloor().contains(troubled), "nobody new is benched for fouls in the window");
+
+        r.setClock(4, false);
+        r.advancePossession(foulRollOnly(0.0));
+        assertTrue(r.onFloor().contains(troubled),
+                "the window used the decision up, so it is not re-rolled after");
+    }
+
+    @Test
+    void aForcedSubMayBringOnAHeldUnderRestedPlayer() {
+        // #051 I: a foul-out is replaced at once, by a player the hold and the threshold would keep off.
+        List<PlayerGameState> squad = squad(1);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        PlayerGameState held = squad.get(0);
+        PlayerGameState fouledOut = squad.get(1);
+        drainTheFloor(r, 10);
+        foul(held, 5);
+        r.advancePossession(fixedRng(0.0));
+        assertFalse(r.onFloor().contains(held), "benched and held for fouls");
+
+        foul(fouledOut, config.foulOutLimit() - fouledOut.getFouls());
+        r.advancePossession(rng());
+        assertFalse(r.onFloor().contains(fouledOut), "the fouled-out player leaves at once");
+        assertTrue(r.onFloor().contains(held), "the only eligible body comes on despite the hold");
+        assertTrue(held.getCurrentEnergy() < config.subReentryEnergyThreshold(),
+                "and despite being under the re-entry threshold: " + held.getCurrentEnergy());
     }
 
     private CoachModifiers coachMods(int rotationDepth, int subAggressiveness) {

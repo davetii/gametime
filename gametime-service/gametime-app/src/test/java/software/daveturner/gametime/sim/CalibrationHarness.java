@@ -333,6 +333,27 @@ class CalibrationHarness {
             }
         }
 
+        // #051 J: minutes per stint (check-ins incl. STARTER, lineups carried across periods) and on-floor energy.
+        Map<String, Long> checkIns = new HashMap<>();
+        for (GameEventEntity e : events) {
+            if (e.getPlayType() == PlayType.CHECK_IN) {
+                checkIns.merge(e.getPrimaryPlayerId(), 1L, Long::sum);
+            }
+        }
+        for (BoxScoreEntity bs : boxScores) {
+            long stints = checkIns.getOrDefault(bs.getPlayerId(), 0L);
+            if (Boolean.TRUE.equals(bs.getStarted())) {
+                agg.starterMinutes += nz(bs.getMinutes());
+                agg.starterStints += stints;
+            } else {
+                agg.benchMinutes += nz(bs.getMinutes());
+                agg.benchStints += stints;
+            }
+        }
+        agg.onFloorEnergySum += result.getOnFloorEnergySum();
+        agg.onFloorFatigueFactorSum += result.getOnFloorFatigueFactorSum();
+        agg.onFloorSamples += result.getOnFloorSamples();
+
         // §3.10 (decisions.md #028 E): §3.10 is NOT free — bonus FTs add points that
         // do not exist today — so the new FT source must be VISIBLE before any
         // "points re-centered" claim (#026 D "build the instrument"). Three things
@@ -671,6 +692,9 @@ class CalibrationHarness {
         // §3.9 per-cause turnover tally (outcome string → count), for the mix line.
         final java.util.Map<String, Long> turnoverCauses = new java.util.HashMap<>();
         final java.util.Map<String, Long> checkOutCauses = new java.util.HashMap<>();
+        long starterMinutes, starterStints, benchMinutes, benchStints;
+        double onFloorEnergySum, onFloorFatigueFactorSum;
+        long onFloorSamples;
 
         // §3.10 (#028 E): fouls by kind, per-team-period foul load, and the
         // bonus-FT share — the instrument for the recalibration pass.
@@ -1174,13 +1198,20 @@ class CalibrationHarness {
                     flagrantTwos / tg);
 
             long checkOuts = checkOutCauses.values().stream().mapToLong(Long::longValue).sum();
-            System.out.printf("  Check-outs / team / game:%.2f  (%s; no target)%n", checkOuts / tg,
+            System.out.printf("  Check-outs / team / game:%.2f  (%s; target ~31.1 — SOURCED, ESPN play-by-play 2025-26)%n", checkOuts / tg,
                     java.util.stream.Stream.of(PossessionEngine.FATIGUE_OUTCOME,
                                     PossessionEngine.FOUL_TROUBLE_OUTCOME,
                                     PossessionEngine.FOULED_OUT_OUTCOME,
                                     PossessionEngine.EJECTED_OUTCOME)
                             .map(c -> String.format("%s %.2f", c, checkOutCauses.getOrDefault(c, 0L) / tg))
                             .collect(java.util.stream.Collectors.joining(" · ")));
+            System.out.printf("  Stint length (min):      %.2f  (starters %.2f · bench %.2f; ballpark ~6.9; starters 7.5, bench 5.7 — ESPN pbp 2025-26)%n",
+                    (starterMinutes + benchMinutes) / (double) Math.max(1, starterStints + benchStints),
+                    starterMinutes / (double) Math.max(1, starterStints),
+                    benchMinutes / (double) Math.max(1, benchStints));
+            System.out.printf("  On-floor energy:         %.1f / %.3f  (mean energy / fatigue factor per on-floor player per possession; no target)%n",
+                    onFloorEnergySum / Math.max(1, onFloorSamples),
+                    onFloorFatigueFactorSum / Math.max(1, onFloorSamples));
 
             printEffectiveConfig(config, activeProfiles);
             System.out.println("========================================================");

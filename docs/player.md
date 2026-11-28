@@ -29,7 +29,7 @@ PlayerEntity (DB)  →  EntityMapper  →  Player (API model)
 | determination | Effort, hustle, willingness to grind |
 | ego | Self-confidence (high values penalize team play) |
 | endurance | Stamina over a game/season — §3.5 drives in-game fatigue: higher endurance drains `currentEnergy` slower |
-| energy | Burst effort, motor — §3.5 speeds how fast a benched player **recovers** `currentEnergy`. (It does *not* seed starting energy: every player tips off at a full tank, a deliberate deviation recorded in decisions.md #023 B's implementation note. §3.13 leans on this recovery rate — it is what returns a foul-troubled player to the floor) |
+| energy | Burst effort, motor — §3.5 speeds how fast a benched player **recovers** `currentEnergy`. (It does *not* seed starting energy: every player tips off at a full tank, a deliberate deviation recorded in decisions.md #023 B's implementation note. A benched player returns only once rested to `sim.sub-reentry-energy-threshold`, so this rate sets how long he sits) |
 | handle | Ball-handling ability |
 | health | Durability, injury resistance |
 | intelligence | Basketball IQ, reading the game |
@@ -278,7 +278,7 @@ where offense = mean(drive, finishing, perimeter, post, longRange)
 Offense is double-weighted (~60/40 defense-leaning) because foul trouble bites defenders
 and bigs hardest. A **higher** value makes a player **more** likely to be benched at a
 given foul count: the coach protects an asset, the inverse of the fatigue rule, where
-starters tolerate more tiredness. This `mean` is unrelated to shot selection.
+starters tolerate more tiredness. The decision is made once per new foul. This `mean` is unrelated to shot selection.
 
 ### Skills nothing reads
 

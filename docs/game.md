@@ -174,6 +174,13 @@ the tiers. What it does not carry:
   unconditionally at a fixed point (the committer draw even when discarded), so the seed
   stream never forks on rotation state. The step is reproducible from the seed but not
   RNG-free.
+- **Fatigue sub**: the most-tired on-floor player below his energy threshold
+  (`sim.base-sub-energy-threshold` × the coach factor, lower for starters by
+  `sim.starter-sub-threshold-bonus`) is replaced by the freshest bench player in the
+  `rotationDepth` window who is rested to `sim.sub-reentry-energy-threshold` and fresher than
+  him. If nobody is rested enough he stays on. Energy drains each possession on the floor
+  and recovers on the bench at about twice that rate, so a starter plays long stretches and
+  sits until he is nearly fresh.
 - **Fatigue is a multiplier, not a gate.** `effectiveSkill = skill × fatigueFactor(energy)`
   bends the shot, defense and rebound contests, composed with the coach and chemistry
   modifiers.
@@ -183,6 +190,9 @@ the tiers. What it does not carry:
 Sequenced between the forced removal and the fatigue sub; the engine's one strategic
 substitution.
 
+- **Decided once per new foul**: the candidate is the most foul-troubled on-floor player
+  with a foul the rule has not yet judged. The decision is used up before the roll is read,
+  so a miss, or a sit nobody can cover, stands until his next foul.
 - **Probabilistic, not a threshold**: `base(foulCount) × coach × value × roster`. The base
   curve is zero below 3 fouls, rises to 5, and is zero at 6 (the hard rule handles a
   foul-out). `substitutionAggressiveness` scales it: an aggressive coach thinks about it
@@ -191,10 +201,16 @@ substitution.
   more. Value is a derived defense-leaning composite (`PlayerGameState.valueComposite()`)
   combined with the `lineupRole`/`rotationOrder` signal.
 - **It yields**: it draws only from the `rotationDepth` window and fires only if an
-  eligible, meaningfully fresher replacement exists. Otherwise the player keeps playing.
-- **Sticky sit, earned return**: a benched player is an ordinary bench player, with no
-  competing roll to bring him back. He returns through the fatigue rule's freshness path.
-  A fouled-out player never returns.
+  eligible replacement who is not himself held exists. Otherwise the player keeps playing.
+- **Held until the next period**: a player benched for fouls is left out of both soft
+  subs' pools for the rest of the period, then returns through the fatigue sub like anyone
+  else. A fouled-out player never returns.
+- **The closing window**: the last 10% of regulation (`SimConfig.CLOSING_WINDOW_FRACTION`
+  of the regulation possession steps, about the last five minutes) and all of overtime.
+  The hold does not apply there, and a new foul is judged but never benches anyone. The
+  fatigue rules, the re-entry threshold included, are unchanged.
+- **The forced removal ignores all of this**: a fouled-out or ejected player is replaced at
+  once from the whole bench, by a held or under-rested player if that is who is eligible.
 
 ### Technical fouls
 

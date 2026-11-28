@@ -503,5 +503,5 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **H** — randomness unchanged: three draws every possession, so a seed replays the same game.
 - **I** — a foul-out or ejection is replaced at once, even by a player B, E or F would keep benched.
 - **J** — the harness adds minutes per stint and on-floor energy.
-- **K** — prototype, 10 seeds: 30.6 subs, 6.75-min stints, foul-outs 0.27. Side effects: 3P% +0.5, an accepted gap (user call), top slot 37.3, points within noise. Seeded tests re-baseline.
+- **K** — built, 10 seeds, no re-tune: 30.6 subs, 6.75-min stints, foul-outs 0.27, as prototyped. 3P% +0.44 and top slot 37.3 are **accepted gaps (user calls)**. ⚠ The sub thresholds cannot pull slot 1 into band → `gametime-asb`.
 - **L** — `gametime-qs7` (plus/minus) does not wait on this phase.

@@ -72,8 +72,11 @@ Rules to know before tuning:
   starter is pulled later than a bench player at the same energy regardless of the coach.
   The coach knob and the bonus are independent.
 - **`rotationDepth`** sets the number of bench slots (`sim.base-rotation-depth` × the factor,
-  minimum 1) that fatigue and foul-trouble subs may draw from. The forced removal of a
-  fouled-out or ejected player may reach the whole bench.
+  minimum 1) that fatigue and foul-trouble subs may draw from, less anyone held out for
+  fouls this period. The forced removal of a fouled-out or ejected player may reach the
+  whole bench.
+- **No coach attribute moves the re-entry threshold** (`sim.sub-reentry-energy-threshold`)
+  or the closing window: a benched player returns once rested, whoever coaches him.
 - **A single `COACH_SENSITIVITY` serves all five effects.** It splits per-effect only if
   one knob cannot fit them all.
 

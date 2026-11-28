@@ -49,7 +49,7 @@ if (**soft** — an on-floor player at 3+ fouls\nwith a NEW foul since his last 
     :roll the sit **once for that foul**
     //P = base(fouls) × subAggressiveness × value × roster//
     (a miss or a yield also uses up the decision);
-    if (sit, and an eligible replacement\nin the //rotationDepth// window?) then (yes)
+    if (sit, and an eligible, unheld replacement\nin the //rotationDepth// window?) then (yes)
       :swap — records **FOUL_TROUBLE**
       **held off until the next period**
       //(or until the closing window opens)//;

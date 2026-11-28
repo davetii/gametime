@@ -4,9 +4,9 @@ Tactical task list for the **current phase only**. For the phased roadmap and wh
 shipped, see [roadmap.md](roadmap.md). Chores and parked ideas live in beads (`bd list`);
 deferred *gameplay* scope lives in roadmap.md's phase bullets.
 
-Current focus: **§3.25 — substitution cadence, DESIGN PASS DONE (2026-11), every call resolved.**
-The third sub-phase of the Phase 3 revisit, designed as [decisions.md](decisions.md) **#051**
-in `gametime-3m6`. **Next session: execution.**
+Current focus: **§3.25 — substitution cadence, EXECUTED (2026-11).** The third sub-phase of
+the Phase 3 revisit, [decisions.md](decisions.md) **#051**. **Next session: the next design
+pass** (`gametime-a0f`, who comes in, is unblocked). This page is rewritten then.
 
 **The problem, in one line:** the engine gives each player the right total minutes but
 builds them from tiny stretches. It subs ~87 times per team-game; real teams sub ~31.
@@ -93,116 +93,116 @@ cd gametime-service && for s in 1000 2000 3000 4000 5000 6000 7000 8000 9000 100
 ```
 
 **Step 0 — baseline**
-- [ ] Run the ten seeds **before any change**; keep the output. Expect the *base* rows above
+- [x] Run the ten seeds **before any change**; keep the output. Expect the *base* rows above
       to the decimal. ⚠ calibration.md's Current column predates #049 (it reads points
       115.82, FTA 23.56; today's 5-seed base is 114.92, 23.80). Compare against this run.
 
 **Step 1 — `SimConfig` (#051 B, D, F)**
-- [ ] New tunable `sim.sub-reentry-energy-threshold=95.0` (energy points). Private final +
+- [x] New tunable `sim.sub-reentry-energy-threshold=95.0` (energy points). Private final +
       accessor, **no Java initializer**, value only in `application-baseline.properties`.
-- [ ] `sim.energy-drain-per-possession` 2.6 → **1.4**, `sim.energy-recovery-per-possession`
+- [x] `sim.energy-drain-per-possession` 2.6 → **1.4**, `sim.energy-recovery-per-possession`
       5.5 → **2.96** (the ratio is kept).
-- [ ] **Remove** `sim.foul-trouble-freshness-margin`: field, binding, accessor, properties
+- [x] **Remove** `sim.foul-trouble-freshness-margin`: field, binding, accessor, properties
       line. The count stays **64 tunables**: confirm all four places agree (header comment,
       `baseline()`'s javadoc, its error message, `SimConfigProfileBindingTest.EXPECTED_TUNABLE`).
-- [ ] New static `CLOSING_WINDOW_FRACTION = 0.10`: the window's definition, not a knob.
+- [x] New static `CLOSING_WINDOW_FRACTION = 0.10`: the window's definition, not a knob.
       **29 → 30 statics**; update CLAUDE.md's "64 tunables / 29 statics" line.
-- [ ] `foul-trouble-sit-probabilities`' javadoc and properties comment: a probability **per
+- [x] `foul-trouble-sit-probabilities`' javadoc and properties comment: a probability **per
       new foul**, no longer per possession.
-- [ ] Regenerate `docs/constants.md`
+- [x] Regenerate `docs/constants.md`
       (`mvn -f gametime-service/pom.xml -pl gametime-tools compile exec:java`).
       `nineties` sets none of these keys, so it inherits them.
 
 **Step 2 — the rotation knows the period and the closing window (#051 E, F)**
-- [ ] Before `advancePossession`, `PossessionEngine.simulate()` tells each rotation the
+- [x] Before `advancePossession`, `PossessionEngine.simulate()` tells each rotation the
       period and whether this step is in the closing window: the last
       `round(CLOSING_WINDOW_FRACTION × pacedPossessions × 2 × PERIODS)` steps of the last
       regulation period (20 of 200 at default pace), or any overtime period. No RNG.
 
 **Step 3 — slower tiring, rested to return (#051 B, C)**
-- [ ] `runFatigueSubs`' replacement pool: within `rotationDepth`, eligible, not held (Step 4),
+- [x] `runFatigueSubs`' replacement pool: within `rotationDepth`, eligible, not held (Step 4),
       **energy ≥ `subReentryEnergyThreshold()`**, and still fresher than the tired player.
       No candidate means the tired player stays on, as today.
-- [ ] Who is picked from that pool is unchanged (freshest, then squad order). That is
+- [x] Who is picked from that pool is unchanged (freshest, then squad order). That is
       `gametime-a0f`'s to change.
 
 **Step 4 — foul trouble: once per foul, held, released late (#051 D, E, F, I)**
-- [ ] `PlayerGameState` gains two fields: his foul count at the last bench decision, and the
+- [x] `PlayerGameState` gains two fields: his foul count at the last bench decision, and the
       period he is held through. They are a record; foul trouble itself stays derived from
       `fouls` (#031 E).
-- [ ] Candidate: the most foul-troubled on-floor player who is not disqualified, has
+- [x] Candidate: the most foul-troubled on-floor player who is not disqualified, has
       `sit probability > 0` at his foul count and **more fouls than at his last decision**;
       tie-breaks as today. Record the decision **before** reading the roll, so a miss or a
       yield (no eligible replacement) uses it up; he stays on until his next foul.
-- [ ] On a sit: swap (outcome `FOUL_TROUBLE`), then hold him through the current period.
+- [x] On a sit: swap (outcome `FOUL_TROUBLE`), then hold him through the current period.
       A held player is excluded from **both** soft pools (fatigue and foul-trouble
       replacements), **not** from `replaceFouledOut`'s full-bench reach (#051 I).
-- [ ] **In the closing window**: no hold applies, and a new foul is recorded but never
+- [x] **In the closing window**: no hold applies, and a new foul is recorded but never
       benches (the decision is used up, so it is not re-rolled after the window). The
       fatigue rules, the return threshold included, are unchanged in the window.
-- [ ] Delete the freshness-margin branch.
-- [ ] ⚠ The three draws stay where they are: `foulTroubleRoll`, `technicalRoll`,
+- [x] Delete the freshness-margin branch.
+- [x] ⚠ The three draws stay where they are: `foulTroubleRoll`, `technicalRoll`,
       `committerRoll`, taken first and unconditionally, every possession (#051 H).
 
 **Step 5 — tests**
-- [ ] Rewrite the cases built on the per-possession sit or the margin (`RotationStateTest`):
+- [x] Rewrite the cases built on the per-possession sit or the margin (`RotationStateTest`):
       `foulTroubleSubRequiresAFresherReplacement` (~423),
       `aFoulTroubledPlayerIsBenchedMoreOftenThanACleanOneOverARun` (~539),
       `aFoulTroubleBenchedPlayerDoesNotReturnOnTheNextCheckWhileTired` (~634),
       `aFoulTroubledPlayerDoesNotOscillateOnAndOffTheFloor` (~658). Re-check
       `tiredStarterIsEventuallySubbedForFreshBench` (~245) and
       `restedPlayerBecomesEligibleToReturn` (~261) against the slower rates and the threshold.
-- [ ] New cases: no return below the threshold; one decision per new foul; a held player is
+- [x] New cases: no return below the threshold; one decision per new foul; a held player is
       off until the period changes; the closing window releases a held player and benches
       nobody new; a forced sub may bring on a held or under-rested player;
       `foulTroubleSubTakesExactlyOneUnconditionalDrawPerCall` (~739) still passes; the
       closing-window boundary at default pace (step 180 of 200) and in overtime
       (`PossessionEngineTest`).
-- [ ] `SimConfigTest`'s drain and threshold cases (~234–263) read the accessors, so they move
+- [x] `SimConfigTest`'s drain and threshold cases (~234–263) read the accessors, so they move
       with the values. Confirm.
-- [ ] Full suite, then the sim tests alone. Re-baseline every seeded assertion that moves and
+- [x] Full suite, then the sim tests alone. Re-baseline every seeded assertion that moves and
       list them in the commit message.
 
 **Step 6 — report lines (#051 J)**
-- [ ] `Stint length (min)`: team minutes ÷ check-ins (`STARTER` included), overall and split
+- [x] `Stint length (min)`: team minutes ÷ check-ins (`STARTER` included), overall and split
       starters / bench, `(ballpark ~6.9; starters 7.5, bench 5.7 — ESPN pbp 2025-26)`.
       Lineups carry across periods, as the real count does.
-- [ ] `On-floor energy`: mean `currentEnergy` and `fatigueFactor` per on-floor player per
+- [x] `On-floor energy`: mean `currentEnergy` and `fatigueFactor` per on-floor player per
       possession. The engine has to expose it (builder's call: a `GameData` tally or a
       `RotationState` accessor); the prototype's static counters are not the shape to ship.
-- [ ] The check-outs line takes `(target ~31.1 — SOURCED, ESPN play-by-play 2025-26)`.
+- [x] The check-outs line takes `(target ~31.1 — SOURCED, ESPN play-by-play 2025-26)`.
 
 **Step 7 — measure and re-tune (#051 K)**
-- [ ] Ten seeds after; the bold **#051** row above is the expected landing (±noise).
-- [ ] **Top-minutes slot** (~37.3 vs ~34–36): first lever `sim.starter-sub-threshold-bonus`
+- [x] Ten seeds after; the bold **#051** row above is the expected landing (±noise).
+- [x] **Top-minutes slot** — *accepted as a gap (Dave, 2026-11): neither lever reached the band; `gametime-asb`.* (~37.3 vs ~34–36): first lever `sim.starter-sub-threshold-bonus`
       (measured: 0 → 36.5, but starter stints fall to 6.5); also try
       `sim.base-sub-energy-threshold`. Keep starters' stints longer than bench (real 7.5 > 5.7).
-- [ ] **3P%**: no tuning (call 3). Record the 10-seed landing; a rise of about +0.5 is the
+- [x] **3P%**: no tuning (call 3). Record the 10-seed landing; a rise of about +0.5 is the
       accepted gap. A landing far beyond that is a finding: stop and look.
-- [ ] Points, FTA, fouls: re-land only if out of band (FGA on `base-no-basket-foul`, FTA on
+- [x] Points, FTA, fouls: re-land only if out of band (FGA on `base-no-basket-foul`, FTA on
       `non-shooting-foul-share`). Re-measure `PERSONAL_FOULS_PER_TEAM_GAME`.
-- [ ] Technicals: the per-check rate assumes ~200 checks per team-game, which still holds.
+- [x] Technicals: the per-check rate assumes ~200 checks per team-game, which still holds.
       Confirm the row did not move.
-- [ ] `mvn install` (the JaCoCo gate).
+- [x] `mvn install` (the JaCoCo gate).
 
 **Step 8 — docs**
-- [ ] [calibration.md](calibration.md): a `Substitutions` `TARGET` row (31.1) and a
+- [x] [calibration.md](calibration.md): a `Substitutions` `TARGET` row (31.1) and a
       `Stint length` `ballpark` row; a source bullet (*Verified facts* below); the Foul-outs
       section's landing (~0.27, the accepted closing-window cost); the 3P% row's Rule notes
       the accepted rise from this phase (it is already a residual-class row); re-measure the Current
       column at 5 seeds 1000–5000 and re-date it.
-- [ ] [engine-traps.md](engine-traps.md): the threshold alone barely moves the count; any
+- [x] [engine-traps.md](engine-traps.md): the threshold alone barely moves the count; any
       earlier foul-trouble return raises foul-outs (0.34 / 0.28 / 0.27 / 0.21); the
       freshness-margin and per-possession sit-curve findings marked superseded by #051 (the
       newer entry wins, and the line says so); 3P%'s measured cause.
-- [ ] [game.md](game.md) *Foul-trouble sub* (~181–200: "sticky sit, earned return") and the
+- [x] [game.md](game.md) *Foul-trouble sub* (~181–200: "sticky sit, earned return") and the
       fatigue lines (~161–177); [coach.md](coach.md) ~70–75; [player.md](player.md) ~280;
       [possession-flow-model.md](possession-flow-model.md) §3.5. No `#NNN`, no history.
-- [ ] [risks.md](risks.md) ~12: the event volume falls (~175 → ~62 sub events per game).
-- [ ] [possession-flow-rotation.puml](possession-flow-rotation.puml) was drawn in the design
+- [x] [risks.md](risks.md) ~12: the event volume falls (~175 → ~62 sub events per game).
+- [x] [possession-flow-rotation.puml](possession-flow-rotation.puml) was drawn in the design
       pass: confirm it matches what shipped, render it and look at the PNG.
-- [ ] [roadmap.md](roadmap.md): flip §3.25 to `[x]` with a few-line landing note citing #051.
-- [ ] Edit any #051 letter the build diverged from (B and K at least, if Step 7 re-tunes).
+- [x] [roadmap.md](roadmap.md): flip §3.25 to `[x]` with a few-line landing note citing #051.
+- [x] Edit any #051 letter the build diverged from (B and K at least, if Step 7 re-tunes).
       Close `gametime-3m6` after `grep -rn gametime-3m6 docs/ CLAUDE.md`; `gametime-a0f`
       unblocks.
 

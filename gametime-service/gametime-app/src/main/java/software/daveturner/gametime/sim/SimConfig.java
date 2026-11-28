@@ -46,7 +46,7 @@ public class SimConfig {
     Two kinds of constant live here, and the declaration form tells them apart:
 
       public static final       a RULE of basketball or the SHAPE of the model.
-                                Not a knob. 29 of them.
+                                Not a knob. 30 of them.
       private final + accessor  a tunable knob, bound by Spring from
                                 application-baseline.properties. 64 of them.
 
@@ -502,6 +502,10 @@ public class SimConfig {
      * (Decision C star retention). Tuned in §3.5 to land the top starter near ~36 min.
      */
     private final double starterSubThresholdBonus;
+    /** A benched player may return from fatigue only at or above this energy (#051 B). */
+    private final double subReentryEnergyThreshold;
+    /** The closing window: the last fraction of regulation, plus all of overtime (#051 F). */
+    public static final double CLOSING_WINDOW_FRACTION = 0.10;
     /**
      * Bench depth at an average (10) {@code rotationDepth} coach, scaled by
      * {@code rotationDepthFactor}. ⚠ The full squad is always available for forced
@@ -513,10 +517,10 @@ public class SimConfig {
     /**
      * Foul trouble (§3.13, decisions.md #031 B).
      * The SOFT benching rule: a player carrying fouls is a bench CANDIDATE, and
-     * whether he actually sits is a per-possession probability, not a threshold.
+     * whether he actually sits is a probability decided once per NEW foul (#051 D).
      *
      * <p>UNITS — read this before touching the numbers below (the #030 G lesson):
-     *   foulTroubleSitProbabilities()[f] is a PROBABILITY (per rotation check) that
+     *   foulTroubleSitProbabilities()[f] is a PROBABILITY (per new foul) that
      *   an average-value player under an average (10) substitutionAggressiveness
      *   coach is benched at foul count f. It is NOT a multiplier.
      *   FOUL_TROUBLE_VALUE_SENSITIVITY is a MULTIPLIER sensitivity (avg-10
@@ -530,8 +534,7 @@ public class SimConfig {
      * Counts 0–2 are ZERO: no coach benches a player for 2 fouls. Index 6 is
      * foulOutLimit — a foul-out is the HARD rule's business, not this one.
      *
-     * <p>These are per-CHECK probabilities, re-decided ~100 times per team per game, so
-     * even a small value fires reliably; the curve decides HOW EARLY, not whether.
+     * <p>Rolled once per new foul, so a miss stands until the player's next foul (#051 D).
      *
      * <p>⚠ THE CURVE IS SATURATED — do not reach for it to move foul-outs further. §3.13
      * measured it: {0.25, 0.75, 0.95} gives 0.407 and {0.40, 0.90, 0.98} gives 0.382 —
@@ -564,30 +567,6 @@ public class SimConfig {
     private final double foulTroubleStarterBonus;
     private final double foulTroubleBenchDiscountPerSlot;
     private final double foulTroubleMinRosterFactor;
-
-    /**
-     * How much fresher (energy points) a bench player must be before the SOFT
-     * foul-trouble rule will sit an on-floor player for him. This is the
-     * anti-oscillation guard, and it is what makes #031 D's sticky sit actually
-     * stick in BOTH directions without a stored flag or a countdown.
-     *
-     * <p>Why it is needed: a player benched for foul trouble rests to full, returns via the
-     * ordinary freshness path, and is briefly barely less fresh than the bench. With NO
-     * margin the rule re-fires at once and he flickers on and off (measured in §3.13).
-     *
-     * <p>⚠ NOT "as large as possible" — a LARGER margin makes foul-outs WORSE by blocking
-     * legitimate sits. Swept: 12 → 0.53 (vetoing ~69% of fired rolls), 8 → 0.46,
-     * 3 → 0.45, 1 → 0.38, but 0 → 0.40 (a bare `>` swaps for a replacement fresher by a
-     * rounding error). 1.0 is the floor of the useful band.
-     *
-     * <p>⚠ It sits BELOW one possession's drain (2.6), so it does not by itself hold a
-     * returning player on the floor — the anti-oscillation guarantee comes from this
-     * margin PLUS a returning player entering at a full tank, and is pinned by
-     * RotationStateTest's average-sit-length assertion, not by this constant's size.
-     *
-     * <p>A margin, in energy points — NOT a probability and NOT a multiplier.
-     */
-    private final double foulTroubleFreshnessMargin;
 
     // --- Technical fouls ---
     /**
@@ -924,7 +903,7 @@ public class SimConfig {
     }
 
     /**
-     * §3.13 (decisions.md #031 B): the probability — <b>per rotation check</b> —
+     * §3.13 (decisions.md #031 B): the probability — <b>per new foul</b> (#051 D) —
      * that a coach benches this player for foul trouble. Returns a PROBABILITY in
      * [0, 1], not a multiplier.
      *
@@ -944,8 +923,8 @@ public class SimConfig {
      * </ul>
      *
      * <p>Deliberately NOT run through {@link #clampProbability} — its {@link
-     * #PROB_FLOOR} would give a 0-foul player a 2% chance of being benched every
-     * check (~100 per game), which is the opposite of the intent. It uses {@link
+     * #PROB_FLOOR} would give a 0-foul player a 2% chance of being benched, which is
+     * the opposite of the intent. It uses {@link
      * #clampRareProbability} instead; §3.14a (#032 H) consolidated this, the third
      * floor-free site, with the other three, closing #030's clamp-helper follow-up.
      */
@@ -1186,12 +1165,12 @@ public class SimConfig {
             @DecimalMin("0.0") @DecimalMax("1.0") double fatigueMaxPenalty,
             @DecimalMin("0.0") double baseSubEnergyThreshold,
             @DecimalMin("0.0") double starterSubThresholdBonus,
+            @DecimalMin("0.0") @DecimalMax("100.0") double subReentryEnergyThreshold,
             @Positive int baseRotationDepth,
             @NotNull @Size(min = 7, max = 7, message = "sim.foul-trouble-sit-probabilities must have exactly 7 entries (foul counts 0-6)") double[] foulTroubleSitProbabilities,
             @DecimalMin("0.0") double foulTroubleStarterBonus,
             @DecimalMin("0.0") double foulTroubleBenchDiscountPerSlot,
             @DecimalMin("0.0") double foulTroubleMinRosterFactor,
-            @DecimalMin("0.0") double foulTroubleFreshnessMargin,
             @DecimalMin("0.0") double technicalFoulsPerTeamGame,
             @DecimalMin("0.0") double flagrantFoulsPerTeamGame,
             @DecimalMin("0.0") @DecimalMax("1.0") double flagrantTwoShare,
@@ -1250,12 +1229,12 @@ public class SimConfig {
         this.fatigueMaxPenalty = fatigueMaxPenalty;
         this.baseSubEnergyThreshold = baseSubEnergyThreshold;
         this.starterSubThresholdBonus = starterSubThresholdBonus;
+        this.subReentryEnergyThreshold = subReentryEnergyThreshold;
         this.baseRotationDepth = baseRotationDepth;
         this.foulTroubleSitProbabilities = foulTroubleSitProbabilities;
         this.foulTroubleStarterBonus = foulTroubleStarterBonus;
         this.foulTroubleBenchDiscountPerSlot = foulTroubleBenchDiscountPerSlot;
         this.foulTroubleMinRosterFactor = foulTroubleMinRosterFactor;
-        this.foulTroubleFreshnessMargin = foulTroubleFreshnessMargin;
         this.technicalFoulsPerTeamGame = technicalFoulsPerTeamGame;
         this.flagrantFoulsPerTeamGame = flagrantFoulsPerTeamGame;
         this.flagrantTwoShare = flagrantTwoShare;
@@ -1513,6 +1492,11 @@ public class SimConfig {
         return starterSubThresholdBonus;
     }
 
+    /** sim.sub-reentry-energy-threshold */
+    public double subReentryEnergyThreshold() {
+        return subReentryEnergyThreshold;
+    }
+
     /** sim.base-rotation-depth */
     public int baseRotationDepth() {
         return baseRotationDepth;
@@ -1536,11 +1520,6 @@ public class SimConfig {
     /** sim.foul-trouble-min-roster-factor */
     public double foulTroubleMinRosterFactor() {
         return foulTroubleMinRosterFactor;
-    }
-
-    /** sim.foul-trouble-freshness-margin */
-    public double foulTroubleFreshnessMargin() {
-        return foulTroubleFreshnessMargin;
     }
 
     /** sim.technical-fouls-per-team-game */

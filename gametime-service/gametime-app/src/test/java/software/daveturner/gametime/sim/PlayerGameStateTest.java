@@ -10,6 +10,28 @@ class PlayerGameStateTest {
     private final SimConfig config = SimConfig.baseline();
 
     @Test
+    void aBenchDecisionUsesUpTheFoulsItSaw() {
+        PlayerGameState p = TestPlayerFactory.create("p1", "T1", 10.0);
+        assertFalse(p.hasUndecidedFoul(), "no fouls, nothing to decide");
+        p.recordFoul();
+        assertTrue(p.hasUndecidedFoul());
+        p.recordBenchDecision();
+        assertFalse(p.hasUndecidedFoul());
+        p.recordFoul();
+        assertTrue(p.hasUndecidedFoul(), "a new foul is decided afresh");
+    }
+
+    @Test
+    void aHoldLastsThroughItsPeriodOnly() {
+        PlayerGameState p = TestPlayerFactory.create("p1", "T1", 10.0);
+        assertFalse(p.isHeldIn(1), "nobody starts held");
+        p.holdThroughPeriod(2);
+        assertTrue(p.isHeldIn(1));
+        assertTrue(p.isHeldIn(2));
+        assertFalse(p.isHeldIn(3));
+    }
+
+    @Test
     void constructorExtractsSkillsAsDoubles() {
         PlayerGameState p = TestPlayerFactory.create("p1", "T1", 15.0);
         assertEquals(15.0, p.getDrive());
