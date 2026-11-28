@@ -71,6 +71,15 @@ public class RotationState {
         return squad;
     }
 
+    /** The jump-ball jumper: the on-floor center, else the largest size; then size, then squad order (#049 C). */
+    public PlayerGameState jumper() {
+        return onFloor.stream()
+                .max(Comparator.comparing(PlayerGameState::isCenter)
+                        .thenComparingDouble(PlayerGameState::getSize)
+                        .thenComparing(p -> -squad.indexOf(p)))
+                .orElseThrow();
+    }
+
     /** Players not currently on the floor. */
     private List<PlayerGameState> bench() {
         List<PlayerGameState> bench = new ArrayList<>();

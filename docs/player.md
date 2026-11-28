@@ -328,3 +328,4 @@ the engine (the rotation step, `RotationState.advancePossession()`):
 | **Technical foul** | **none for the RATE** — deliberately random, no causal model (#032 B); `foulProne` weights only **who** commits it, over the on-floor five (#032 C) | ✅ §3.14a |
 | **Technical FT shooter** | `freeThrows` — a **deterministic** highest-on-the-floor pick, *not* the `foulDrawing`-weighted draw bonus FTs use (#032 G) | ✅ §3.14a |
 | **Ejection (forced off)** | none — a **derived** predicate: `technicalFouls >= 2` over the separate technical counter, or `flagrantTwos >= 1` | ✅ §3.14a + §3.14b |
+| **Jump ball** (period 1 and each overtime) | **attributes, read directly — no skill**: the jumper is the on-floor `C` (position), else the largest `size`; the tip is weighted by `size + agility + verticality + wingspan + strength` | ✅ §3.23 |

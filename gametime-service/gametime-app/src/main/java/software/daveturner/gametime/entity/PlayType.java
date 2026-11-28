@@ -5,5 +5,5 @@ package software.daveturner.gametime.entity;
  * grows additively with the §3.2 possession engine (decisions.md #020).
  */
 public enum PlayType {
-    SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW
+    SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW, JUMP_BALL
 }

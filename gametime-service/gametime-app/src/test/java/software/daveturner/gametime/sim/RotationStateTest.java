@@ -2,6 +2,7 @@ package software.daveturner.gametime.sim;
 
 import org.junit.jupiter.api.Test;
 import software.daveturner.gametime.model.LineupRole;
+import software.daveturner.gametime.model.Player.PositionEnum;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -1123,5 +1124,78 @@ class RotationStateTest {
         assertEquals(5, r.onFloor().size(),
                 "With no bench he stays on (never-below-5), and the soft rule must not "
                         + "try to sit him either — both tiers ask isDisqualified(...)");
+    }
+
+    // --- The jump-ball jumper (#049 C) ---
+
+    private static PlayerGameState jumper(String id,
+                                          PositionEnum pos,
+                                          int size) {
+        return TestPlayerFactory.createJumper(id, "T", pos, size);
+    }
+
+    private RotationState floorOf(PlayerGameState... players) {
+        return rotation(List.of(players), CoachModifiers.neutral());
+    }
+
+    @Test
+    void theOnFloorCenterJumpsEvenWhenABiggerPlayerIsBesideHim() {
+        PlayerGameState center = jumper("c", PositionEnum.C, 12);
+        RotationState r = floorOf(
+                jumper("pg", PositionEnum.PG, 8),
+                jumper("pf", PositionEnum.PF, 18),
+                center,
+                jumper("sf", PositionEnum.SF, 11),
+                jumper("sg", PositionEnum.SG, 9));
+        assertSame(center, r.jumper());
+    }
+
+    @Test
+    void withNoCenterTheLargestSizeJumps() {
+        PlayerGameState big = jumper("fc", PositionEnum.FC, 17);
+        RotationState r = floorOf(
+                jumper("pg", PositionEnum.PG, 8),
+                jumper("pf", PositionEnum.PF, 16),
+                big,
+                jumper("sf", PositionEnum.SF, 11),
+                jumper("sg", PositionEnum.SG, 9));
+        assertSame(big, r.jumper());
+    }
+
+    @Test
+    void betweenTwoCentersTheLargerSizeJumps() {
+        PlayerGameState bigger = jumper("c2", PositionEnum.C, 16);
+        RotationState r = floorOf(
+                jumper("c1", PositionEnum.C, 14),
+                bigger,
+                jumper("pf", PositionEnum.PF, 18),
+                jumper("sf", PositionEnum.SF, 11),
+                jumper("sg", PositionEnum.SG, 9));
+        assertSame(bigger, r.jumper());
+    }
+
+    @Test
+    void anEqualSizeTieGoesToSquadOrder() {
+        PlayerGameState first = jumper("f1", PositionEnum.F, 15);
+        RotationState r = floorOf(
+                jumper("pg", PositionEnum.PG, 8),
+                first,
+                jumper("f2", PositionEnum.F, 15),
+                jumper("sf", PositionEnum.SF, 11),
+                jumper("sg", PositionEnum.SG, 9));
+        assertSame(first, r.jumper());
+    }
+
+    @Test
+    void aCenterOnTheBenchDoesNotJump() {
+        PlayerGameState big = jumper("pf", PositionEnum.PF, 15);
+        RotationState r = floorOf(
+                jumper("pg", PositionEnum.PG, 8),
+                big,
+                jumper("sf", PositionEnum.SF, 11),
+                jumper("sg", PositionEnum.SG, 9),
+                jumper("w", PositionEnum.W, 10),
+                jumper("bench-c", PositionEnum.C, 19));
+        assertSame(big, r.jumper());
     }
 }

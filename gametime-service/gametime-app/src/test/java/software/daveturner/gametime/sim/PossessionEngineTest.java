@@ -2,6 +2,7 @@ package software.daveturner.gametime.sim;
 
 import org.junit.jupiter.api.Test;
 import software.daveturner.gametime.entity.PlayType;
+import software.daveturner.gametime.model.Player.PositionEnum;
 
 import java.util.*;
 import java.util.random.RandomGenerator;
@@ -3317,5 +3318,77 @@ class PossessionEngineTest {
                 .peek(e -> assertEquals(e.offTeamId(), e.opponentPlayerId().substring(0, 1)))
                 .count();
         assertTrue(fouls > 0);
+    }
+
+    // --- The jump ball (#049) ---
+
+    @Test
+    void theHomeJumperWinsWithHisShareOfTheCombinedWeight() {
+        PlayerGameState h = TestPlayerFactory.createJumper("h", "H",
+                PositionEnum.C, 12);  // weight 60
+        PlayerGameState a = TestPlayerFactory.createJumper("a", "A",
+                PositionEnum.C, 8);   // weight 40
+
+        PossessionEngine.JumpBall won = PossessionEngine.jumpBall(h, a, 0.59);
+        assertTrue(won.homeWon());
+        assertSame(h, won.winner());
+        assertSame(a, won.loser());
+
+        PossessionEngine.JumpBall lost = PossessionEngine.jumpBall(h, a, 0.61);
+        assertFalse(lost.homeWon());
+        assertSame(a, lost.winner());
+        assertSame(h, lost.loser());
+    }
+
+    @Test
+    void equalJumpersSplitTheTipAtOneHalf() {
+        PlayerGameState h = TestPlayerFactory.create("h", "H", 10);
+        PlayerGameState a = TestPlayerFactory.create("a", "A", 10);
+        assertTrue(PossessionEngine.jumpBall(h, a, 0.4999).homeWon());
+        assertFalse(PossessionEngine.jumpBall(h, a, 0.5).homeWon());
+    }
+
+    @Test
+    void aTipOpensTheGameAndEachOvertimeThenTheArrowSetsQ2ToQ4() {
+        boolean sawOvertime = false;
+        boolean sawAwayWin = false;
+        boolean sawHomeWin = false;
+        for (long seed = 1; seed <= 300; seed++) {
+            GameData data = simulate(teamOf5("H", 10), teamOf5("A", 10), "H", "A", 3, rng(seed));
+            List<GameData.EventRecord> events = data.getEvents();
+
+            List<GameData.EventRecord> tips = events.stream()
+                    .filter(e -> e.playType() == PlayType.JUMP_BALL).toList();
+            assertEquals(1 + Math.max(0, data.getPeriods() - SimConfig.PERIODS), tips.size());
+
+            Map<Integer, GameData.EventRecord> firstOfPeriod = new HashMap<>();
+            for (GameData.EventRecord e : events) {
+                firstOfPeriod.putIfAbsent(e.period(), e);
+            }
+            for (GameData.EventRecord tip : tips) {
+                assertSame(tip, firstOfPeriod.get(tip.period()), "a tip is its period's first event");
+                assertEquals(tip.period() == 1 ? "OPENING_TIP" : "OVERTIME_TIP", tip.outcome());
+                String winnerTeam = tip.primaryPlayerId().substring(0, 1);
+                String loserTeam = tip.opponentPlayerId().substring(0, 1);
+                assertNotEquals(winnerTeam, loserTeam);
+                assertEquals(winnerTeam, tip.offTeamId(), "the winner's team has the ball");
+                assertEquals(loserTeam, tip.defTeamId());
+                assertNull(tip.assistPlayerId());
+                assertNull(tip.committingTeamId());
+            }
+
+            String winner = tips.get(0).offTeamId();
+            String loser = tips.get(0).defTeamId();
+            assertEquals(loser, firstOfPeriod.get(2).offTeamId(), "the tip loser starts Q2");
+            assertEquals(winner, firstOfPeriod.get(3).offTeamId(), "the tip winner starts Q3");
+            assertEquals(loser, firstOfPeriod.get(4).offTeamId(), "the tip loser starts Q4");
+            assertEquals(data.getHomePossessions(), data.getAwayPossessions());
+
+            sawOvertime |= data.getPeriods() > SimConfig.PERIODS;
+            sawHomeWin |= winner.equals("H");
+            sawAwayWin |= winner.equals("A");
+        }
+        assertTrue(sawOvertime, "precondition: some game must reach overtime");
+        assertTrue(sawHomeWin && sawAwayWin, "precondition: both teams must win a tip");
     }
 }

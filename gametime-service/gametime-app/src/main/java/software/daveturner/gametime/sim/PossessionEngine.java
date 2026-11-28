@@ -16,6 +16,11 @@ public class PossessionEngine {
     // ⚠ Rows simulated before §3.17 say COMMON_FOUL; there was no migration (#040 N).
     static final String NON_SHOOTING_FOUL_OUTCOME = "NON_SHOOTING_FOUL";
 
+    static final String OPENING_TIP_OUTCOME = "OPENING_TIP";
+    static final String OVERTIME_TIP_OUTCOME = "OVERTIME_TIP";
+
+    record JumpBall(PlayerGameState winner, PlayerGameState loser, boolean homeWon) { }
+
     private final ShotSelector shotSelector;
     private final ShotResolver shotResolver;
     private final TurnoverResolver turnoverResolver;
@@ -55,22 +60,44 @@ public class PossessionEngine {
         int pacedPossessions = Math.max(1,
                 (int) Math.round(possessionsPerPeriod * paceFactor));
 
+        boolean homeWonOpeningTip = false;
         while (true) {
             int possessionsThisPeriod = (period <= SimConfig.PERIODS)
                     ? pacedPossessions
                     : config.otPossessionsPerPeriod();
+            boolean homeStartsPeriod = false;
 
             for (int poss = 0; poss < possessionsThisPeriod * 2; poss++) {
-                boolean homeOnOffense = (poss % 2 == 0);
-                TeamContext offense = homeOnOffense ? home : away;
-                TeamContext defense = homeOnOffense ? away : home;
-
                 // Subs, fatigue and the technical roll, between possessions (#023, #031, #032).
-                // ⚠ Home, away, then the possession: fixed so the seeded RNG stream reproduces.
+                // ⚠ Home, away, the tip, then the possession: fixed so the seeded RNG stream reproduces.
                 PlayerGameState homeTechnical = home.rotation().advancePossession(rng);
                 PlayerGameState awayTechnical = away.rotation().advancePossession(rng);
+
+                JumpBall tip = null;
+                if (poss == 0) {
+                    if (period == 1 || period > SimConfig.PERIODS) {
+                        tip = jumpBall(home.rotation().jumper(), away.rotation().jumper(),
+                                rng.nextDouble());
+                        homeStartsPeriod = tip.homeWon();
+                        if (period == 1) {
+                            homeWonOpeningTip = tip.homeWon();
+                        }
+                    } else {
+                        // The arrow (#049 B): the opening-tip loser starts Q2 and Q4, the winner Q3.
+                        homeStartsPeriod = homeWonOpeningTip == (period % 2 == 1);
+                    }
+                }
+                boolean homeOnOffense = (poss % 2 == 0) == homeStartsPeriod;
+                TeamContext offense = homeOnOffense ? home : away;
+                TeamContext defense = homeOnOffense ? away : home;
                 Possession possession = Possession.of(data, offense, defense,
                         period, sequence, rng);
+
+                if (tip != null) {
+                    possession.emit(PlayType.JUMP_BALL,
+                            period == 1 ? OPENING_TIP_OUTCOME : OVERTIME_TIP_OUTCOME,
+                            tip.winner().getPlayerId(), null, null, tip.loser().getPlayerId());
+                }
 
                 if (homeTechnical != null) {
                     awardTechnicalFoul(possession, homeTechnical, home, away);
@@ -92,6 +119,15 @@ public class PossessionEngine {
 
         data.setPeriods(period);
         return data;
+    }
+
+    /** Home's jumper wins with {@code wHome / (wHome + wAway)} (#049 D); the roll is always drawn (#049 E). */
+    static JumpBall jumpBall(PlayerGameState homeJumper, PlayerGameState awayJumper, double roll) {
+        double homeWeight = homeJumper.getJumpWeight();
+        boolean homeWon = roll < homeWeight / (homeWeight + awayJumper.getJumpWeight());
+        return homeWon
+                ? new JumpBall(homeJumper, awayJumper, true)
+                : new JumpBall(awayJumper, homeJumper, false);
     }
 
     void resolvePossession(Possession p, CoachModifiers offenseModifiers,

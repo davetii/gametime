@@ -24,6 +24,11 @@ public class PlayerGameState {
     private final double endurance;
     private final double energy;
 
+    // Jump-ball inputs, read straight from the attributes (#049 C, D).
+    private final boolean center;
+    private final double size;
+    private final double jumpWeight;
+
     // Offensive skills (converted to double at engine boundary)
     private final double drive;
     private final double finishing;
@@ -131,6 +136,11 @@ public class PlayerGameState {
         // — a flat start keeps ×1.0 = a full tank for everyone; see decisions.md
         // #023 Decision B note.)
         this.currentEnergy = SimConfig.MAX_ENERGY;
+        this.center = player.getPosition() == Player.PositionEnum.C;
+        this.size = attrToDouble(player.getSize());
+        this.jumpWeight = size + attrToDouble(player.getAgility())
+                + attrToDouble(player.getVerticality()) + attrToDouble(player.getWingspan())
+                + attrToDouble(player.getStrength());
         PlayerSkills skills = player.getSkills();
         this.drive = toDouble(skills.getDrive());
         this.finishing = toDouble(skills.getFinishing());
@@ -167,6 +177,9 @@ public class PlayerGameState {
 
     public boolean isStarter() { return starter; }
     public Integer getRotationOrder() { return rotationOrder; }
+    public boolean isCenter() { return center; }
+    public double getSize() { return size; }
+    public double getJumpWeight() { return jumpWeight; }
     public double getEndurance() { return endurance; }
     public double getEnergy() { return energy; }
     public double getCurrentEnergy() { return currentEnergy; }

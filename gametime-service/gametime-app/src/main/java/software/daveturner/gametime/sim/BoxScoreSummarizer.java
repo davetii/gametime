@@ -90,6 +90,7 @@ public final class BoxScoreSummarizer {
                 case REBOUND -> rebound(e, tallies);
                 case TURNOVER -> turnover(e, tallies);
                 case FOUL -> foul(e, tallies);
+                case JUMP_BALL -> { } // a tip credits no box-score column
             }
         }
         Map<String, Line> lines = new LinkedHashMap<>();
