@@ -4,138 +4,149 @@ Tactical task list for the **current phase only**. For the phased roadmap and wh
 shipped, see [roadmap.md](roadmap.md). Chores and parked ideas live in beads (`bd list`);
 deferred *gameplay* scope lives in roadmap.md's phase bullets.
 
-Current focus: **§3.23 — the jump ball, EXECUTED (2026-11).** The first sub-phase of the
-Phase 3 revisit, designed as [decisions.md](decisions.md) **#049**; built in `gametime-9er`.
-Next session: the next revisit design pass, which rewrites this file.
+Current focus: **§3.24 — check-in/check-out events, BUILT (2026-11), awaiting commit.** The
+second sub-phase of the Phase 3 revisit, designed as [decisions.md](decisions.md) **#050**;
+built in `gametime-3sc`. Next session: the next design pass, which rewrites this file.
 
-Phase 3 is an **open arc**. `gametime-3sc` (check-in/check-out events) is the next candidate;
-its own design pass still has open questions, so it follows this one.
+Phase 3 is an **open arc**. `gametime-a0f` (substitution selection) is blocked by this phase
+and is the next candidate; it changes outcomes, so it lands only after this one is proven
+neutral.
 
 ---
 
 ## Design pass — how each question resolved
 
-The reasoning behind #049's letters. Deleted when §3.23 closes; the letters are the record.
+The reasoning behind #050's letters. Deleted when §3.24 closes; the letters are the record.
 
 | Q | Question | Resolved as | Why, in one line |
 |---|---|---|---|
-| 1 | Who starts Q2–Q4 | #049 B | User call: college style over the NBA rule (loser Q2 and Q3, winner Q4) |
-| 2 | Overtime | #049 A | User call: each OT opens with its own jump ball, not the arrow |
-| 3 | Who jumps | #049 C | User call: the center. 7 of 40 seeded teams start no C (ATL, JACK, KC, MIA, NY, TENN, TOR; every one starts an FC), and in OT the starting center may be benched or out, so the rule reads the floor, not the lineup |
-| 4 | What decides the tip | #049 D | User call: five attributes over a new `jumpBall` skill. #032 C's objection (a second route to a signal a skill already carries) does not apply: no skill covers jumping |
-| 5 | Play type and outcome | #049 A | A new play type is the expensive kind (closed enum); a tip is not a shot, rebound or turnover, so it earns one. Self-describing outcomes, like the free-throw sources |
-| 6 | RNG | #049 E | The bead proposed a separate stream to keep seeded tests stable. It cannot: when away wins, every possession after the tip draws different numbers. Draw position is fixed so a seed still replays exactly |
-| 7 | The tip-off's time vs `game.played_at` | #049 A | Not this phase's question: the event stores no time, as no event does. Parked as `gametime-vpe` |
-| 8 | Order with `gametime-3sc`'s check-ins | #049 F | Check-ins first. The two do not depend on each other; whichever lands second orders its events around the other's |
-| 9 | Calibration | #049 G | Possession totals per period are unchanged; the engine has no clock, so the last possession of a period is not special |
-| 10 | Mid-game jump balls (held balls) | #049 H | Out of scope → `gametime-dcr`. Under college rules a held ball goes to the arrow, so it may not be a `JUMP_BALL` at all |
+| 1 | One play type or two | #050 A | Two keep `outcome` free to say why; one costs the same enum change |
+| 2 | Does the outcome say why | #050 B | Free strings (game-events.md rule 3), and `gametime-a0f` needs subs counted by cause to verify against |
+| 3 | Which team is the player on | #050 D | User call. `offense`/`defense` belong to the possession and nothing else names a team. Reusing `committing_team_id` costs no schema; a new column (1.0.4 append + spec) or keeping `team_id` from the squad were the alternatives |
+| 4 | Period and sides of the starter events | #050 C | Period 0 was already rejected (`gametime-ta7` Q3). The tip is rolled before the first possession is built, so its sides are known; technicals already ride the possession after them |
+| 5 | Where sub events land | #050 E | `RotationState` swaps before the `Possession` exists, so it cannot emit; it hands its swaps back as it already hands back the technical |
+| 6 | What the box score derives | #050 G | User call: the guard covers the new columns, so a missed check-in fails the game loudly instead of saving a wrong line. Minutes stay out: no possession marker in the log |
+| 7 | Diagrams | Step 5 | Not a resolver and not a retention path: the rotation file gains the emit, the overview's game start gains the starters |
 
 ---
 
-## §3.23 execution plan (decisions.md #049 — resolved)
+## §3.24 execution plan (decisions.md #050 — resolved)
 
 **Build preamble.** JDK 25 (the default; no `JAVA_HOME` needed). The **JaCoCo gate is
 per-package and runs at `install`, not `test`**: invoke the `test-coverage` skill; a green
-`mvn test` does not prove it passes. Invoke `project-docs` before touching any doc. Step 3
-touches `PossessionEngine`, so run the sim tests **alone** afterwards (CLAUDE.md).
+`mvn test` does not prove it passes. Invoke `project-docs` before touching any doc. Steps 2–3
+touch `RotationState` and `PossessionEngine`, so run the sim tests **alone** afterwards
+(CLAUDE.md).
 
-**⚠ EXPECTED BLAST RADIUS: every seeded game changes.** The tip adds a draw and, when the
-away team wins, reorders every possession (#049 E). Seeded tests that pin exact numbers
-re-baseline; that is expected, not a finding. **Possession totals must not move**: per team,
-per period and per game, `home == away` (#045 F) still holds. Run the harness on seeds
-1000–5000 before Step 1 and after Step 3; every 5-seed mean should sit within noise of the
-baseline (#049 G). The harness (profile from the ENVIRONMENT, confirm `Profiles:
+**⚠ EXPECTED BLAST RADIUS: no game outcome changes (#050 H).** No RNG is drawn and nothing
+reads the new events. What does move: total event counts, and every test that finds an event
+**by its index** (see *Verified facts*). Re-point those; that is expected, not a finding. A
+test failing on a **seeded number** is a finding: the neutrality claim is false, stop and look.
+
+The proof is a same-seed harness diff (profile from the ENVIRONMENT; confirm `Profiles:
 local,baseline` and all four reconciliation lines `OK`):
 
 ```bash
 cd gametime-service && for s in 1000 2000 3000 4000 5000; do SPRING_PROFILES_ACTIVE=local,baseline mvn -q -pl gametime-app test -Dtest=CalibrationHarness -Dcalibration=true -DcalibrationSeed=$s -DfailIfNoTests=false; done
 ```
 
-**Step 0 — baseline and claim**
-- [x] `bd update gametime-9er --claim --sandbox`.
+**Step 0 — baseline**
 - [x] Run the harness on the five seeds **before any change**; keep the output.
 
-**Step 1 — the play type (#049 A)**
-- [x] `PlayType.JUMP_BALL` in `entity/PlayType.java`.
-- [x] The OpenAPI enum in `gametime-api/yml/gametime.yaml` (`[SHOT, TURNOVER, REBOUND, FOUL,
-      FREE_THROW]`, ~line 830). ⚠ `EntityMapper` maps through `GameEvent.PlayTypeEnum.fromValue`,
-      which **throws** on a value the spec lacks: the spec change is not optional.
-- [x] No schema change: `game_event.play_type` is `VARCHAR(15)` with no check constraint.
-- [x] Outcome constants `OPENING_TIP` / `OVERTIME_TIP` beside the engine's other outcome
-      constants.
-- [x] `BoxScoreSummarizer`'s switch: an explicit no-op `case JUMP_BALL -> {}`. A tip credits
-      no box-score column.
+**Step 1 — the play types (#050 A, B)**
+- [x] `PlayType.CHECK_IN`, `PlayType.CHECK_OUT` in `entity/PlayType.java`.
+- [x] The OpenAPI enum in `gametime-api/yml/gametime.yaml` (~line 830). The spec's
+      `committingTeamId` description (~line 854) gains the check-in/check-out meaning (#050 D).
+- [x] No schema change: `game_event.play_type` is `VARCHAR(15)`, and `CHECK_OUT` is 9.
+- [x] Outcome constants beside the engine's others: `STARTER`, `SUBSTITUTE`, `FATIGUE`,
+      `FOUL_TROUBLE`, `FOULED_OUT`, `EJECTED`. None collides with an existing outcome.
+- [x] `BoxScoreSummarizer`'s switch: explicit cases for both (no default exists). They
+      credit no stat column; Step 4 reads them.
 
-**Step 2 — the jumper and the roll (#049 C, D)**
-- [x] `PlayerGameState` gains the jumper's inputs at construction: the player's `position`
-      and the sum `size + agility + verticality + wingspan + strength`, each attribute
-      null-safe through `attrToDouble` (league average 10), like `endurance` and `energy`.
-- [x] Jumper selection over a team's `onFloor()`: a `C`, else the largest `size`; ties
-      (two Cs, or equal size) → the larger `size`, then squad order.
-      *Built:* `RotationState.jumper()`; `PlayerGameState` keeps `isCenter`, `size` and the
-      summed `jumpWeight`; the roll is `PossessionEngine.jumpBall`.
-- [x] The roll: one `rng.nextDouble()`; the home jumper wins if it is below
-      `wHome / (wHome + wAway)`.
-- [x] Unit tests: a C beats a bigger non-C to the jump; no C → the largest size; two Cs →
-      the larger size; the probability at equal and unequal weights; null attributes.
+**Step 2 — the rotation hands back its swaps (#050 B, E)**
+- [x] `RotationState` records each swap it makes as (out, in, cause), in the order made, and
+      the engine takes them after each `advancePossession`. Causes by tier:
+      `replaceFouledOut` → `FOULED_OUT` when fouls reach the limit, else `EJECTED`;
+      `runFoulTroubleSub` → `FOUL_TROUBLE`; `runFatigueSubs` → `FATIGUE`.
+- [x] No swap, no record: the never-below-5 case and a yielded foul-trouble sit emit nothing
+      (#050 F).
+- [x] ⚠ No RNG change: the three draws stay where they are.
+- [x] Unit tests per tier: the cause, the order of several forced swaps in one call, and an
+      empty list when nothing changes.
 
-**Step 3 — the engine (#049 A, B, E, F)**
-- [x] `PossessionEngine.simulate()`: the first offense of each period is no longer
-      `poss % 2 == 0` → home. Period 1 and every OT period: the tip winner's team. Periods
-      2–4: the opening-tip loser, winner, loser. Within a period, possessions still alternate.
-- [x] ⚠ **Draw position (#049 E):** on the period's first iteration, run both teams'
-      `advancePossession` **first** (unchanged order: home, away), then pick the jumpers and
-      roll, then build the `Possession` with the winner on offense. The jumpers are then on
-      the floor for the possession they decide. `offense`/`defense` are currently chosen
-      before `advancePossession`; move that after the tip.
-- [x] Emit `JUMP_BALL` as the possession's **first** event (`p.emit`, which gives it the
-      winner's team as offense and the period), **before** `awardTechnicalFoul` (#049 F).
-- [x] Tests: exactly one `JUMP_BALL` per game plus one per OT period, each the first event
-      of its period; outcome by period; primary and opponent on opposite teams and both on
-      the floor; the first offense of Q2–Q4 follows the arrow; `home == away` possessions
-      still holds.
-- [x] Re-baseline the seeded expectations that move; check each one moved because of the
-      tip, not something else. Run the sim tests alone, then the harness (#049 G).
-      *Built:* nothing re-baselined: no seeded test pinned an exact result. The only failure
-      was the counterparty allow-list in `GameSimulatorIntegrationTest`, which gained
-      `JUMP_BALL/`. Harness: 10 seeds before and after (#049 G).
+**Step 3 — the engine emits (#050 C, D, E)**
+- [x] The opening five of each team, read **before** the first `advancePossession`, become
+      ten `CHECK_IN`/`STARTER` events: the first events of the first possession, home five
+      then away five, in squad order.
+- [x] At the top of every possession: home's swaps then away's, each a `CHECK_OUT` then a
+      `CHECK_IN`; then `JUMP_BALL`; then technicals (#049 F extended).
+- [x] Each event: primary = the player, `committing_team_id` = his team, assist and
+      opponent null; period and sides are the possession's.
+- [x] Tests (invariants, not seeds): replaying the log gives exactly five on the floor per
+      team at every event; every `CHECK_OUT` is followed by its team's `CHECK_IN`; nobody
+      checks in while on the floor or out while off it; exactly five `STARTER`s per team;
+      a scorer is always on the floor by the log; same seed, same log.
 
-**Step 4 — docs and beads**
-- [x] [game-events.md](game-events.md): the master table gains `JUMP_BALL` /
-      `OPENING_TIP` and `OVERTIME_TIP`; rule 3's enum list gains `JUMP_BALL`.
-- [x] [game.md](game.md) *Game structure*: replace "Possessions strictly alternate, **home
-      first**" with the tip and the arrow. *Simplifications and gaps*: no held balls.
-      Reference-doc rules: no `#NNN`, no history.
-- [x] [player.md](player.md): the five attributes the engine now reads directly, and for what.
-- [x] Confirm [possession-flow.puml](possession-flow.puml)'s period-start box matches what
-      shipped; render and look at the PNG.
-- [x] [roadmap.md](roadmap.md): flip §3.23 to `[x]` with a few-line landing note citing #049.
-- [x] Edit any #049 letter the build diverged from. Close `gametime-9er` after
-      `grep -rn gametime-9er docs/ CLAUDE.md`.
+**Step 4 — the box score reads the log (#050 G)**
+- [x] The summary derives, per player: started (a `STARTER` check-in), took the floor (any
+      `CHECK_IN`) and team (`committing_team_id` of his check-ins).
+- [x] `GameSimulator` writes `box_score.started`, `team_id` and the row predicate from the
+      summary instead of `PlayerGameState`.
+- [x] `verifyAgainstCounters` compares all three with `startedGame()`, `tookFloor()` and
+      `getTeamId()`; a mismatch throws. Test each mismatch.
+- [x] Minutes unchanged (#023 A).
+
+**Step 5 — re-point tests, verify, docs**
+- [x] Re-point the index-based tests (*Verified facts*). Rewrite
+      `nonFoulEventsCarryNoCommittingTeam`: FOUL, `CHECK_IN` and `CHECK_OUT` carry it, the
+      rest stay null.
+- [x] Harness on the five seeds after; diff against Step 0: **identical line for line**.
+      Add one count line, check-outs by cause per team-game: it gives `gametime-a0f` its
+      baseline and measures the event volume (risks.md *Simulation performance*).
+- [x] [game-events.md](game-events.md): master-table rows for both types; rule 3's enum
+      list; the `committing` column now names the team on check-ins too.
+- [x] [game.md](game.md): the `committing_team_id` row (~line 54, "every FOUL event and only
+      those"); where `box_score.started` and `team_id` come from. No `#NNN`, no history.
+- [x] [possession-flow-rotation.puml](possession-flow-rotation.puml): each tier records its
+      swap and cause; the note "The step emits no events" becomes "returns the technical's
+      committer and its swaps; PossessionEngine emits them".
+      [possession-flow.puml](possession-flow.puml): the game start gains the ten `STARTER`
+      check-ins before the period-start box. Render both and look at the PNGs.
+- [x] [roadmap.md](roadmap.md): flip §3.24 to `[x]` with a few-line landing note citing #050.
+- [x] Edit any #050 letter the build diverged from. Close `gametime-3sc` after
+      `grep -rn gametime-3sc docs/ CLAUDE.md`; `gametime-a0f` and `gametime-qs7` unblock.
 
 ### Do NOT
 
-- **Add a skill** for jumping, or route the tip through an existing one (#049 D).
-- **Use a second RNG stream**, or make the tip's draw conditional (#049 E).
-- **Jump at the start of Q2–Q4** (#049 B), or on held balls (#049 H).
-- **Store a time on the event**, or read `create_date` (#049 A, #045 G).
-- **Add check-in/check-out events**: that is `gametime-3sc`.
+- **Draw RNG, or move a draw**, anywhere in this phase (#050 H).
+- **Emit check-outs at period or game end** (#050 F), or use period 0 (#050 C).
+- **Put a teammate in `opponent_player_id`**, or pair the out and in in one event (#050 E).
+- **Read `committing_team_id` without a `play_type` filter** anywhere new (#050 D).
+- **Derive minutes from the log**, or change who gets subbed: that is `gametime-a0f`.
+- **Build plus/minus**: that is `gametime-qs7`.
 
 ### Open at execution (builder's call, no design decision needed)
 
-- Where jumper selection lives: `RotationState` (it owns the floor) or a small resolver.
-- Whether `PlayerGameState` stores the five attributes or only their sum.
+- How swaps reach the engine: a returned list, or a drain method on `RotationState`.
+- Whether the summary's new facts live on `BoxScoreSummarizer.Line` or beside it.
 
 ### Verified facts (design pass, against code)
 
-- `PossessionEngine.simulate()` sets `homeOnOffense = (poss % 2 == 0)` with `poss` restarting
-  each period, and chooses `offense`/`defense` **before** both `advancePossession` calls;
-  `Possession.of` takes the sequence, and `awardTechnicalFoul` emits through the possession.
-- `PlayerGameState` reads only skills, plus `endurance`/`energy` through `attrToDouble`; the
-  `Player` model carries `size`, `agility`, `verticality`, `wingspan`, `strength` and
-  `position` (`PG CG SG WING SF F PF FC C`).
-- `BoxScoreSummarizer.summarize` switches on `playType` with no default.
-- The seeded rosters: 40 teams; 7 start no `C`; none starts two.
+- `advancePossession` drains and recovers, takes its three draws, then runs
+  `replaceFouledOut` (any number of swaps), `runFoulTroubleSub` (at most one),
+  `runFatigueSubs` (at most one). Every swap already calls `markTookFloor()`.
+- `PossessionEngine.simulate()` runs both teams' `advancePossession` before building each
+  `Possession`; the tip is rolled before `Possession.of`, and `JUMP_BALL` is the
+  possession's first emit, before `awardTechnicalFoul`.
+- `GameData.periodFoulCount` filters on `PlayType.FOUL` before reading `committingTeamId`;
+  it is the column's only production reader.
+- `startedGame` is marked in the `RotationState` constructor (#045 E); `GameSimulator`
+  writes `started`, `team_id` and the row predicate from `PlayerGameState`.
+- Tests that will move: `PossessionEngineTest` `subList(3, …)` (~1574) and
+  `subList(bonusFoulsPerPeriod…)` (~1601, ~1632); the tip test asserting "a tip is its
+  period's first event" (~3369), now false in Q1 and possibly in OT;
+  `GameSimulatorIntegrationTest.nonFoulEventsCarryNoCommittingTeam` (~405).
+- `gametime-frontend` reads no `playType`.
 
 ---
 
@@ -144,8 +155,8 @@ cd gametime-service && for s in 1000 2000 3000 4000 5000; do SPRING_PROFILES_ACT
 Pointers only; the reasoning lives at the destination.
 
 - **Phase structure and seams** → [roadmap.md](roadmap.md), the Phase 3 revisit
-- **Check-in/check-out events** → `gametime-3sc`; plus/minus, blocked by it → `gametime-qs7`;
-  substitution selection, blocked by it → `gametime-a0f`
+- **Substitution selection**, blocked by this phase → `gametime-a0f`; **plus/minus**,
+  blocked by it → `gametime-qs7`
 - **Held balls** → `gametime-dcr`; **event time vs `game.played_at`** → `gametime-vpe`
 - **Historical summarization, retention and season-close rollups** → `gametime-1b1`
 - **Seed roster history gap** → `gametime-6x9`
@@ -168,7 +179,7 @@ Pointers only; the reasoning lives at the destination.
   -DcalibrationSeed=NNNN` and judge the 5-seed mean. **Re-run after any `SimConfig`
   change.** The sim profile comes from the environment, `SPRING_PROFILES_ACTIVE=local,baseline`;
   the `-D` form does not reach the forked Surefire JVM. `baseline` must always be in the list
-  (it carries all 63 tunables), and **order is positional**: putting it last lets it win and
+  (it carries all 64 tunables), and **order is positional**: putting it last lets it win and
   silently neutralizes an era profile. The report's effective-config dump catches that.
 - **Do not touch `MAX_OFFENSIVE_RETENTIONS_PER_POSSESSION`'s baseline value** without its
   own recalibration pass (#034 B).

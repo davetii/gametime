@@ -46,17 +46,19 @@ from stored rows and box scores are built from them. The log is the source of tr
 | `sequence` | monotonic across the **whole game** (does not restart per period) |
 | `period` | |
 | `offense_team_id` / `defense_team_id` | |
-| `play_type` | `SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW` (closed enum) |
+| `play_type` | `SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW, JUMP_BALL, CHECK_IN, CHECK_OUT` (closed enum) |
 | `outcome` | free text; vocabulary in [game-events.md](game-events.md) |
 | `primary_player_id` | the player the event is about — shooter, turnover committer, free-throw shooter. **On `FOUL` it is the committer.** |
 | `assist_player_id` | the assister on a made field goal; null otherwise |
 | `opponent_player_id` | the counterparty on the **opposite** team (stealer, blocker, fouled shooter); null where no individual victim was identified |
-| `committing_team_id` | set on every `FOUL` event and only those; the team that committed it. Needed because a rebounding foul can be committed by the offense, so it is not recoverable from `defense_team_id` |
+| `committing_team_id` | on every `FOUL`, the team that committed it (a rebounding foul can be committed by the offense, so it is not recoverable from `defense_team_id`); on every `CHECK_IN` and `CHECK_OUT`, the player's own team; null on every other event. ⚠ Two meanings, so filter on `play_type` before reading it |
 
 - A teammate never goes in the opponent column.
 - There is no clock column. The engine counts possessions, not seconds; any display
   clock is derived on read from `period`, `sequence` and pace.
 - All events in one possession share `offense_team_id`, `defense_team_id` and `period`.
+- Who is on the floor is in the log: ten `CHECK_IN` `STARTER` rows open the game, and every
+  substitution is a `CHECK_OUT` then a `CHECK_IN` at the top of the possession after it.
 
 ---
 
@@ -230,10 +232,9 @@ are in [player.md](player.md).
 
 ## `BoxScore`
 
-One row per `(game_id, player_id)`, enforced by a unique key, for every player who **took
-the floor**, starters and bench (tracked by `tookFloor()`, not by possession count — a
-substitute can score before his first possession registers). A player who never checked
-in has no row.
+One row per `(game_id, player_id)`, enforced by a unique key, for every player with a
+`CHECK_IN` event, starters and bench (not by possession count — a substitute can score
+before his first possession registers). A player who never checked in has no row.
 
 **Built from the event log at game end.** Every stat column is derived from the game's
 `GameEvent` rows, by player:
@@ -252,12 +253,17 @@ in has no row.
 | `fouls` | every `FOUL` except `TECHNICAL_FOUL` (primary is the committer). The charge's `FOUL` row counts; a flagrant is one row |
 | `technical_fouls` | `FOUL` `TECHNICAL_FOUL` |
 
-Three columns are not derived:
+Two more come from the player's `CHECK_IN` rows:
 
-- **`team_id`** — the team the player played for in this game, from the squad at sim
-  time. `player_team` holds only the current team, so it cannot answer this for a past game.
-- **`started`** — in the opening five on the floor. Not the same as lineup role
-  `STARTER`: a team whose fifth starter was released opens with its first bench player.
+- **`team_id`** — the team the player played for in this game: `committing_team_id` on
+  his check-ins. `player_team` holds only the current team, so it cannot answer this for a
+  past game.
+- **`started`** — a `CHECK_IN` `STARTER`, so in the opening five on the floor. Not the same
+  as lineup role `STARTER`: a team whose fifth starter was released opens with its first
+  bench player.
+
+One column is not derived:
+
 - **`minutes`** — a possession-share projection, not a clock. Each on-floor player
   accumulates possessions; at write time his share of the team's on-floor possessions
   scales to `5 × game-minutes` (`PERIODS × 12`, +5 per overtime) and rounds to a whole
@@ -265,8 +271,9 @@ Three columns are not derived:
 
 **The guard.** The engine also keeps per-player counters, because foul-outs, foul trouble
 and ejections read them mid-game. Before anything is saved, every derived column is
-compared with the player's counter and each team's derived points with the engine's
-score; any difference, or an event crediting a player who never took the floor, throws
+compared with the player's counter, his check-ins with whether the rotation put him on
+the floor, started him and for which team, and each team's derived points with the
+engine's score; any difference, or an event crediting a player who never took the floor, throws
 and rolls the game back. A disagreement between the log and the box score therefore
 cannot be persisted.
 

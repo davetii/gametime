@@ -14,9 +14,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -402,19 +405,23 @@ class GameSimulatorIntegrationTest {
     }
 
     @Test
-    void nonFoulEventsCarryNoCommittingTeam() {
-        // The column is a FOUL fact, not a general "who did this" field — leaving it
-        // null elsewhere keeps the penalty count unambiguous.
+    void onlyFoulAndCheckEventsCarryACommittingTeam() {
+        // FOUL names the committer's team; CHECK_IN/CHECK_OUT the player's (#050 D). Null elsewhere.
         SimResult result = simulator.simulate("BOS", "LA", 42L, 25);
         List<GameEventEntity> events = gameEventRepo
                 .findByGameIdOrderBySequenceAsc(result.getGameId());
 
+        Set<PlayType> carriers = EnumSet.of(PlayType.FOUL, PlayType.CHECK_IN, PlayType.CHECK_OUT);
         for (GameEventEntity e : events) {
-            if (e.getPlayType() != PlayType.FOUL) {
+            if (carriers.contains(e.getPlayType())) {
+                assertNotNull(e.getCommittingTeamId(), "missing on " + e.getPlayType());
+            } else {
                 assertNull(e.getCommittingTeamId(),
-                        "Only FOUL events carry a committing team, saw it on " + e.getPlayType());
+                        "Only FOUL and check events carry a committing team, saw it on " + e.getPlayType());
             }
         }
+        assertTrue(events.stream().anyMatch(e -> e.getPlayType() == PlayType.CHECK_OUT),
+                "precondition: the game must have a substitution");
     }
 
     @Test
@@ -993,6 +1000,90 @@ class GameSimulatorIntegrationTest {
         assertTrue(game.getHomePossessions() >= 25 * SimConfig.PERIODS / 2);
         assertEquals(game.getHomePossessions(), game.getAwayPossessions());
         assertEquals(PINNED, game.getPlayedAt());
+    }
+
+    // --- §3.24 check-in/check-out events (#050): invariants, not seeded numbers ---
+
+    @Test
+    void replayingTheCheckEventsKeepsFiveOnTheFloorAndEveryActorOnIt() {
+        Set<String> causes = new HashSet<>();
+        for (long seed = 1; seed <= 8; seed++) {
+            SimResult result = simulator.simulate("BOS", "LA", seed, 25);
+            List<GameEventEntity> events = gameEventRepo
+                    .findByGameIdOrderBySequenceAsc(result.getGameId());
+            Map<String, String> teamOf = teamByPlayer("BOS", "LA");
+            Map<String, Set<String>> floor = Map.of("BOS", new HashSet<>(), "LA", new HashSet<>());
+            Map<String, Integer> starters = new HashMap<>(Map.of("BOS", 0, "LA", 0));
+            GameEventEntity pendingOut = null;
+
+            for (int i = 0; i < events.size(); i++) {
+                GameEventEntity e = events.get(i);
+                String id = e.getPrimaryPlayerId();
+                if (e.getPlayType() == PlayType.CHECK_IN) {
+                    assertEquals(teamOf.get(id), e.getCommittingTeamId(), "a check-in names his team");
+                    assertNull(e.getAssistPlayerId());
+                    assertNull(e.getOpponentPlayerId());
+                    assertTrue(floor.get(e.getCommittingTeamId()).add(id), id + " checks in while on the floor");
+                    if (PossessionEngine.STARTER_OUTCOME.equals(e.getOutcome())) {
+                        assertEquals(1, e.getPeriod(), "starters check in in period 1");
+                        starters.merge(e.getCommittingTeamId(), 1, Integer::sum);
+                    } else {
+                        assertEquals(PossessionEngine.SUBSTITUTE_OUTCOME, e.getOutcome());
+                        assertNotNull(pendingOut, "a substitute checks in only after a check-out");
+                        assertEquals(pendingOut.getCommittingTeamId(), e.getCommittingTeamId(),
+                                "a check-out is followed by its own team's check-in");
+                        pendingOut = null;
+                    }
+                    continue;
+                }
+                assertNull(pendingOut, "a check-out is followed immediately by a check-in");
+                if (e.getPlayType() == PlayType.CHECK_OUT) {
+                    assertEquals(teamOf.get(id), e.getCommittingTeamId(), "a check-out names his team");
+                    assertNull(e.getAssistPlayerId());
+                    assertNull(e.getOpponentPlayerId());
+                    assertTrue(floor.get(e.getCommittingTeamId()).remove(id), id + " checks out while off the floor");
+                    causes.add(e.getOutcome());
+                    pendingOut = e;
+                    continue;
+                }
+                assertEquals(5, floor.get("BOS").size(), "five on the floor at event " + i);
+                assertEquals(5, floor.get("LA").size(), "five on the floor at event " + i);
+                if (e.getPlayType() == PlayType.SHOT || e.getPlayType() == PlayType.FREE_THROW
+                        || e.getPlayType() == PlayType.TURNOVER || e.getPlayType() == PlayType.FOUL
+                        || (e.getPlayType() == PlayType.REBOUND && id != null)) {
+                    assertTrue(floor.get(teamOf.get(id)).contains(id),
+                            id + " acts on a " + e.getPlayType() + " while off the floor by the log");
+                }
+                if (e.getAssistPlayerId() != null) {
+                    assertTrue(floor.get(teamOf.get(e.getAssistPlayerId())).contains(e.getAssistPlayerId()));
+                }
+            }
+            assertEquals(Map.of("BOS", 5, "LA", 5), starters, "exactly five starters per team");
+
+            for (BoxScoreEntity bs : boxScoreRepo.findByGameId(result.getGameId())) {
+                assertEquals(teamOf.get(bs.getPlayerId()), bs.getTeamId());
+            }
+            long started = boxScoreRepo.findByGameId(result.getGameId()).stream()
+                    .filter(BoxScoreEntity::getStarted).count();
+            assertEquals(10, started, "ten box-score rows are starts");
+        }
+        assertTrue(causes.contains(PossessionEngine.FATIGUE_OUTCOME), "precondition: fatigue subs occur");
+    }
+
+    @Test
+    void theSameSeedLogsTheSameCheckEvents() {
+        List<String> first = checkEvents(simulator.simulate("BOS", "LA", 77L, 25));
+        List<String> second = checkEvents(simulator.simulate("BOS", "LA", 77L, 25));
+        assertFalse(first.isEmpty());
+        assertEquals(first, second);
+    }
+
+    private List<String> checkEvents(SimResult result) {
+        return gameEventRepo.findByGameIdOrderBySequenceAsc(result.getGameId()).stream()
+                .filter(e -> e.getPlayType() == PlayType.CHECK_IN || e.getPlayType() == PlayType.CHECK_OUT)
+                .map(e -> e.getSequence() + " " + e.getPeriod() + " " + e.getPlayType() + " "
+                        + e.getOutcome() + " " + e.getPrimaryPlayerId() + " " + e.getCommittingTeamId())
+                .toList();
     }
 
     /** Player → team, over the two teams on the game. */

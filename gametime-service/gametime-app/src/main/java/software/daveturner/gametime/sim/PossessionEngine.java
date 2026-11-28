@@ -19,6 +19,14 @@ public class PossessionEngine {
     static final String OPENING_TIP_OUTCOME = "OPENING_TIP";
     static final String OVERTIME_TIP_OUTCOME = "OVERTIME_TIP";
 
+    // CHECK_IN says how he came on; CHECK_OUT says why he left (#050 B).
+    static final String STARTER_OUTCOME = "STARTER";
+    static final String SUBSTITUTE_OUTCOME = "SUBSTITUTE";
+    static final String FATIGUE_OUTCOME = "FATIGUE";
+    static final String FOUL_TROUBLE_OUTCOME = "FOUL_TROUBLE";
+    static final String FOULED_OUT_OUTCOME = "FOULED_OUT";
+    static final String EJECTED_OUTCOME = "EJECTED";
+
     record JumpBall(PlayerGameState winner, PlayerGameState loser, boolean homeWon) { }
 
     private final ShotSelector shotSelector;
@@ -60,6 +68,10 @@ public class PossessionEngine {
         int pacedPossessions = Math.max(1,
                 (int) Math.round(possessionsPerPeriod * paceFactor));
 
+        // Read before the first advancePossession: the opening five (#050 C).
+        List<PlayerGameState> homeStarters = List.copyOf(home.onFloor());
+        List<PlayerGameState> awayStarters = List.copyOf(away.onFloor());
+
         boolean homeWonOpeningTip = false;
         while (true) {
             int possessionsThisPeriod = (period <= SimConfig.PERIODS)
@@ -93,6 +105,20 @@ public class PossessionEngine {
                 Possession possession = Possession.of(data, offense, defense,
                         period, sequence, rng);
 
+                // Starters, technical FOULs, home's swaps, away's, the tip, technical FTs (#049 F, #050 E).
+                if (period == 1 && poss == 0) {
+                    emitStarters(possession, home.teamId(), homeStarters);
+                    emitStarters(possession, away.teamId(), awayStarters);
+                }
+                if (homeTechnical != null) {
+                    emitTechnicalFoul(possession, homeTechnical, home);
+                }
+                if (awayTechnical != null) {
+                    emitTechnicalFoul(possession, awayTechnical, away);
+                }
+                emitSwaps(possession, home);
+                emitSwaps(possession, away);
+
                 if (tip != null) {
                     possession.emit(PlayType.JUMP_BALL,
                             period == 1 ? OPENING_TIP_OUTCOME : OVERTIME_TIP_OUTCOME,
@@ -100,10 +126,10 @@ public class PossessionEngine {
                 }
 
                 if (homeTechnical != null) {
-                    awardTechnicalFoul(possession, homeTechnical, home, away);
+                    awardTechnicalFreeThrow(possession, away);
                 }
                 if (awayTechnical != null) {
-                    awardTechnicalFoul(possession, awayTechnical, away, home);
+                    awardTechnicalFreeThrow(possession, home);
                 }
 
                 data.addPossession(offense.teamId());
@@ -119,6 +145,20 @@ public class PossessionEngine {
 
         data.setPeriods(period);
         return data;
+    }
+
+    private static void emitStarters(Possession p, String teamId, List<PlayerGameState> starters) {
+        for (PlayerGameState starter : starters) {
+            p.emit(PlayType.CHECK_IN, STARTER_OUTCOME, starter.getPlayerId(), null, teamId);
+        }
+    }
+
+    // ⚠ The out and the in are two events: a teammate is never an opponent (#041 D, #050 E).
+    private static void emitSwaps(Possession p, TeamContext team) {
+        for (RotationState.Swap swap : team.rotation().drainSwaps()) {
+            p.emit(PlayType.CHECK_OUT, swap.cause(), swap.out().getPlayerId(), null, team.teamId());
+            p.emit(PlayType.CHECK_IN, SUBSTITUTE_OUTCOME, swap.in().getPlayerId(), null, team.teamId());
+        }
     }
 
     /** Home's jumper wins with {@code wHome / (wHome + wAway)} (#049 D); the roll is always drawn (#049 E). */
@@ -414,13 +454,15 @@ public class PossessionEngine {
                 FreeThrowSource.AND_ONE, capReached);
     }
 
-    /** A technical, between possessions: one free throw, possession unchanged (#032 D/G). */
-    void awardTechnicalFoul(Possession p, PlayerGameState committer,
-                            TeamContext committingTeam, TeamContext shootingTeam) {
+    /** A technical, between possessions, logged before that step's check-outs (#050 E). */
+    void emitTechnicalFoul(Possession p, PlayerGameState committer, TeamContext committingTeam) {
         // ⚠ Null counterparty: nobody was fouled.
         p.emit(PlayType.FOUL, GameData.TECHNICAL_FOUL_OUTCOME, committer.getPlayerId(),
                 null, committingTeam.teamId());
+    }
 
+    /** Its one free throw, after the check-ins; possession unchanged (#032 D/G). */
+    void awardTechnicalFreeThrow(Possession p, TeamContext shootingTeam) {
         PlayerGameState shooter = pickTechnicalFreeThrowShooter(shootingTeam.onFloor());
         awardFreeThrows(p, shooter, shootingTeam.teamId(),
                 SimConfig.TECHNICAL_FREE_THROWS, FreeThrowSource.TECHNICAL);

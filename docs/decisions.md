@@ -475,3 +475,16 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **F** — order: `gametime-3sc`'s check-ins, then `JUMP_BALL`, then any technical from that check.
 - **G** — no re-tune. Measured over 10 seeds: fouls **+0.26** and FGA **−0.40**, one coupled shift (each foul costs ~1.5 FGA) that moves both toward target; every other line within noise.
 - **H** — held balls are out of scope (`gametime-dcr`).
+
+### 050 — Check-in/check-out events (§3.24, `gametime-3sc`)
+
+**Date**: 2026-11
+
+- **A** — **two new play types, `CHECK_IN` and `CHECK_OUT`**; the OpenAPI enum gains both (`EntityMapper` throws on a value the spec lacks).
+- **B** — outcomes: `CHECK_IN` = `STARTER` · `SUBSTITUTE`; `CHECK_OUT` = why he left, `FATIGUE` · `FOUL_TROUBLE` · `FOULED_OUT` · `EJECTED`.
+- **C** — **ten `STARTER` check-ins open the game**, home five then away, in period 1 with the first possession's offense and defense; then `JUMP_BALL` (#049 F). No period 0.
+- **D** — **the player's team rides `committing_team_id`** on both types. ⚠ Revises #028 D's FOUL-only contract: every reader of the column must filter on `play_type` (the bonus tally already does).
+- **E** — **a substitution is a `CHECK_OUT` then a `CHECK_IN`**, emitted at the top of the next possession in the order `RotationState` made them, home then away: after that step's technical `FOUL`s, before `JUMP_BALL` and the technicals' free throws, so a second technical is logged before the ejection it causes (supersedes #049 F's tip-then-technical order). Primary = the player; assist and opponent null (a teammate is never an opponent, #041 D).
+- **F** — an on-floor interval closes at the next `CHECK_OUT` or the end of the game: no check-outs at period or game end; lineups carry across periods. A disqualified player kept on by the never-below-5 rule emits nothing.
+- **G** — `box_score.started` (a `STARTER` check-in), took-the-floor (any `CHECK_IN`) and `team_id` come from the log, and the #045 B guard compares each with `PlayerGameState`; a mismatch throws. Minutes are unchanged (#023 A): the log has no possession marker.
+- **H** — **behavior-neutral**: no RNG drawn, no decision reads the new events. The proof is a same-seed harness run before and after, box scores identical line for line. ⚠ Tests that index into the event list shift; that is expected, not a finding.

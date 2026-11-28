@@ -260,4 +260,44 @@ class BoxScoreSummarizerTest {
         add(PlayType.JUMP_BALL, "OPENING_TIP", "h1", null, null, "a1");
         assertTrue(summarize(events).lines().isEmpty());
     }
+
+    // --- appearances: who took the floor, started, and for whom (#050 G) ---
+
+    @Test
+    void aStarterCheckInIsAStartForHisTeamAndCreditsNoColumn() {
+        add(PlayType.CHECK_IN, PossessionEngine.STARTER_OUTCOME, "h1", null, H, null);
+        Summary summary = summarize(events);
+        assertEquals(new Appearance(H, true), summary.appearanceOf("h1"));
+        assertTrue(summary.lines().isEmpty());
+    }
+
+    @Test
+    void aSubstituteCheckInTookTheFloorWithoutStarting() {
+        add(PlayType.CHECK_IN, PossessionEngine.SUBSTITUTE_OUTCOME, "a6", null, A, null);
+        assertEquals(new Appearance(A, false), summarize(events).appearanceOf("a6"));
+    }
+
+    @Test
+    void aStarterWhoReturnsOffTheBenchIsStillAStarter() {
+        add(PlayType.CHECK_IN, PossessionEngine.STARTER_OUTCOME, "h1", null, H, null);
+        add(PlayType.CHECK_OUT, PossessionEngine.FATIGUE_OUTCOME, "h1", null, H, null);
+        add(PlayType.CHECK_IN, PossessionEngine.SUBSTITUTE_OUTCOME, "h1", null, H, null);
+        Summary summary = summarize(events);
+        assertEquals(new Appearance(H, true), summary.appearanceOf("h1"));
+        assertTrue(summary.lines().isEmpty(), "a check-out credits no column");
+    }
+
+    @Test
+    void aPlayerWhoNeverCheckedInHasNoAppearance() {
+        add(PlayType.CHECK_OUT, PossessionEngine.FATIGUE_OUTCOME, "h1", null, H, null);
+        assertNull(summarize(events).appearanceOf("h1"));
+    }
+
+    @Test
+    void checkingInForTwoTeamsIsRejected() {
+        add(PlayType.CHECK_IN, PossessionEngine.STARTER_OUTCOME, "h1", null, H, null);
+        add(PlayType.CHECK_IN, PossessionEngine.SUBSTITUTE_OUTCOME, "h1", null, A, null);
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> summarize(events));
+        assertTrue(e.getMessage().contains("h1"), e.getMessage());
+    }
 }

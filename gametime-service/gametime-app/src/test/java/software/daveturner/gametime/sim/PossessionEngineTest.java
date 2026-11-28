@@ -1201,9 +1201,9 @@ class PossessionEngineTest {
         GameData technicalData = freshData();
         Possession possession2 = possession(technicalData, "OFF", "DEF", 1, 50,
                 new ScriptedRng(0.99));
-        engine.awardTechnicalFoul(possession2, defense.get(0),
-                ctx("DEF", defense, CoachModifiers.neutral()),
-                ctx("OFF", offense, CoachModifiers.neutral()));
+        engine.emitTechnicalFoul(possession2, defense.get(0),
+                ctx("DEF", defense, CoachModifiers.neutral()));
+        engine.awardTechnicalFreeThrow(possession2, ctx("OFF", offense, CoachModifiers.neutral()));
         assertEquals(0, technicalData.getEvents().stream()
                         .filter(e -> e.playType() == PlayType.REBOUND).count(),
                 "a missed technical FT is NOT rebounded — play resumes with the ball "
@@ -2301,7 +2301,7 @@ class PossessionEngineTest {
      * ONE free throw scoring for the OTHER team.
      */
     @Test
-    void awardTechnicalFoulEmitsTheFoulAndExactlyOneFreeThrowForTheOtherTeam() {
+    void aTechnicalEmitsTheFoulAndExactlyOneFreeThrowForTheOtherTeam() {
         List<PlayerGameState> home = teamOf5("H", 10.0);
         List<PlayerGameState> away = fiveWithFreeThrowSkills("A", 4.0, 9.0, 18.0, 7.0, 2.0);
         TeamContext homeCtx = ctx("H", home, CoachModifiers.neutral());
@@ -2312,7 +2312,8 @@ class PossessionEngineTest {
         PlayerGameState committer = home.get(0);
 
         Possession possession = possession(data, "H", "A", 1, 1, rng(5L));
-        engine.awardTechnicalFoul(possession, committer, homeCtx, awayCtx);
+        engine.emitTechnicalFoul(possession, committer, homeCtx);
+        engine.awardTechnicalFreeThrow(possession, awayCtx);
         int next = possession.sequence();
 
         List<GameData.EventRecord> fouls = data.getEvents().stream()
@@ -2352,7 +2353,8 @@ class PossessionEngineTest {
         int seq = 1;
         for (int i = 0; i < config.bonusFoulsPerPeriod() + 2; i++) {
             Possession possession = possession(data, "H", "A", 1, seq, rng(7L));
-            engine.awardTechnicalFoul(possession, home.get(0), homeCtx, awayCtx);
+            engine.emitTechnicalFoul(possession, home.get(0), homeCtx);
+            engine.awardTechnicalFreeThrow(possession, awayCtx);
             seq = possession.sequence();
         }
         assertFalse(data.isInBonus("H", 1, config),
@@ -3361,12 +3363,18 @@ class PossessionEngineTest {
                     .filter(e -> e.playType() == PlayType.JUMP_BALL).toList();
             assertEquals(1 + Math.max(0, data.getPeriods() - SimConfig.PERIODS), tips.size());
 
+            // Check-ins and a technical's FOUL precede the tip (#050 E); the period opens at its first other event.
             Map<Integer, GameData.EventRecord> firstOfPeriod = new HashMap<>();
             for (GameData.EventRecord e : events) {
-                firstOfPeriod.putIfAbsent(e.period(), e);
+                boolean beforeTip = e.playType() == PlayType.CHECK_IN || e.playType() == PlayType.CHECK_OUT
+                        || GameData.TECHNICAL_FOUL_OUTCOME.equals(e.outcome());
+                if (!beforeTip) {
+                    firstOfPeriod.putIfAbsent(e.period(), e);
+                }
             }
             for (GameData.EventRecord tip : tips) {
-                assertSame(tip, firstOfPeriod.get(tip.period()), "a tip is its period's first event");
+                assertSame(tip, firstOfPeriod.get(tip.period()),
+                        "a tip is its period's first event after the check-ins and technicals");
                 assertEquals(tip.period() == 1 ? "OPENING_TIP" : "OVERTIME_TIP", tip.outcome());
                 String winnerTeam = tip.primaryPlayerId().substring(0, 1);
                 String loserTeam = tip.opponentPlayerId().substring(0, 1);
@@ -3390,5 +3398,44 @@ class PossessionEngineTest {
         }
         assertTrue(sawOvertime, "precondition: some game must reach overtime");
         assertTrue(sawHomeWin && sawAwayWin, "precondition: both teams must win a tip");
+    }
+
+    // --- §3.24: a technical that ejects is logged before its committer's check-out (#050 E) ---
+
+    @Test
+    void aFoulsCommitterIsOnTheFloorByTheLogEvenWhenATechnicalEjectsHim() {
+        SimConfig hot = TestPlayerFactory.baselineWith("sim.technical-fouls-per-team-game", "20");
+        PossessionEngine hotEngine = engineFor(hot);
+        boolean sawTechnicalEjection = false;
+        for (long seed = 1; seed <= 5; seed++) {
+            GameData data = hotEngine.simulate(
+                    new TeamContext("H", new RotationState(rotationOf("H", 5, 10), CoachModifiers.neutral(), hot),
+                            CoachModifiers.neutral()),
+                    new TeamContext("A", new RotationState(rotationOf("A", 5, 10), CoachModifiers.neutral(), hot),
+                            CoachModifiers.neutral()),
+                    25, rng(seed));
+
+            Set<String> onFloor = new HashSet<>();
+            Map<String, Integer> technicals = new HashMap<>();
+            for (GameData.EventRecord e : data.getEvents()) {
+                if (e.playType() == PlayType.CHECK_IN) {
+                    onFloor.add(e.primaryPlayerId());
+                } else if (e.playType() == PlayType.CHECK_OUT) {
+                    onFloor.remove(e.primaryPlayerId());
+                    sawTechnicalEjection |= PossessionEngine.EJECTED_OUTCOME.equals(e.outcome())
+                            && technicals.getOrDefault(e.primaryPlayerId(), 0) >= SimConfig.TECHNICAL_EJECTION_LIMIT;
+                } else if (e.playType() == PlayType.FOUL) {
+                    assertTrue(onFloor.contains(e.primaryPlayerId()),
+                            e.primaryPlayerId() + " commits a " + e.outcome() + " off the floor by the log");
+                    if (GameData.TECHNICAL_FOUL_OUTCOME.equals(e.outcome())) {
+                        technicals.merge(e.primaryPlayerId(), 1, Integer::sum);
+                    }
+                } else if (e.playType() == PlayType.FREE_THROW) {
+                    assertTrue(onFloor.contains(e.primaryPlayerId()),
+                            e.primaryPlayerId() + " shoots a free throw off the floor by the log");
+                }
+            }
+        }
+        assertTrue(sawTechnicalEjection, "precondition: a second technical must eject someone");
     }
 }

@@ -827,7 +827,7 @@ components:
           type: string
         playType:
           type: string
-          enum: [SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW, JUMP_BALL]
+          enum: [SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW, JUMP_BALL, CHECK_IN, CHECK_OUT]
         outcome:
           type: string
         primaryPlayerId:
@@ -858,7 +858,9 @@ components:
             — SHOOTING_FOUL carries the defender's team, and the two-sided
             REBOUNDING_FOUL_* carries whichever side the roll picked, since a
             rebounding foul can be an offensive over-the-back and the committer is
-            therefore not implied by defenseTeamId. Null on every non-foul event.
+            therefore not implied by defenseTeamId. On CHECK_IN and CHECK_OUT it
+            carries the team of the player checking in or out (#050 D), so a reader
+            must filter on playType before reading it. Null on every other event.
             Surfaced by §3.18, closing #028 D's open follow-up.
 
     GameResult:
