@@ -8,9 +8,9 @@ when and why. Keep every line here a live concern.
 ### Simulation performance at scale
 **Severity**: Medium
 **Description**: A full season is potentially 40 teams × 40+ games = 800+ games. Each game is
-~200 possessions producing ~750 persisted `GameEvent` rows, nearly half of them the
-`CHECK_IN`/`CHECK_OUT` pairs of ~175 substitutions, so a season is 160,000+ possessions to
-compute and over half a million event rows to write. The live concern is
+~200 possessions producing ~520 persisted `GameEvent` rows, about a quarter of them the
+`CHECK_IN`/`CHECK_OUT` pairs of ~61 substitutions, so a season is 160,000+ possessions to
+compute and over 400,000 event rows to write. The live concern is
 season-scale batch throughput, arriving with Phase 5. The single-game read path is not a
 concern: `GET /{gameId}/play-by-play` is unpaginated by design at current volume.
 **Mitigation**: Benchmark the season batch when Phase 5 runs many games. Keep the pure

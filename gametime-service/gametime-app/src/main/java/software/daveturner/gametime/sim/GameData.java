@@ -26,6 +26,10 @@ public class GameData {
     private int awayPossessions;
     private String homeTeamId;
     private String awayTeamId;
+    // On-floor energy and fatigue factor, summed per player per possession (#051 J).
+    private double onFloorEnergySum;
+    private double onFloorFatigueFactorSum;
+    private long onFloorSamples;
 
     public void addEvent(String offTeamId, String defTeamId, int period,
                          int sequence, PlayType playType, String outcome,
@@ -85,6 +89,19 @@ public class GameData {
             awayPossessions++;
         }
     }
+
+    /** Adds one possession's on-floor five to the energy tally (#051 J). */
+    public void addOnFloorEnergy(List<PlayerGameState> onFloor) {
+        for (PlayerGameState p : onFloor) {
+            onFloorEnergySum += p.getCurrentEnergy();
+            onFloorFatigueFactorSum += p.fatigueFactor();
+            onFloorSamples++;
+        }
+    }
+
+    public double getOnFloorEnergySum() { return onFloorEnergySum; }
+    public double getOnFloorFatigueFactorSum() { return onFloorFatigueFactorSum; }
+    public long getOnFloorSamples() { return onFloorSamples; }
 
     public int getHomePossessions() { return homePossessions; }
     public int getAwayPossessions() { return awayPossessions; }

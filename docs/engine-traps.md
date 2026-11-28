@@ -104,12 +104,21 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
 
 ### ⚠ Saturated levers — more of the input moves nothing
 
-- **The foul-trouble sit curve is SATURATED.** Raising it to `{0.25,0.75,0.95}` gives
+- **⚠ Measured under the per-possession roll, which #051 replaced** (one roll per new foul,
+  held through the period); not re-measured since. Still do not reach for the curve.
+  **The foul-trouble sit curve is SATURATED.** Raising it to `{0.25,0.75,0.95}` gives
   0.407 foul-outs and `{0.40,0.90,0.98}` gives 0.382 — **~60% more substitutions move
   the number by nothing**. The binding constraint is that an earned return sends the
   player back into the same over-dispersed defender draw that gave him the fouls;
   benching harder returns him *sooner*. **Do not simply raise the sit curve.**
   → **#031 impl note + follow-up** *(#047: the defender draw is not the cause — see the next line.)*
+- **The re-entry threshold ALONE barely moves the sub count**: 90 took subs 87.5 → 81.3,
+  because at the old drain a player tires about 4 minutes into every stint. Slower tiring
+  is what lengthens stints; the threshold only stops the early return. → **#051 B**
+- **Any earlier return from a foul-trouble sit raises foul-outs.** Holding to the next
+  period: 0.21 · plus the closing window: 0.27 · a 12-step Q4/OT hold: 0.28 · no hold: 0.34
+  (10 seeds). A returning player brings his fouls back into the same defender draw.
+  → **#051 E/F**
 - **Spreading fouls evenly across the five barely moves foul-outs.** Redrawing 75% of
   shooting-site fouls across the five by `foulProne` took foul-outs 0.38 → 0.32 and left the
   4 and 5 rows where they were. Fouls handed out purely by minutes played still give about
@@ -118,7 +127,8 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
 - **The 5-foul row ignores `foul-trouble-keep-probabilities`.** It reads 0.57–0.59 on every
   curve from `0.80/0.60` to `0.50/0.25`. Only the 4 and 6 rows respond, in opposite
   directions. → **#047**
-- **`FOUL_TROUBLE_FRESHNESS_MARGIN`: a LARGER margin makes foul-outs WORSE.** Sweep:
+- **⚠ SUPERSEDED by #051: the margin no longer exists** (the hold replaced it). Kept as history.
+  **`FOUL_TROUBLE_FRESHNESS_MARGIN`: a LARGER margin makes foul-outs WORSE.** Sweep:
   12 → 0.53 (vetoed ~69% of fired rolls), 8 → 0.46, 4 → 0.51, 2 → 0.40, **1 → 0.377**,
   0 → 0.40. Both ends bad. **1.0 is optimal and sits BELOW one possession's drain (2.6)** —
   the anti-oscillation guarantee comes from the margin *plus* a returning player entering
@@ -146,7 +156,9 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
 - **The §3.16 share is coupled to the bonus rate.** The charge fix moves the penalty rate
   that *prices* the re-partition, so the two steps are not independent — anything moving
   the penalty rate re-prices `non-shooting-foul-share`. → **#039 impl note + follow-up**
-- **`FOUL_TROUBLE_FRESHNESS_MARGIN` couples foul trouble to the §3.5 energy constants.**
+- **⚠ SUPERSEDED by #051 (margin removed); the energy rates now couple to the re-entry
+  threshold instead** — the return wait is `(threshold − energy) ÷ recovery`.
+  **`FOUL_TROUBLE_FRESHNESS_MARGIN` couples foul trouble to the §3.5 energy constants.**
   Retuning `ENERGY_DRAIN_/RECOVERY_PER_POSSESSION` silently retunes both the return timing
   *and* how often the soft rule can fire. Keep them together in a profile. → **#031 follow-up**
 - **`PERSONAL_FOULS_PER_TEAM_GAME` is an EMERGENT, shot-mix-derived divisor**, not a
@@ -205,6 +217,10 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   weight formula's 5-skill/4-type collapse, not the player population. → **#040**
 - **`base-three` must NOT move.** 3P% is 35.8 vs a sourced 36.0 and **held across a 1.9×
   volume change** — the whole remaining FG% gap is 2P%. → **#040 F follow-up**
+- **#051's 3P% rise (~+0.5) is WHO is on the floor, not tiredness**: on-floor energy fell
+  slightly (79.2 → 78.1) while 3P% rose, and each half of the change alone (slower tiring
+  plus the threshold; the per-foul hold) raised it 0.4–0.6. An accepted gap; do not chase
+  it with `base-three` or any other knob. → **#051 K**
 - **`base-offensive-rebound` was NOT moved (user call), and #043 H is INVERTED.** H
   predicted the contest runs hot (0.378) and DefReb would overshoot; measured **0.2614**,
   slightly cold, and landing DefReb would *undershoot* by −5.2. **The binding constraint is
@@ -287,7 +303,7 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
 ### Where a value came from — knob → `#NNN` index
 
 ⚠ **The VALUES are not repeated here, deliberately.** They live authoritatively in
-`application-baseline.properties` (64 tunables) and `SimConfig` (29 statics) since **#035**
+`application-baseline.properties` (64 tunables) and `SimConfig` (30 statics) since **#035**
 — read them there, where they cannot go stale. **This index answers the other question:
 *why* is a value what it is.** Follow the number to `decisions.md`.
 
@@ -302,8 +318,10 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
 - **And-1** — `AND_ONE_BASE`, `AND_ONE_SENSITIVITY`, `AND_ONE_FREE_THROWS` → **#029**
 - **Foul multipliers** — `FOUL_MULT_DRIVE/POST/PERIMETER/THREE` → **#030**
 - **Foul trouble** — the sit curve, `VALUE_SENSITIVITY`, `STARTER_BONUS`,
-  `BENCH_DISCOUNT_PER_SLOT`, `MIN_ROSTER_FACTOR`, `FRESHNESS_MARGIN` → **#031**;
-  `foul-trouble-keep-probabilities` → **#047**
+  `BENCH_DISCOUNT_PER_SLOT`, `MIN_ROSTER_FACTOR` → **#031**;
+  `foul-trouble-keep-probabilities` → **#047**; `CLOSING_WINDOW_FRACTION` → **#051**
+- **Sub cadence** — `energy-drain/recovery-per-possession`, `sub-reentry-energy-threshold`
+  → **#051**
 - **Technicals** — `TECHNICAL_FOULS_PER_TEAM_GAME` → **#032**; **Flagrants** —
   `FLAGRANT_FOULS_PER_TEAM_GAME`, `FLAGRANT_EJECTION_LIMIT` → **#034**
 - **Shot bases and mix** — `base-drive/post/perimeter` (⚠ `base-three` deliberately

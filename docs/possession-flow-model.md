@@ -53,6 +53,15 @@ Between-possession sub (top, RNG-free) changes WHO is on
 the floor; each contest skill is × fatigueFactor(energy),
 ×1.0 at a full tank. Minutes are a possession-share
 projection (no game clock). Foul-out = getFouls() >= 6.
+§3.25 (#051): drain/recovery keep a ~1:2.1 ratio at about
+half the old rates; a fatigue return needs energy >=
+sub-reentry-energy-threshold. Foul trouble is judged once
+per new foul (PlayerGameState records the fouls it saw)
+and a sit holds through the period. Closing window =
+the last round(CLOSING_WINDOW_FRACTION x paced x 2 x 4)
+steps of Q4 (20 of 200 at pace 25) plus all overtime:
+no hold, no new foul sits. The engine sets it with
+RotationState.setClock before each step; no RNG.
 
 ### §3.7 blocked shots (decisions.md #025)
 BLOCKED? is one leg of a three-way MAKE/MISS/BLOCK draw inside

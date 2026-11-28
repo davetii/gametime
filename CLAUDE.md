@@ -239,7 +239,7 @@ mvn spring-boot:run -pl gametime-app
   `SimConfig.baseline()`.
 - **The tunable count lives in FOUR places that move together**: the header comment,
   `baseline()`'s javadoc, its error message, and `SimConfigProfileBindingTest.EXPECTED_TUNABLE`.
-  Currently **64 tunables / 29 statics**.
+  Currently **64 tunables / 30 statics**.
 - **Changing a `SimConfig` constant or a `sim.*` property means regenerating
   `docs/constants.md`**, or `mvn install` fails (`ConstantsReferenceUpToDateTest`). Any edit
   that shifts SimConfig's line numbers counts too — the statics link to their lines. From

@@ -9,9 +9,14 @@ public class SimResult {
     private final int awayScore;
     private final int periods;
     private final int totalEvents;
+    // On-floor energy and fatigue factor summed per player per possession, for the harness (#051 J).
+    private final double onFloorEnergySum;
+    private final double onFloorFatigueFactorSum;
+    private final long onFloorSamples;
 
     public SimResult(String gameId, String homeTeamId, String awayTeamId,
-                     int homeScore, int awayScore, int periods, int totalEvents) {
+                     int homeScore, int awayScore, int periods, int totalEvents,
+                     double onFloorEnergySum, double onFloorFatigueFactorSum, long onFloorSamples) {
         this.gameId = gameId;
         this.homeTeamId = homeTeamId;
         this.awayTeamId = awayTeamId;
@@ -19,6 +24,9 @@ public class SimResult {
         this.awayScore = awayScore;
         this.periods = periods;
         this.totalEvents = totalEvents;
+        this.onFloorEnergySum = onFloorEnergySum;
+        this.onFloorFatigueFactorSum = onFloorFatigueFactorSum;
+        this.onFloorSamples = onFloorSamples;
     }
 
     public String getGameId() { return gameId; }
@@ -28,4 +36,7 @@ public class SimResult {
     public int getAwayScore() { return awayScore; }
     public int getPeriods() { return periods; }
     public int getTotalEvents() { return totalEvents; }
+    public double getOnFloorEnergySum() { return onFloorEnergySum; }
+    public double getOnFloorFatigueFactorSum() { return onFloorFatigueFactorSum; }
+    public long getOnFloorSamples() { return onFloorSamples; }
 }

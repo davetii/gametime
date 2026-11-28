@@ -10,6 +10,18 @@ class GameDataTest {
     private final SimConfig config = SimConfig.baseline();
 
     @Test
+    void onFloorEnergyIsSummedPerPlayerPerPossession() {
+        GameData data = new GameData();
+        java.util.List<PlayerGameState> five = java.util.List.of(
+                TestPlayerFactory.create("a", "T", 10.0), TestPlayerFactory.create("b", "T", 10.0));
+        data.addOnFloorEnergy(five);
+        data.addOnFloorEnergy(five);
+        assertEquals(4, data.getOnFloorSamples());
+        assertEquals(4 * SimConfig.MAX_ENERGY, data.getOnFloorEnergySum(), 1e-9);
+        assertEquals(4.0, data.getOnFloorFatigueFactorSum(), 1e-9, "a full tank is a factor of 1.0");
+    }
+
+    @Test
     void addScoreTracksHomeAndAway() {
         GameData data = new GameData();
         data.setHomeTeamId("H");

@@ -8,7 +8,7 @@ class SimResultTest {
 
     @Test
     void constructorAndGetters() {
-        SimResult r = new SimResult("g1", "H", "A", 105, 98, 4, 180);
+        SimResult r = new SimResult("g1", "H", "A", 105, 98, 4, 180, 7800.0, 94.0, 100);
         assertEquals("g1", r.getGameId());
         assertEquals("H", r.getHomeTeamId());
         assertEquals("A", r.getAwayTeamId());
@@ -16,5 +16,8 @@ class SimResultTest {
         assertEquals(98, r.getAwayScore());
         assertEquals(4, r.getPeriods());
         assertEquals(180, r.getTotalEvents());
+        assertEquals(7800.0, r.getOnFloorEnergySum());
+        assertEquals(94.0, r.getOnFloorFatigueFactorSum());
+        assertEquals(100, r.getOnFloorSamples());
     }
 }

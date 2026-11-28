@@ -45,12 +45,14 @@ class SimConfigProfileBindingTest {
             // same mechanic is the TUNABLE sim.offensive-rebounder-shot-weight beside it.
             // No properties line, by the same double-value argument as the lean above.
             "OFFENSIVE_REBOUNDER_ASSIST_LEAN",
-            // model machinery (17)
+            // model machinery (18)
             "SCALE_AVG", "MAX_ENERGY", "PROB_FLOOR", "PROB_CEILING", "SENSITIVITY",
             "FT_SENSITIVITY", "BLOCK_SENSITIVITY", "REBOUND_FOUL_SENSITIVITY",
             "AND_ONE_SENSITIVITY", "TO_CAUSE_SENSITIVITY", "COACH_SENSITIVITY",
             "ASSIST_SENSITIVITY", "ACUMEN_SENSITIVITY", "TEAM_EFFICIENCY_SENSITIVITY",
             "ENDURANCE_DRAIN_SENSITIVITY", "FOUL_TROUBLE_VALUE_SENSITIVITY",
+            // #051 F: the closing window's definition, not a knob.
+            "CLOSING_WINDOW_FRACTION",
             // §3.17 (#040 J): shot-mix machinery, NOT a tunable — the shares are
             // (sim.shot-share-*), this is how hard a player's skill bends them.
             "SHOT_MIX_SENSITIVITY",

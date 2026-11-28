@@ -40,6 +40,9 @@ public class RotationState {
     private final int rotationDepth;
     /** Swaps made since the last {@link #drainSwaps()}, in the order made (#050 E). */
     private final List<Swap> swaps = new ArrayList<>();
+    /** The period of the coming step, and whether it falls in the closing window (#051 E, F). */
+    private int period = 1;
+    private boolean closingWindow;
 
     /** One substitution: who left, who came in, and the check-out outcome saying why (#050 B). */
     record Swap(PlayerGameState out, PlayerGameState in, String cause) { }
@@ -65,6 +68,12 @@ public class RotationState {
             p.markStartedGame();
         }
         this.rotationDepth = config.rotationDepth(modifiers.rotationDepthFactor());
+    }
+
+    /** Set by the engine before each step: the period, and whether the step is in the closing window (#051 F). */
+    void setClock(int period, boolean closingWindow) {
+        this.period = period;
+        this.closingWindow = closingWindow;
     }
 
     /** The current on-floor five (always exactly 5). */
@@ -110,7 +119,7 @@ public class RotationState {
      * <ol start="0">
      *   <li>drain on-floor energy, recover the benched (§3.5 Decision B)</li>
      *   <li><b>hard/forced</b> — {@link #replaceFouledOut()} (§3.5 Decision F)</li>
-     *   <li><b>soft/preference</b> — {@link #runFoulTroubleSub} (§3.13, #031 B)</li>
+     *   <li><b>soft/preference</b> — {@link #runFoulTroubleSub} (§3.13, #031 B; #051 D–F)</li>
      *   <li><b>fatigue</b> — {@link #runFatigueSubs()} (§3.5 Decisions C/D)</li>
      * </ol>
      * §3.14a's ejections extend tier 1, not a fourth path (#031 H) — an ejected
@@ -245,42 +254,26 @@ public class RotationState {
     }
 
     /**
-     * §3.13 (decisions.md #031 B/D/F): the <b>soft</b> foul-trouble sub — the
-     * counter-pressure the engine was missing, and the only thing in it that reacts
-     * to foul <i>trouble</i> rather than foul-<i>out</i>.
+     * §3.13 (decisions.md #031 B/F), reshaped by #051 D/E/F: the <b>soft</b> foul-trouble sub.
      *
-     * <p>The most foul-troubled on-floor player is a bench <b>candidate</b>; whether
-     * he sits is {@code base(fouls) × coach × value × roster} (see {@link
-     * SimConfig#foulTroubleSitProbability}) against the caller's pre-drawn roll.
+     * <p>The most foul-troubled on-floor player with a foul not yet decided on is the
+     * candidate; the decision is used up before the roll is read, so a miss or a yield
+     * stands until his next foul. A sit holds him out through the period. In the
+     * closing window the decision is used up and nobody is benched.
      *
-     * <p><b>The star-protection INVERSION is deliberate (#031 B).</b> {@link
-     * SimConfig#STARTER_SUB_THRESHOLD_BONUS} lets starters tolerate <i>more</i>
-     * fatigue before being pulled; this rule pulls the better player <i>sooner</i>.
-     * You ride your star when he's tired, you protect him when he's in foul trouble.
-     * It reads like an inconsistency with the fatigue rule and is not — do not
-     * "fix" it into agreement.
+     * <p><b>The star-protection INVERSION is deliberate (#031 B):</b> this pulls the
+     * better player sooner, the fatigue rule rides him longer. Do not "fix" it.
      *
-     * <p><b>The rule yields (#031 F).</b> It draws only from the {@code
-     * rotationDepth} window (a rotation decision, not the emergency full-bench reach
-     * {@link #replaceFouledOut()} gets), and fires only if a genuinely eligible
-     * replacement exists. If the bench cannot cover it the foul-troubled player
-     * keeps playing: a soft preference never weakens the hard never-below-5
-     * invariant, and never reaches for an ineligible (fouled-out) player.
-     *
-     * <p><b>STICKY SIT (#031 D).</b> A player benched here becomes an <b>ordinary
-     * bench player</b> — no "benched for fouls" status, no exclusion to lift, and no
-     * competing foul-trouble roll to bring him back. His return runs <b>only</b>
-     * through {@link #runFatigueSubs()}'s freshness path, and the return timer is
-     * energy recovery itself (~2× the drain, §3.5 B), which is free. Only the
-     * <i>sit</i> is probabilistic; the <i>return</i> is earned. That asymmetry is
-     * load-bearing: this runs ~100 times per team per game, and a rule that re-rolled
-     * in both directions at that cadence would visibly flicker a 4-foul player on and
-     * off the floor. For the same reason {@code substitutionAggressiveness} is used
-     * once, here, and is NOT re-applied to the return.
+     * <p><b>The rule yields (#031 F):</b> it draws from the {@code rotationDepth}
+     * window, never a held or disqualified player, and if nobody can cover he stays on.
      */
     private void runFoulTroubleSub(double roll) {
         PlayerGameState candidate = mostFoulTroubledCandidate();
         if (candidate == null) {
+            return;
+        }
+        candidate.recordBenchDecision();
+        if (closingWindow) {
             return;
         }
         double sitProbability = config.foulTroubleSitProbability(
@@ -292,28 +285,17 @@ public class RotationState {
         if (roll >= sitProbability) {
             return;
         }
-        PlayerGameState replacement = freshestEligibleBench(benchWithinDepth());
+        PlayerGameState replacement = freshestEligibleBench(softBench());
         if (replacement == null) {
             return; // the bench can't cover it — the rule yields and he keeps playing.
         }
-        // The replacement must be fresher by a MARGIN — the anti-oscillation guard
-        // (#031 D), and the one piece of the sticky sit that was not free. A player
-        // benched for foul trouble rests to full, returns through the freshness path,
-        // and for a few possessions is only marginally less fresh than the bench;
-        // with a bare `>` comparison the rule re-fires at once and he flickers on and
-        // off across consecutive possessions — measured, not hypothetical. Requiring
-        // a real rest advantage makes the sit stick in both directions using only
-        // energy state that already exists: no "benched for fouls" flag, no timer.
-        if (replacement.getCurrentEnergy()
-                <= candidate.getCurrentEnergy() + config.foulTroubleFreshnessMargin()) {
-            return;
-        }
         swap(onFloor.indexOf(candidate), replacement, PossessionEngine.FOUL_TROUBLE_OUTCOME);
+        candidate.holdThroughPeriod(period);
     }
 
     /**
-     * The on-floor player deepest in foul trouble, or null if nobody is carrying
-     * enough fouls for the rule to have anything to say. Ties broken by higher value
+     * The on-floor player deepest in foul trouble with an undecided foul (#051 D), or
+     * null if nobody is carrying enough fouls for the rule to have anything to say. Ties broken by higher value
      * then squad order, so the check is deterministic given the roll.
      */
     private PlayerGameState mostFoulTroubledCandidate() {
@@ -325,6 +307,7 @@ public class RotationState {
             // either. Asked through the shared predicate so the two tiers cannot
             // drift apart on what "disqualified" means.
             if (isDisqualified(p)
+                    || !p.hasUndecidedFoul()
                     || config.foulTroubleSitProbabilities()[p.foulTroubleLevel()] <= 0.0) {
                 continue;
             }
@@ -369,17 +352,22 @@ public class RotationState {
     /**
      * Fatigue subs (Decisions C/D): pull the most-tired on-floor player who is
      * below their (starter-adjusted, aggressiveness-scaled) energy threshold and
-     * swap for the freshest eligible bench player within the rotationDepth window,
-     * but only if that bench player is actually fresher. Starters tolerate more
-     * fatigue (lower threshold) and, being fresher on return, re-enter first.
-     * One swap per call keeps subs gradual and the ordering reproducible.
+     * swap for the freshest eligible bench player within the rotationDepth window
+     * who is not held and is rested to the re-entry threshold (#051 B), but only if
+     * that bench player is actually fresher. One swap per call.
      */
     private void runFatigueSubs() {
         PlayerGameState tired = mostTiredCandidate();
         if (tired == null) {
             return;
         }
-        PlayerGameState replacement = freshestEligibleBench(benchWithinDepth());
+        List<PlayerGameState> rested = new ArrayList<>();
+        for (PlayerGameState p : softBench()) {
+            if (p.getCurrentEnergy() >= config.subReentryEnergyThreshold()) {
+                rested.add(p);
+            }
+        }
+        PlayerGameState replacement = freshestEligibleBench(rested);
         if (replacement != null && replacement.getCurrentEnergy() > tired.getCurrentEnergy()) {
             swap(onFloor.indexOf(tired), replacement, PossessionEngine.FATIGUE_OUTCOME);
         }
@@ -470,5 +458,12 @@ public class RotationState {
         List<PlayerGameState> bench = bench();
         int limit = Math.min(rotationDepth, bench.size());
         return new ArrayList<>(bench.subList(0, limit));
+    }
+
+    /** The soft subs' pool: the rotationDepth window less anyone held for fouls (#051 E); forced subs ignore it (#051 I). */
+    private List<PlayerGameState> softBench() {
+        List<PlayerGameState> pool = benchWithinDepth();
+        pool.removeIf(p -> !closingWindow && p.isHeldIn(period));
+        return pool;
     }
 }

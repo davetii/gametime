@@ -70,6 +70,25 @@ class PossessionEngineTest {
     }
 
     @Test
+    void theClosingWindowIsTheLastTwentyStepsAtDefaultPace() {
+        // #051 F: 10% of 200 regulation steps at 25 possessions per period, so it opens at step 180 (Q4 step 30).
+        int window = PossessionEngine.closingWindowSteps(25);
+        assertEquals(20, window);
+        assertFalse(PossessionEngine.inClosingWindow(4, 29, 50, window), "step 179 of 200 is outside");
+        assertTrue(PossessionEngine.inClosingWindow(4, 30, 50, window), "step 180 of 200 opens it");
+        assertTrue(PossessionEngine.inClosingWindow(4, 49, 50, window));
+        assertFalse(PossessionEngine.inClosingWindow(3, 49, 50, window), "only the last regulation period");
+        assertFalse(PossessionEngine.inClosingWindow(1, 49, 50, window));
+    }
+
+    @Test
+    void allOfOvertimeIsTheClosingWindow() {
+        int window = PossessionEngine.closingWindowSteps(25);
+        assertTrue(PossessionEngine.inClosingWindow(5, 0, 10, window));
+        assertTrue(PossessionEngine.inClosingWindow(6, 9, 10, window));
+    }
+
+    @Test
     void fullGameCompletesWithBoundedPossessionCount() {
         GameData data = simulate(teamOf5("H", 10), teamOf5("A", 10),
                 "H", "A", 25, rng(42));

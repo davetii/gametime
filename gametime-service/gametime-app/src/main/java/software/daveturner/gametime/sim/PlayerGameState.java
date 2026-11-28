@@ -112,6 +112,10 @@ public class PlayerGameState {
     // In the opening five (#045 E) — not the same as `starter` (lineupRole).
     private boolean startedGame;
 
+    // #051 D/E: his foul count at the last foul-trouble bench decision, and the period he sits through.
+    private int foulsAtLastBenchDecision;
+    private int heldThroughPeriod;
+
     // This class reads BOTH kinds of SimConfig constant: the tunable ones through
     // this field, and SCALE_AVG / MAX_ENERGY / the ejection limits as statics below.
     private final SimConfig config;
@@ -199,6 +203,18 @@ public class PlayerGameState {
     public boolean startedGame() { return startedGame; }
 
     public void markStartedGame() { this.startedGame = true; }
+
+    /** He has a foul the foul-trouble bench decision has not yet seen (#051 D). */
+    public boolean hasUndecidedFoul() { return fouls > foulsAtLastBenchDecision; }
+
+    /** Uses up the bench decision for his current fouls (#051 D). */
+    public void recordBenchDecision() { this.foulsAtLastBenchDecision = fouls; }
+
+    /** Benched for fouls: he sits through this period (#051 E). */
+    public void holdThroughPeriod(int period) { this.heldThroughPeriod = period; }
+
+    /** Still sitting out a foul-trouble benching in this period (#051 E). */
+    public boolean isHeldIn(int period) { return period <= heldThroughPeriod; }
 
     /**
      * A player is fouled out (Decision F) once their foul count reaches
@@ -297,9 +313,8 @@ public class PlayerGameState {
      * <p><b>Unlike {@link #isFouledOut()}, the RESPONSE to this is not monotonic.</b>
      * A fouled-out player is gone for good, but a foul-troubled player can be
      * benched, recover energy, return, and be benched again — which is exactly what
-     * #031 D's sticky-sit / earned-return cycle relies on. The predicate itself is
-     * stable and only grows; it is the rotation's <i>decision</i> that is re-made
-     * every check (~100 times per team per game).
+     * the rotation relies on. The predicate itself is stable and only grows; the
+     * rotation's <i>decision</i> is made once per new foul (#051 D).
      *
      * <p>Deliberately NOT a {@code shouldBench()}: that would need the coach factor
      * and a {@code RandomGenerator}, and this class is (and stays) RNG-free and
