@@ -105,9 +105,12 @@ real per-player stats rather than guesses. Its sub-phases continue Phase 3's num
 (§3.23+): Phase 3 is an open arc, and a new phase number would repeat the renumbering
 confusion.
 
-- **Starts with** `gametime-3sc`: game initialization (10 check-ins + a jump ball) and
-  substitution events. When it lands, `box_score.started` and `team_id` are derived from the
-  log instead; the columns stay.
+- [ ] **§3.23 The jump ball** (`gametime-9er`, [decisions.md](decisions.md) #049): a tip
+  opens the game and each overtime; an alternating arrow sets who starts Q2–Q4.
+  Execute-ready in `todo.md`.
+- [ ] **Next candidate** `gametime-3sc`: check-in/check-out events for starters and
+  substitutions. When it lands, `box_score.started` and `team_id` are derived from the log
+  instead; the columns stay. Its design pass is still open.
 - **Candidates** are the engine and calibration beads (`bd list --label engine`,
   `bd list --status deferred --label idea`). Its design pass picks which become sub-phases.
 - **Not a Phase 5 gate by default.** The design pass decides what must land before season

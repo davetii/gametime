@@ -36,6 +36,9 @@ start
 //runs BETWEEN possessions, OUTSIDE the loop//
 //→ possession-flow-rotation.puml//;
 
+:**Period start only** — who has the ball
+//Q1, each OT: JUMP_BALL, center vs center · Q2–Q4: the arrow//;
+
 repeat
 :**ShotSelector** — pick shooter, pick shot type
 //the putback lives here: the rebounder's weight is boosted//

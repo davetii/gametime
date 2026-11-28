@@ -462,3 +462,16 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **B** — **`sim.base-turnover` moves `0.0527 → 0.062`.** Removing the 0.02 floor alone cost ~1.0 turnover per team-game (14.7 → 13.7 on seed 1000, lifting FGA +0.9); `0.062` lands **14.72** (5 seeds; steals **8.22** by derivation, FGA **89.58**, points **115.28**).
 - **C** — **⚠ `SENSITIVITY` (0.5) stays on turnovers.** A flatter `0.15` sensitivity was tested and rejected: because `isTurnover` runs *after* `pickShooter`, the 0.5 slope filters weak-handling (and correlated weak-shooting) players out before `ShotResolver`; flattening it to `0.15` let them shoot and pulled `FG%` (−1.2 pts) and `3P%` (−1.3 pts, `base-three` frozen) off target.
 - **D** — **Measured slope is `+0.92` turnovers per `+0.01` of `base-turnover`** (~80% of attempts pass through; ~24% of starters with `ballSecurity >= 14` clamp at `0.0` instead of `0.02`), doubling relative elasticity (`0.17 → 0.35`).
+
+### 049 — The jump ball (§3.23, `gametime-9er`)
+
+**Date**: 2026-11
+
+- **A** — **a `JUMP_BALL` event opens the game and each overtime**, outcome `OPENING_TIP` / `OVERTIME_TIP`: primary = winner, opponent = loser, offense = winner's team. No time stored (`gametime-vpe`).
+- **B** — **Q2–Q4 follow a college-style arrow**: tip loser, winner, loser. Periods still alternate an even count, so #045 F's `home == away` holds.
+- **C** — the jumper is the **on-floor `C`**, else the on-floor player with the **largest `size`** (also the tie-break between two Cs, then squad order).
+- **D** — **weight = `size + agility + verticality + wingspan + strength`, read from the attributes**, equally weighted; A wins with `wA / (wA + wB)`. ⚠ The engine's first raw-attribute read (user call): no skill covers jumping, unlike #032 C.
+- **E** — **one RNG stream**: one unconditional `nextDouble()` per tip, after both teams' `advancePossession`, before the `Possession` is built. Seeded tests re-baseline. ⚠ A separate stream does not avoid that: an away tip reorders every possession.
+- **F** — order: `gametime-3sc`'s check-ins, then `JUMP_BALL`, then any technical from that check.
+- **G** — no target moves; a 5-seed harness run confirms noise-level.
+- **H** — held balls are out of scope (`gametime-dcr`).

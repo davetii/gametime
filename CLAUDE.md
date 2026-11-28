@@ -125,7 +125,8 @@ gametime-service/      Multi-module Maven (Spring Boot 4.1.2)
 ```
 
 **Current state:** §3.22 (#044) is the latest engine sub-phase — **not the last** (see
-Part 1). Phase 4 (#045, statistics) has shipped; next is the Phase 3 revisit's design pass.
+Part 1). Phase 4 (#045, statistics) has shipped. The Phase 3 revisit has begun: §3.23, the
+jump ball (#049), is designed and execute-ready in `todo.md`.
 
 ## Before touching the engine
 
