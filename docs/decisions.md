@@ -533,3 +533,17 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **G** — built, 10 seeds, no re-tune, as prototyped to the decimal: subs 31.13 → 31.25, stints 6.63 (7.28 / 5.71), 21.0 moments, 59.1% grouped, fallbacks 19.8% → 16.5%, foul-outs 0.30 → 0.27, slot 1 37.04. No seeded test re-baselined. ⚠ How many checks fall in the 20-step closing window depends on how the interval lines up with the period: 8 put 2 there (late moments 0.86×), 7 puts 3 (1.09×). Rejected: every step in the window (1.68×), and restarting the count each period (+0.5–0.8 subs, user call).
 - **H** — ⚠ ordering the outgoing players to keep the most group matches cuts fallbacks 16.5% → 12%, nothing else moving: rejected for simplicity (user call).
 - **I** — out of scope: late offense/defense swaps (`gametime-zii`) meet the interval in the closing window; re-measure slot 1 for `gametime-asb` after this lands.
+
+### 054 — Late defensive swaps (§3.28, `gametime-zii`)
+
+**Date**: 2026-11
+
+- **A** — **in the closing window (#051 F), within 10 points, a coach may swap in a better defender before his team defends and swap back before it attacks** (user calls). Defense-initiated only.
+- **B** — **chance per defensive step `sim.defensive-swap-probability` = 0.025 × f(`matchupAggressiveness`)**, a new coach attribute (user call), appended to release 1.0.4. `SimConfig.DEFENSIVE_SWAP_MARGIN` = 10 is a static. 66 tunables / 31 statics.
+- **C** — **who attacks next and the team's margin reach `RotationState` through `setClock`**, no RNG. Unknown on a tip step (each overtime's first): nothing happens there.
+- **D** — **better defender = mean of individualDefense, rimProtection, shotContest, stealing, defenseRebound** (user call). The largest-gain pair sharing a group (#052 A), from the `rotationDepth` window, no rest bar (user call); no match, no swap.
+- **E** — the swap-back takes no roll and ignores the margin: if the defender is on and the replaced player eligible, else the pair is dropped. Both run after the fatigue check.
+- **F** — **a 4th unconditional draw every step** (user call), beside #051 H's three: every seeded stream re-baselines. ⚠ The reshuffle alone moves 10-seed points 115.7 → 114.7: judge against a draw-only control.
+- **G** — CHECK_OUT causes `DEFENSIVE_SWAP` (the player taken off) and `OFFENSIVE_SWAP` (the defender taken back off).
+- **H** — the harness adds reversals (A out for B, B out for A within 60 s of game clock), closing window vs elsewhere: **ballpark (sourced)**, 0.052 vs 0.008 per minute (user call; ESPN pbp 2025-26).
+- **I** — prototyped, 10 seeds: 0.034 swaps per team-game, reversals 0.009/min late (~1/6 of real), every other row within noise of the control. ⚠ Only 16.5% of closing-window defensive steps are within 10 points (9.5% within 5; a 10-minute window adds none): skill spread is too steep → `gametime-nj4`. Rejected (user calls): any score (lands the real rate), a 10-minute window.

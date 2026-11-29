@@ -9,7 +9,7 @@
 '   diagram SCREEN-SIZED: past ~2,000px it stops being readable long before it stops
 '   rendering. ⚠ `-checkonly` does not lay out and does not catch deprecated syntax
 '   that renders as a warning box — look at the PNG.)
-title RotationState — between-possession substitution\n//§3.5 fatigue · §3.13 foul trouble · §3.14a technicals · §3.24 check-outs · §3.25 cadence · §3.26 who comes in · §3.27 group subs//
+title RotationState — between-possession substitution\n//§3.5 fatigue · §3.13 foul trouble · §3.14a technicals · §3.24 check-outs · §3.25 cadence · §3.26 who comes in · §3.27 group subs · §3.28 defensive swaps//
 
 skinparam ActivityDiamondFontSize 11
 skinparam ActivityFontSize 12
@@ -83,15 +83,42 @@ else (no)
   :no fatigue subs this step
   //(tired players wait for the next check)//;
 endif
+if (**closing window**, and who attacks next\nis known? //(not a tip step)//) then (yes)
+  if (a **defensive swap** still live?\n//the defender on, the player he replaced//\n//on the bench and eligible//) then (yes)
+    if (this team **attacks** next?) then (yes)
+      :**swap back** — the defender goes off,
+      the player he replaced returns (no roll)
+      records **OFFENSIVE_SWAP**;
+    else (no)
+      :the defender stays on;
+    endif
+  elseif (this team **defends** next, within\n//DEFENSIVE_SWAP_MARGIN// points, and the swap\nroll < //defensive-swap-probability// × //matchupAggressiveness//?) then (yes)
+    if (a bench player in the //rotationDepth// window\nwho **shares a position group** with an\non-floor player and **defends better**?) then (yes)
+      :swap the pair with the **largest gain**
+      in the defense composite (no rest bar)
+      records **DEFENSIVE_SWAP**;
+    else (no)
+      :no swap //(no fallback)//;
+    endif
+  else (no)
+  endif
+else (no)
+endif
+
+:→ the possession begins
+//possession-flow.puml//
+emitted first: the technical's FOUL, then each swap
+as **CHECK_OUT** (its cause) then **CHECK_IN** SUBSTITUTE,
+home's then away's, then the tip, then the technical's FT;
 note right
   Three tiers: **hard/forced · soft/preference · fatigue**.
   Ejection extends the HARD tier via the `eligible(...)`
   filter — NOT a fourth removal path. Disqualification is
   always **DERIVED** from monotonic counters.
-  ⚠ **Consumes THREE RNG draws** — the sit roll, the technical
-  roll and the committer draw — ALL taken unconditionally at
-  fixed points, even when unneeded, so the stream never forks
-  on rotation state.
+  ⚠ **Consumes FOUR RNG draws** — the sit roll, the technical
+  roll, the committer draw and the swap roll — ALL taken
+  unconditionally at fixed points, even when unneeded, so the
+  stream never forks on rotation state.
   The step emits no events: it returns the technical's
   committer and its swaps; PossessionEngine emits them.
   No swap, no record: a disqualified player kept on
@@ -102,15 +129,11 @@ note right
   window opens, through the fatigue path, at a check.
   The forced tier ignores the hold and the re-entry threshold.
   The forced and soft tiers run EVERY step; only fatigue
-  subs wait for a check.
+  subs wait for a check. A defensive swap is checked every
+  step of the closing window, after the fatigue check, and
+  the swap back ignores the margin.
   onFloor() is always exactly 5. A fouled-out player NEVER
   returns.
 end note
-
-:→ the possession begins
-//possession-flow.puml//
-emitted first: the technical's FOUL, then each swap
-as **CHECK_OUT** (its cause) then **CHECK_IN** SUBSTITUTE,
-home's then away's, then the tip, then the technical's FT;
 stop
 @enduml
