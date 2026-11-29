@@ -100,17 +100,21 @@ public class GameData {
         }
     }
 
-    /** Adds one substitution to the mix tally (#052 G). */
-    void addSwap(RotationState.Swap swap) {
-        substitutionMix = substitutionMix.plus(new SubstitutionMix(1, swap.fallback() ? 1 : 0,
-                swap.out().sharesGroupWith(swap.in()) ? 0 : 1, 0, 0, 0));
+    /** Adds one team-step's substitutions to the mix tally (#052 G), and whether they made a sub moment (#053 F). */
+    void addSwaps(List<RotationState.Swap> swaps, boolean closing) {
+        long fallbacks = swaps.stream().filter(RotationState.Swap::fallback).count();
+        long crossGroup = swaps.stream().filter(s -> !s.out().sharesGroupWith(s.in())).count();
+        long moment = swaps.isEmpty() ? 0 : 1;
+        substitutionMix = substitutionMix.plus(new SubstitutionMix(swaps.size(), fallbacks, crossGroup, 0, 0, 0,
+                moment, swaps.size() >= 2 ? swaps.size() : 0, 0, closing ? moment : 0));
     }
 
-    /** Adds one team's five, after that step's subs, to the floor-mix tally (#052 G). */
-    void addLineup(List<PlayerGameState> onFloor) {
+    /** Adds one team's five, after that step's subs, to the floor-mix tally (#052 G); counts closing-window steps (#053 F). */
+    void addLineup(List<PlayerGameState> onFloor, boolean closing) {
         boolean guard = onFloor.stream().anyMatch(p -> p.isIn(PositionGroup.GUARDS));
         boolean big = onFloor.stream().anyMatch(p -> p.isIn(PositionGroup.BIGS));
-        substitutionMix = substitutionMix.plus(new SubstitutionMix(0, 0, 0, 1, guard ? 0 : 1, big ? 0 : 1));
+        substitutionMix = substitutionMix.plus(new SubstitutionMix(0, 0, 0, 1, guard ? 0 : 1, big ? 0 : 1,
+                0, 0, closing ? 1 : 0, 0));
     }
 
     public SubstitutionMix getSubstitutionMix() { return substitutionMix; }

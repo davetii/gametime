@@ -68,6 +68,15 @@ the lowest squad index sharing a PositionGroup with out,
 else the max currentEnergy (ties by squad index) and the
 swap is flagged fallback. Groups are read once from
 Player.position; a null position is in all three. No RNG.
+§3.27 (#053): RotationState counts its own steps across
+the game; the fatigue path runs only when
+count % fatigue-check-interval == 0 (step 0 included).
+At a check: every on-floor player below threshold,
+energy ascending (ties by squad index), against ONE pool
+(softBench >= re-entry) read before the first swap; each
+takes replacementFor(him, what is left) if fresher, and
+the swaps are recorded in that order. Forced and foul-
+trouble subs still run every step. No RNG.
 
 ### §3.7 blocked shots (decisions.md #025)
 BLOCKED? is one leg of a three-way MAKE/MISS/BLOCK draw inside

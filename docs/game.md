@@ -181,11 +181,16 @@ the tiers. What it does not carry:
   benched starters first, then the bench by `rotationOrder`. If nobody in the pool shares a
   group, the freshest eligible player comes in instead. The pool is never widened to find a
   match, and nothing constrains what the five as a whole must hold.
-- **Fatigue sub**: the most-tired on-floor player below his energy threshold
+- **Fatigue sub**: checked every `sim.fatigue-check-interval` rotation steps, counted
+  across the whole game (the first step included; no restart at a period, the closing
+  window or overtime). At a check, every on-floor player below his energy threshold
   (`sim.base-sub-energy-threshold` × the coach factor, lower for starters by
-  `sim.starter-sub-threshold-bonus`) is replaced from the bench players in the
-  `rotationDepth` window who are rested to `sim.sub-reentry-energy-threshold` and fresher
-  than him. If nobody is rested enough he stays on. Energy drains each possession on the floor
+  `sim.starter-sub-threshold-bonus`) goes out, most tired first, ties by squad order. The
+  pool is read once, before anyone leaves: the bench players in the `rotationDepth` window
+  who are rested to `sim.sub-reentry-energy-threshold`. Each tired player takes his
+  replacement from what is left of it, if fresher than him; a player with nobody left
+  stays on until the next check. Between checks a tired player plays on. Forced subs and
+  foul-trouble decisions do not wait for a check. Energy drains each possession on the floor
   and recovers on the bench at about twice that rate, so a starter plays long stretches and
   sits until he is nearly fresh.
 - **Fatigue is a multiplier, not a gate.** `effectiveSkill = skill × fatigueFactor(energy)`

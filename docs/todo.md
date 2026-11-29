@@ -4,9 +4,10 @@ Tactical task list for the **current phase only**. For the phased roadmap and wh
 shipped, see [roadmap.md](roadmap.md). Chores and parked ideas live in beads (`bd list`);
 deferred *gameplay* scope lives in roadmap.md's phase bullets.
 
-Current focus: **§3.27 — group substitutions, EXECUTE-READY (2026-11).** The fifth sub-phase
-of the Phase 3 revisit, design resolved as [decisions.md](decisions.md) **#053**
-(`gametime-adz`). **Next session: the execution.**
+Current focus: **§3.27 — group substitutions, EXECUTED (2026-11).** The fifth sub-phase
+of the Phase 3 revisit, [decisions.md](decisions.md) **#053**. **Next session: the next design
+pass** (`gametime-zii` meets the check interval; `gametime-asb` re-measures slot 1 at 37.04).
+This page is rewritten then.
 
 **The problem, in one line:** fatigue subs are checked every possession and one at a time,
 so about 1.6% of subs come in groups, against a real 57% (about 20.9 sub moments per
@@ -240,7 +241,7 @@ Pointers only; the reasoning lives at the destination.
   -DcalibrationSeed=NNNN` and judge the 5-seed mean. **Re-run after any `SimConfig`
   change.** The sim profile comes from the environment, `SPRING_PROFILES_ACTIVE=local,baseline`;
   the `-D` form does not reach the forked Surefire JVM. `baseline` must always be in the list
-  (it carries all 64 tunables), and **order is positional**: putting it last lets it win and
+  (it carries all 65 tunables), and **order is positional**: putting it last lets it win and
   silently neutralizes an era profile. The report's effective-config dump catches that.
 - **Do not touch `MAX_OFFENSIVE_RETENTIONS_PER_POSSESSION`'s baseline value** without its
   own recalibration pass (#034 B).

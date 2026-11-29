@@ -70,7 +70,9 @@ Rules to know before tuning:
 - **`substitutionAggressiveness` scales the threshold, and starters get a flat bonus on
   top.** `subEnergyThreshold` subtracts `sim.starter-sub-threshold-bonus` for starters, so a
   starter is pulled later than a bench player at the same energy regardless of the coach.
-  The coach knob and the bonus are independent.
+  The coach knob and the bonus are independent. **When** the threshold is checked is not
+  the coach's: fatigue subs are checked every `sim.fatigue-check-interval` steps, a fixed
+  interval no coach attribute sets.
 - **`rotationDepth`** sets the number of bench slots (`sim.base-rotation-depth` × the factor,
   minimum 1) that fatigue and foul-trouble subs may draw from, less anyone held out for
   fouls this period. The forced removal of a fouled-out or ejected player may reach the
