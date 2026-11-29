@@ -57,7 +57,7 @@ public class ShotResolver {
         double defense = defenseSkillForShot(shotType, defender) * defender.fatigueFactor();
         double base = baseProbability(shotType);
         double prob = config.clampProbability(
-                chemistryMultiplier * config.contestProbability(base, offense, defense));
+                chemistryMultiplier * config.shotContestProbability(base, offense, defense));
         return rng.nextDouble() < prob;
     }
 

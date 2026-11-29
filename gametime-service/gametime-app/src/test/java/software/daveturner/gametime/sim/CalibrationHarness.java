@@ -17,6 +17,7 @@ import software.daveturner.gametime.repo.BoxScoreRepo;
 import software.daveturner.gametime.repo.GameEventRepo;
 import software.daveturner.gametime.repo.PlayerRepo;
 import software.daveturner.gametime.service.GametimeService;
+import software.daveturner.gametime.service.TeamQueryService;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -100,6 +101,12 @@ class CalibrationHarness {
     PlayerRepo playerRepo;
 
     @Autowired
+    PossessionEngine possessionEngine;
+
+    @Autowired
+    TeamQueryService teamQueryService;
+
+    @Autowired
     EntityMapper entityMapper;
 
     // The environment, not System.getProperty: both the command line and
@@ -118,6 +125,7 @@ class CalibrationHarness {
         // and tuned to the MEAN. A single run carries per-seed noise big enough to
         // bait an over-correction — the explicit discipline this pass adopted.
         long seed = Long.getLong("calibrationSeed", 1_000L);
+        long firstSeed = seed;
         Agg agg = new Agg();
         int games = 0;
 
@@ -136,6 +144,7 @@ class CalibrationHarness {
             activeProfiles = "(none active — Spring defaults)";
         }
         agg.print(games, config, activeProfiles);
+        new ParityPass(TEAMS, config, simulator, possessionEngine, teamQueryService).print(firstSeed);
         // gametime-rdo: report-only, printed after the main report so its lines diff clean.
         SkillPopulation.print(loadLeague(), agg.minutesByPlayer, agg.ftaByPlayer);
     }
@@ -988,9 +997,9 @@ class CalibrationHarness {
             long ftMadeAll = freeThrowsMadeBySource.values().stream()
                     .mapToLong(Long::longValue).sum();
             System.out.printf("  FT%%:                     %5.1f%%  (target ~78.0%% — SOURCED"
-                            + " 2025-26. Tuned by sim.ft-base, which is 0.705 and is NOT the"
+                            + " 2025-26. Tuned by sim.ft-base, which is NOT the"
                             + " landing: realized FT%% is ftBase + 0.20 x (freeThrows - 10)/10"
-                            + " and the roster's mean freeThrows is ~13.8. ⚠ A GLOBAL knob"
+                            + " and the shooters' mean freeThrows is ~11.8. ⚠ A GLOBAL knob"
                             + " correcting a POPULATION effect — the roster's FT-skill"
                             + " distribution is the real cause, parked in ideas.md)%n",
                     freeThrows == 0 ? 0.0 : 100.0 * ftMadeAll / freeThrows);
@@ -1456,14 +1465,14 @@ class CalibrationHarness {
             offset("sim.ft-base", "freeThrows - 10", w.get("freeThrows") - avg, SimConfig.FT_SENSITIVITY);
             offset("sim.base-assist", "passing - 10", w.get("passing") - avg, SimConfig.ASSIST_SENSITIVITY);
             offset("sim.base-drive", "(drive+finishing)/2 - rimProtection",
-                    drive - w.get("rimProtection"), SimConfig.SENSITIVITY);
+                    drive - w.get("rimProtection"), SimConfig.SHOT_SENSITIVITY);
             offset("sim.base-perimeter", "perimeter - (indDef+shotContest)/2",
                     w.get("perimeter") - (w.get("individualDefense") + w.get("shotContest")) / 2.0,
-                    SimConfig.SENSITIVITY);
+                    SimConfig.SHOT_SENSITIVITY);
             offset("sim.base-post", "post - individualDefense",
-                    w.get("post") - w.get("individualDefense"), SimConfig.SENSITIVITY);
+                    w.get("post") - w.get("individualDefense"), SimConfig.SHOT_SENSITIVITY);
             offset("sim.base-three", "longRange - shotContest",
-                    w.get("longRange") - w.get("shotContest"), SimConfig.SENSITIVITY);
+                    w.get("longRange") - w.get("shotContest"), SimConfig.SHOT_SENSITIVITY);
             factor("all four make bases", "acumen - 10", w.get("acumen") - avg, SimConfig.ACUMEN_SENSITIVITY);
             factor("all four make bases", "teamOffense - teamDefense",
                     w.get("teamOffense") - w.get("teamDefense"), SimConfig.TEAM_EFFICIENCY_SENSITIVITY);

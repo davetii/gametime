@@ -46,7 +46,7 @@ public class SimConfig {
     Two kinds of constant live here, and the declaration form tells them apart:
 
       public static final       a RULE of basketball or the SHAPE of the model.
-                                Not a knob. 31 of them.
+                                Not a knob. 32 of them.
       private final + accessor  a tunable knob, bound by Spring from
                                 application-baseline.properties. 66 of them.
 
@@ -68,8 +68,11 @@ public class SimConfig {
     public static final int PERIODS = 4;
     private final int otPossessionsPerPeriod;
 
-    // --- Probability sensitivity (Decision C) ---
-    public static final double SENSITIVITY = 0.5;
+    // --- Probability sensitivity (Decision C, #055 A) ---
+    /** The make contest's slope per 10 skill points. */
+    public static final double SHOT_SENSITIVITY = 0.068;
+    /** The turnover, off-rebound and no-basket-foul contests' slope per 10 skill points. */
+    public static final double SENSITIVITY = 0.0365;
     public static final double PROB_FLOOR = 0.02;
     public static final double PROB_CEILING = 0.97;
     public static final double SCALE_AVG = 10.0;
@@ -293,23 +296,17 @@ public class SimConfig {
      * closeout swat) but not flat-zero (which would make threes unblockable, an
      * artifact for no benefit). Placeholders — tuned empirically by the
      * CalibrationHarness toward ~5 blocks/team/game (Decision C), same as the
-     * §3.4 BASE_* shot rates. Blocks reuse the global SENSITIVITY.
+     * §3.4 BASE_* shot rates. Blocks use {@link #BLOCK_SENSITIVITY}.
      */
     private final double baseBlockDrive;
     private final double baseBlockPost;
     private final double baseBlockPerimeter;
     private final double baseBlockThree;
     /**
-     * Block-specific contest sensitivity (Decision B: "same logistic shape"). The
-     * global SENSITIVITY (0.5) is far too steep for blocks — a real event so rare
-     * that a good rim protector blocks only ~5–6% of opponent attempts, so a ±0.5
-     * swing per 10 skill points swamps the thin base and drives blocks 2–3× over
-     * target. Blocks therefore use their own, much gentler sensitivity: the defender
-     * still matters (elite rim protectors block more, elite finishers get blocked
-     * less — Decision B2) but the base rate stays the dominant term, keeping blocks
-     * a thin slice off the top (Decision A1). Tuned with BASE_BLOCK_* toward ~5/team.
+     * Block contest sensitivity: the rim protector vs the finisher, per 10 skill points.
+     * Scaled with every other contest to real basketball's skill slope (#055 A).
      */
-    public static final double BLOCK_SENSITIVITY = 0.12;
+    public static final double BLOCK_SENSITIVITY = 0.00876;
 
     /**
      * Flat four-way loose-ball recovery weights (Decision D). After a block, a
@@ -394,14 +391,10 @@ public class SimConfig {
     private final double reboundFoulDefenseWeight;
     private final double reboundFoulOffenseWeight;
     /**
-     * Rebound-foul contest sensitivity — its OWN, far below the global SENSITIVITY
-     * (0.5), for the same reason BLOCK_SENSITIVITY is (§3.7): at a ~0.03 base, a
-     * ±0.5 swing per 10 skill points swamps the base entirely and lets skill alone
-     * drive the rate several-fold over target. The skills still matter (an
-     * undisciplined five fouls more on the glass) but the base stays dominant, so
-     * this remains a thin, independently-tunable slice off the top (#028 C).
+     * Rebound-foul contest sensitivity, per 10 skill points (#028 C). Scaled with every
+     * other contest to real basketball's skill slope (#055 A).
      */
-    public static final double REBOUND_FOUL_SENSITIVITY = 0.10;
+    public static final double REBOUND_FOUL_SENSITIVITY = 0.0073;
 
     /**
      * Team fouls per period after which the OTHER team is in the bonus (penalty) —
@@ -428,16 +421,12 @@ public class SimConfig {
      */
     private final double andOneBase;
     /**
-     * And-1 contest sensitivity — its OWN, far below the global SENSITIVITY (0.5),
-     * for the same reason BLOCK_SENSITIVITY (§3.7) and REBOUND_FOUL_SENSITIVITY
-     * (§3.10) are: at a thin base, a ±0.5 swing per 10 skill points swamps the base
-     * and lets skill alone drive the rate several-fold over target. The skills still
-     * matter (a strong foul-drawer converts more contact) but the base stays
-     * dominant (#029 C). Note this rate rides rareEventProbability, NOT
-     * contestProbability — the PROB_FLOOR (0.02) would make a thin base tunable
-     * only UPWARD (the #028 trap), and §3.11's recalibration needs it to go down.
+     * And-1 contest sensitivity, per 10 skill points (#029 C). Scaled with every other
+     * contest to real basketball's skill slope (#055 A). Note this rate rides
+     * rareEventProbability, NOT contestProbability — the PROB_FLOOR (0.02) would make a
+     * thin base tunable only UPWARD (the #028 trap).
      */
-    public static final double AND_ONE_SENSITIVITY = 0.10;
+    public static final double AND_ONE_SENSITIVITY = 0.0073;
     /**
      * An and-1 is ALWAYS exactly one free throw, by rule — independent of the bonus
      * (#029 B). Threaded through awardFreeThrows as the per-situation count, the
@@ -807,13 +796,15 @@ public class SimConfig {
     /**
      * acumen → a small shot-make-probability bonus (better shot selection ⇒
      * higher-quality looks). Modest thumb on the scale, not a shot-type reweight.
+     * Scaled with every contest to real basketball's skill slope (#055 A).
      */
-    public static final double ACUMEN_SENSITIVITY = 0.05;
+    public static final double ACUMEN_SENSITIVITY = 0.00365;
     /**
      * teamOffense/teamDefense → a single possession-level efficiency multiplier on
-     * the shot make rate (offense lifts, defense suppresses). Modest.
+     * the shot make rate (offense lifts, defense suppresses). Scaled with every contest
+     * to real basketball's skill slope (#055 A).
      */
-    public static final double TEAM_EFFICIENCY_SENSITIVITY = 0.08;
+    public static final double TEAM_EFFICIENCY_SENSITIVITY = 0.00584;
 
     /**
      * The avg-10 deviation multiplier shared by all coach effects (Decision A):
@@ -1072,8 +1063,7 @@ public class SimConfig {
      * event, contested in the usual avg-10 form but clamped WITHOUT the {@link
      * #PROB_FLOOR} — see {@link #clampRareProbability} for why the floor is wrong
      * here. {@link #reboundFoulBase()} sits at ~0.03, close enough to 0.02 for the floor
-     * to bite. Same class of problem {@link #BLOCK_SENSITIVITY} solved for §3.7 — a
-     * global constant tuned for common events being wrong for a rare one.
+     * to bite.
      */
     public double rareEventProbability(double base, double drivingSkill,
                                        double opposingSkill, double sensitivity) {
@@ -1081,15 +1071,26 @@ public class SimConfig {
         return clampRareProbability(p);
     }
 
+    /** The off-rebound and no-basket-foul contests, at {@link #SENSITIVITY}. */
     public double contestProbability(double base, double offenseSkill, double defenseSkill) {
-        double p = base + SENSITIVITY * (offenseSkill - defenseSkill) / SCALE_AVG;
+        return contestProbability(base, offenseSkill, defenseSkill, SENSITIVITY);
+    }
+
+    /** The make contest, at {@link #SHOT_SENSITIVITY} (#055 A). */
+    public double shotContestProbability(double base, double offenseSkill, double defenseSkill) {
+        return contestProbability(base, offenseSkill, defenseSkill, SHOT_SENSITIVITY);
+    }
+
+    private double contestProbability(double base, double offenseSkill, double defenseSkill,
+                                      double sensitivity) {
+        double p = base + sensitivity * (offenseSkill - defenseSkill) / SCALE_AVG;
         return clampProbability(p);
     }
 
     /**
      * §3.7 (decisions.md #025 B2): the probability a shot is blocked — the same
      * avg-10 logistic contest as {@link #contestProbability}, but with the
-     * DEFENDER as the driving side: {@code base + SENSITIVITY × (defenderBlockSkill
+     * DEFENDER as the driving side: {@code base + BLOCK_SENSITIVITY × (defenderBlockSkill
      * − shooterFinishing)/10}. A great finisher gets blocked less than a scrub
      * against the same rim protector. {@code base} is the per-shot-type
      * {@code BASE_BLOCK_*}; a great rim protector vs. an average finisher lands

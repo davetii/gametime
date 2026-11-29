@@ -2,7 +2,7 @@
 
 Basketball simulation game — 40-team league with attribute-driven gameplay, season management, and a React frontend.
 
-_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.28 late defensive swaps is designed (#054); its execution is up._
+_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.29 skill sensitivity has shipped (#055); the revisit's next design pass is up._
 
 ## What Exists Today
 
@@ -128,6 +128,11 @@ confusion.
   before it attacks. 0.032 swaps per team-game; reversals 0.0085/min late against a real
   0.052, low because late games are rarely close (`gametime-nj4`). Guard rails within noise
   of a draw-only control; no seeded test re-baselined.
+- [x] **§3.29 Skill sensitivity** *(2026-11, [decisions.md](decisions.md) #055)*: every
+  contest sensitivity cut ~14× and the bases re-landed in one pass. Team-strength spread
+  43.4 → 6.06 against a real 5.87; a skill point is worth ~4.1 points a game, not 30. Every
+  calibration row within noise of before; foul-outs 0.30 → 0.15. The harness gained a parity
+  pass. Late close games stay below real (game noise, `gametime-iqs`).
 - **Candidates** are the engine and calibration beads (`bd list --label engine`,
   `bd list --status deferred --label idea`). Its design pass picks which become sub-phases.
 - **Not a Phase 5 gate by default.** The design pass decides what must land before season
@@ -139,10 +144,9 @@ confusion.
 
 **Goal**: Full season lifecycle — schedule, standings, playoffs, awards.
 
-> **Read [risks.md](risks.md)'s "Skill sensitivity is ~10× too steep" before designing this
-> phase.** Season play is the first consumer of the engine's response to skill spread, and
-> left unaddressed the standings will be degenerate in a way that looks like a scheduling bug.
-> It needs a skill-ladder harness mode first.
+> **Season play is the first consumer of the engine's response to skill spread.** §3.29
+> (#055) landed it on real; the harness's parity rows in [calibration.md](calibration.md)
+> are the check that it still holds.
 
 ### 5.1 Schedule Generation
 - [ ] Regular season: N games per team, balanced home/away

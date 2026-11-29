@@ -547,3 +547,17 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **G** — CHECK_OUT causes `DEFENSIVE_SWAP` (the player taken off) and `OFFENSIVE_SWAP` (the defender taken back off).
 - **H** — the harness adds reversals (A out for B, B out for A within 60 s of game clock), closing window vs elsewhere: **ballpark (sourced)**, 0.052 vs 0.008 per minute (user call; ESPN pbp 2025-26).
 - **I** — landed, 10 seeds, no re-tune: 0.032 swaps per team-game, reversals 0.0085/min late (~1/6 of real), every other row within noise of the draw-only control. ⚠ Only 16.5% of closing-window defensive steps are within 10 points (9.5% within 5; a 10-minute window adds none): skill spread is too steep → `gametime-nj4`. Rejected (user calls): any score (lands the real rate), a 10-minute window.
+
+### 055 — Skill sensitivity (§3.29, `gametime-nj4`)
+
+**Date**: 2026-11
+
+- **A** — **contest sensitivities cut ~14× in two groups** (user call): new static `SHOT_SENSITIVITY` 0.068 for the make contest; `SENSITIVITY` 0.5 → 0.0365 (turnover, off rebound, no-basket foul); block 0.00876, and-1 and rebound foul 0.0073, acumen 0.00365, team efficiency 0.00584. ⚠ Landing the factor spreads instead overshoots (the engine's factors add coherently: team spread 7.1).
+- **B** — unchanged: the FT, shot-mix, assist, turnover-cause and coach sensitivities (no opponent, or no points).
+- **C** — all static (model shape, no consumer for a knob): 66 tunables / 32 statics.
+- **D** — **re-landed in one pass**: base-turnover 0.062 → 0.125, base-three 0.3375 → 0.358 (its freeze lifted, user call), ft-base 0.705 → 0.739, base-no-basket-foul 0.178 → 0.24, non-shooting-foul-share 0.427 → 0.402, the four base-block-* ×1.32, and-one-base 0.055 → 0.068. base-offensive-rebound unmoved. ⚠ The bases were absorbing the skill lift.
+- **E** — **TARGET: team-strength spread, true sd 5.87 points a game** (user call; ESPN 2025-26). Ballparks (sourced): mean |final margin| 13.3, ≤5 24.5%, ≥20 22.8%; late steps within 5 / 10 31.5% / 50.7%; FG%, FGA, FTr differential spreads 2.37 / 2.41 / 3.24. The ±2 ladder (derived ~4.2) and star lines are observed.
+- **F** — the harness adds a report-only **parity pass**: an engine-only round robin of its 34 teams per seed, plus the ladder; no RNG.
+- **G** — built, 10 seeds, every R3 figure to the decimal: team spread 43.4 → 6.06, ladder 29.8 → 4.1, late within 10 12.9% → 43.3%, foul-outs 0.30 → 0.15, every calibration row within noise. Personal fouls unmoved (19.20): the flagrant divisor stays. ⚠ Turnover elasticity 0.35 → 0.94 (nothing clamps).
+- **H** — ⚠ **game noise caps the close-game share**: zero skill effect gives only 26% / 47% within 5 / 10. The rest of the gap (residual sd ~17 vs ~14) is accepted (user call) → `gametime-iqs`. §3.28's swaps triple as a by-product, not re-tuned.
+- **I** — **gates Phase 5** (user call). Out: per-player shot-location spread (FG% sd 2.9 vs 6.0, `gametime-9up`), slot 1 (`gametime-asb`).

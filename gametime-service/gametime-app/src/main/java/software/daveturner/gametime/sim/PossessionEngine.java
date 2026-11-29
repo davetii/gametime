@@ -92,6 +92,9 @@ public class PossessionEngine {
                 // Who attacks and the margin, before any draw: the tip's roll does not move (#054 C).
                 Boolean homeAttacks = homeAttacks(period, poss, homeStartsPeriod, homeWonOpeningTip);
                 int homeMargin = data.getHomeScore() - data.getAwayScore();
+                if (closing) {
+                    data.addClosingMargin(homeMargin);
+                }
                 home.rotation().setClock(period, closing, homeAttacks, homeMargin);
                 away.rotation().setClock(period, closing, homeAttacks == null ? null : !homeAttacks, -homeMargin);
                 // Subs, fatigue and the technical roll, between possessions (#023, #031, #032).

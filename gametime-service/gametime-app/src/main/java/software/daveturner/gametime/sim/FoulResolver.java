@@ -88,8 +88,8 @@ public class FoulResolver {
      * <p>Inputs are {@link #isFoul}'s exact avg-10 form (#021 C / #022), but on {@link
      * SimConfig#andOneBase()} through {@link SimConfig#rareEventProbability}, NOT {@code
      * contestProbability}: {@code PROB_FLOOR} (0.02) would floor a thin base and make the
-     * knob tunable only upward (the #028 trap), and the global {@code SENSITIVITY} (0.5)
-     * would swamp it — hence {@link SimConfig#AND_ONE_SENSITIVITY} (#029 C).
+     * knob tunable only upward (the #028 trap); its slope is {@link
+     * SimConfig#AND_ONE_SENSITIVITY} (#029 C).
      */
     public boolean isAndOne(ShotType shotType, PlayerGameState shooter,
                             PlayerGameState defender, double defensivePressure,

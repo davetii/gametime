@@ -89,6 +89,15 @@ class PossessionEngineTest {
     }
 
     @Test
+    void theLateTallyCountsOneSamplePerClosingWindowStep() {
+        GameData data = simulate(teamOf5("H", 10), teamOf5("A", 10), "H", "A", 25, rng(42));
+        LateMargins late = data.getLateMargins();
+        int overtimeSteps = (data.getPeriods() - SimConfig.PERIODS) * config.otPossessionsPerPeriod() * 2;
+        assertEquals(PossessionEngine.closingWindowSteps(25) + overtimeSteps, late.steps());
+        assertTrue(late.withinFive() <= late.withinTen() && late.withinTen() <= late.steps());
+    }
+
+    @Test
     void fullGameCompletesWithBoundedPossessionCount() {
         GameData data = simulate(teamOf5("H", 10), teamOf5("A", 10),
                 "H", "A", 25, rng(42));
@@ -375,8 +384,8 @@ class PossessionEngineTest {
         long defRebounds = data.getEvents().stream()
                 .filter(e -> e.playType() == PlayType.REBOUND && e.outcome().equals("DEFENSIVE"))
                 .count();
-        // Defensive rebounds should vastly outnumber offensive ones (floor only).
-        assertTrue(defRebounds > offRebounds * 10,
+        double offensiveShare = (double) offRebounds / (offRebounds + defRebounds);
+        assertTrue(defRebounds > offRebounds * 3 && offensiveShare < config.baseOffensiveRebound(),
                 "Defensive rebounds should dominate: def=" + defRebounds + " off=" + offRebounds);
     }
 

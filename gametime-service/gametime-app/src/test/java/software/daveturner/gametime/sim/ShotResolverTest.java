@@ -57,7 +57,7 @@ class ShotResolverTest {
             if (resolver.isMade(ShotType.THREE, shooter, defender, r)) makes++;
         }
         double rate = (double) makes / trials;
-        assertTrue(rate < 0.15, "Weak vs elite should make < 15%, got " + rate);
+        assertTrue(rate < config.baseThree(), "Weak vs elite should make below the base rate, got " + rate);
     }
 
     @ParameterizedTest

@@ -35,6 +35,7 @@ public class GameData {
     public static final double REVERSAL_WINDOW_SECONDS = 60.0;
     private SwapReversals swapReversals = SwapReversals.NONE;
     private final Map<String, List<TimedSwap>> recentSwaps = new HashMap<>();
+    private LateMargins lateMargins = LateMargins.NONE;
 
     private record TimedSwap(PlayerGameState out, PlayerGameState in, double clock) { }
 
@@ -131,6 +132,13 @@ public class GameData {
     public SubstitutionMix getSubstitutionMix() { return substitutionMix; }
 
     public SwapReversals getSwapReversals() { return swapReversals; }
+
+    /** Adds one closing-window step's margin, read before its draws, to the late tally (#055 F). */
+    void addClosingMargin(int homeMargin) {
+        lateMargins = lateMargins.plus(LateMargins.of(homeMargin));
+    }
+
+    public LateMargins getLateMargins() { return lateMargins; }
 
     private void addReversals(String teamId, List<RotationState.Swap> swaps, boolean closing,
                               double clock, double stepSeconds) {

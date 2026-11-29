@@ -24,19 +24,28 @@ argue with themselves.
 ---
 
 ### Probability formula (all resolvers)
-p = base(path) + SENSITIVITY × (offense − defense) / 10
+p = base(path) + s × (offense − defense) / 10
 Clamped [PROB_FLOOR 0.02, PROB_CEILING 0.97] for
 NORMAL-frequency outcomes (contestProbability).
 Average vs average → base rate. All constants in SimConfig.
+s is SHOT_SENSITIVITY 0.068 for the make contest
+(shotContestProbability) and SENSITIVITY 0.0365 for the
+off-rebound and no-basket-foul contests and the turnover
+contest (which takes the rare-event clamp below).
+§3.29 (#055): every contest sensitivity cut ~14× (SENSITIVITY
+was 0.5, and the make contest shared it) so a skill point is
+worth ~4 points a game, not ~30; the bases were re-landed in
+the same pass. The rare-event sensitivities below scaled with it.
 
 ### RARE events use a different clamp (§3.7 / §3.10 / §3.11)
 rareEventProbability(base, driving, opposing, sensitivity)
 clamps to **[0, ceiling] with NO floor** — on a thin base the
 0.02 floor would act as a FLOOR and make the knob tunable only
 UPWARD (found the hard way in §3.10, #028 impl note). Each rare
-event also carries its OWN sensitivity, far below the global 0.5,
-which would otherwise swamp a thin base: BLOCK_SENSITIVITY 0.12,
-REBOUND_FOUL_SENSITIVITY 0.10, AND_ONE_SENSITIVITY 0.10.
+event also carries its OWN sensitivity: BLOCK_SENSITIVITY 0.00876,
+REBOUND_FOUL_SENSITIVITY 0.0073, AND_ONE_SENSITIVITY 0.0073
+(before §3.29: 0.12 / 0.10 / 0.10, set far below the old global
+0.5, which would have swamped a thin base).
 NB a zero base does **not** disable a rare event — the skill term
 alone stays positive off an even contest; only the caller's gate
 truly switches one off. **§3.12 deletes the isContactType gate**,

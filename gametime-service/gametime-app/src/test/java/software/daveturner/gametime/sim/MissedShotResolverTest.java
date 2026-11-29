@@ -78,7 +78,7 @@ class MissedShotResolverTest {
         int weakOffReb = tally(weakOff, eliteDef, false, 5000)
                 .get(MissedShotOutcome.OFFENSIVE_REBOUND);
 
-        assertTrue(eliteOffReb > weakOffReb * 3,
+        assertTrue(eliteOffReb > weakOffReb * 1.5,
                 "elite off rebounders should grab far more offensive boards: elite="
                         + eliteOffReb + " weak=" + weakOffReb);
     }

@@ -83,6 +83,21 @@ class GameDataTest {
     }
 
     @Test
+    void closingMarginsBucketByAbsoluteMarginOnePerStep() {
+        GameData data = new GameData();
+        for (int margin : new int[]{0, 5, -5, 6, -10, 11, -11}) {
+            data.addClosingMargin(margin);
+        }
+        assertEquals(new LateMargins(7, 3, 5), data.getLateMargins());
+        assertEquals(LateMargins.NONE, new GameData().getLateMargins());
+    }
+
+    @Test
+    void lateMarginsAdd() {
+        assertEquals(new LateMargins(3, 1, 2), LateMargins.of(3).plus(LateMargins.of(-8)).plus(LateMargins.of(12)));
+    }
+
+    @Test
     void swapReversalsAdd() {
         assertEquals(new SwapReversals(3, 5, 7.0, 9.0),
                 new SwapReversals(1, 2, 3.0, 4.0).plus(new SwapReversals(2, 3, 4.0, 5.0)));

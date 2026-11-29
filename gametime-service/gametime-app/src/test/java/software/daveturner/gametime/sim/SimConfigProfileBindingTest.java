@@ -45,8 +45,8 @@ class SimConfigProfileBindingTest {
             // same mechanic is the TUNABLE sim.offensive-rebounder-shot-weight beside it.
             // No properties line, by the same double-value argument as the lean above.
             "OFFENSIVE_REBOUNDER_ASSIST_LEAN",
-            // model machinery (19)
-            "SCALE_AVG", "MAX_ENERGY", "PROB_FLOOR", "PROB_CEILING", "SENSITIVITY",
+            // model machinery (20)
+            "SCALE_AVG", "MAX_ENERGY", "PROB_FLOOR", "PROB_CEILING", "SENSITIVITY", "SHOT_SENSITIVITY",
             "FT_SENSITIVITY", "BLOCK_SENSITIVITY", "REBOUND_FOUL_SENSITIVITY",
             "AND_ONE_SENSITIVITY", "TO_CAUSE_SENSITIVITY", "COACH_SENSITIVITY",
             "ASSIST_SENSITIVITY", "ACUMEN_SENSITIVITY", "TEAM_EFFICIENCY_SENSITIVITY",

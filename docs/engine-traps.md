@@ -56,29 +56,32 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   threes. Scaling all four bases ×1.25 moved blocks ×1.13; ×1.5 landed 4.81. The contest
   term drives the rate, and a mismatch now clamps to zero. *(Before #046 `base-block-three`
   sat at 0.005 under the 0.02 floor and was inert.)* → **#046**
-- **A three is blocked 2.8% of the time on a base of 0.0075** — ~1.0 blocked three per
-  team-game, a fifth of all blocks. The contest term sets that rate, not the base, so
-  `base-block-three` is a weak lever even off the floor; `BLOCK_SENSITIVITY` is the real one.
-  Realized block rates: drive 8.5% · post 7.8% · perimeter 4.7% (5 seeds, the harness's
+- **The flattened block contest moved blocks from threes to the rim at the same total.**
+  At #055's landing a three is blocked 1.0% of the time (2.8% before) and a drive 11.1%
+  (9.2%); post 9.9% (7.8%) · perimeter 4.3% (5.0%) (5 seeds 1000–5000, the harness's
   `FG% by shot type` block).
-- **`base-turnover` is off `PROB_FLOOR`; its linear slope is ~+0.92 turnovers per +0.01 of
-  base (relative elasticity 0.35, up from 0.17).** `SimConfig.turnoverProbability` clamps
-  through `clampRareProbability` at both the contest and `defensivePressure` sites; removing
-  the 0.02 floor alone cost ~1.0 turnover/team-game (14.7 → 13.7 on seed 1000) and `0.062`
-  re-landed 14.72 (5 seeds). ⚠ **Do not lower `SENSITIVITY` (0.5) on `isTurnover` alone:**
-  `isTurnover` runs *after* `pickShooter`, so the 0.5 slope filters weak handlers (whose
-  shooting skills correlate via `handle`/`intelligence`/`composure`) out before
-  `ShotResolver`; testing `0.15` pulled `FG%` down 1.2 pts and `3P%` down 1.3 pts. → **#042 D4 · #048**
+  On the old steep contest the skill term, not the base, set the three rate. → **#055**
+- **`base-turnover` is off `PROB_FLOOR`; its linear slope is ~+1.12 turnovers per +0.01 of
+  base (relative elasticity 0.94; points −2.3).** Measured at #055's landing, 5 seeds
+  same-seed. At `SENSITIVITY` 0.0365 the skill term stays within ±0.07 on the 1–20 scale, so
+  no attempt clamps and the base passes through one-for-one (at the old 0.5 a quarter of
+  starters clamped at 0.0: elasticity 0.35). → **#048 · #055**
+- **⚠ Do not move `SENSITIVITY` on `isTurnover` alone.** `isTurnover` runs *after*
+  `pickShooter`, so its slope filters weak handlers (whose shooting skills correlate via
+  `handle`/`intelligence`/`composure`) out before `ShotResolver`: at the old 0.5, testing
+  `0.15` on turnovers alone pulled `FG%` down 1.2 and `3P%` down 1.3. #055 moved it with
+  every other contest and re-landed shooting in the same pass. → **#042 D4 · #055**
 - **`PROB_FLOOR` floors any deliberately-rare carve, making the knob one-directional.**
   First hit in §3.10: halving `REBOUND_FOUL_BASE` 0.030 → 0.015 **silently did nothing**
   (points moved 0.1). Fixed by `rareEventProbability` (#028), reused by design in #029,
   and taken again in a new shape by #030 (`FOUL_MULT_THREE` targets *exactly* 2% — on the
   floor — so a `0.0` multiplier would have floored back up, destroying A1's off-switch).
   → **#028 impl note · #030 unplanned fix 1 · #032 H**
-- **`BLOCK_SENSITIVITY` exists because the global `SENSITIVITY = 0.5` is wrong for rare
-  events.** At 0.5 a rim protector (14) vs an average finisher (10) blocked ~23% of shots
-  (elite NBA ~5–6%); the base was already near zero, so the *contest term* was the driver.
-  → **#025 impl note** — the same class of problem `PROB_FLOOR` causes.
+- **`BLOCK_SENSITIVITY` exists because one shared sensitivity is wrong for rare events.**
+  At the old global 0.5 a rim protector (14) vs an average finisher (10) blocked ~23% of
+  shots (elite NBA ~5–6%): on a thin base the *contest term* drives the rate. #055 scaled
+  every sensitivity together, so the ratio between them still holds. → **#025 impl note ·
+  #055**
 
 ### ⚠ Emergent drifts — the configured number is not the observed one
 
@@ -232,10 +235,18 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   FG% −0.28, 3P% −0.52 and foul-outs +0.03. Different games, not a mechanic. Judge a
   mechanic that adds a draw against a **draw-only control** (the draw in, nothing reading
   it), never against the old base. → **#054 F**
-- **⚠ The close-game share caps any margin-gated rule.** Only ~16.5% of a team's
-  closing-window defensive steps are within 10 points (9.5% within 5), and a 10-minute
-  window adds no close steps. The defensive swap lands ~1/6 of real reversals for that
-  reason; raising its chance would chase `gametime-nj4`'s symptom. → **#054 I**
+- **⚠ The close-game share caps any margin-gated rule.** On §3.28's steep skill slope only
+  ~16.5% of a team's closing-window defensive steps were within 10 points, and the defensive
+  swap landed ~1/6 of real reversals. #055's flattening took late steps within 10 to 43% and
+  reversals to ~half of real, with the swap untouched; the rest is game noise (below). Do
+  not raise the swap's chance toward it. → **#054 I · #055 H**
+- **⚠ Game noise caps the close-game share, whatever the skill slope.** With every contest
+  sensitivity at zero, only 26% / 47% of closing-window steps are within 5 / 10 points
+  (real 31.5% / 50.7%): the engine's per-game noise (residual margin sd ~17) runs above
+  real (~14). Flattening the slope cannot close that last gap; do not re-tune a sensitivity
+  toward it. → **#055 H**
+- **The harness's main schedule cannot measure a team spread**: its 34 teams play their two
+  neighbors only. Team strength is read from a separate round robin. → **#055 F**
 
 ### ⚠ Refusals — measured, and deliberately NOT done
 
@@ -279,6 +290,26 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   `isFouledOut()` / `isEjectedForFlagrant()` read monotonic counters. → **#023 · #034**
 
 ### Measured elasticities and exchange rates
+
+- **The skill slope lives entirely in the contest sensitivities.** Shifting every skill of
+  one side ±2: 29.8 points a game per skill point at #055's starting config, 0.4 with all
+  nine contest sensitivities at zero. Shares (one knocked out at a time): make contest 42%,
+  turnovers 25%, off rebounds 9.5%, team efficiency 4%, every other ≤2%; FT, the foul draw
+  and shot mix ~0. → **#055**
+- **⚠ The bases absorb the skill lift, so any sensitivity change needs a re-landing pass.**
+  Contest sensitivities ×0.073 with the bases unchanged: turnovers 14.8 → 7.5, 3P%
+  36.0 → 33.4, FTA 23.6 → 18.2, FT% 77.5 → 74.9 (who gets fouled changes), fouls
+  19.5 → 16.5, FGA 89 → 101 (10 seeds). One pass re-landed them all. → **#055 D**
+- **The engine's four factors add coherently; real ones nearly don't.** Landing the team FG%
+  and FGA differential spreads on real (2.33 / 2.33) overshoots the team-strength spread
+  (7.1 against 5.87). Land the team spread, not the factors. → **#055 A**
+- **Flattening every contest took foul-outs 0.30 → 0.15** at unchanged foul totals (19.5),
+  toward a real 0.106 (players at 4 / 5 / 6 fouls 1.07 / 0.61 / 0.28 → 1.12 / 0.55 / 0.15).
+  Not traced to one contest. → **#055 G**
+- **Flattening the foul contest spread who gets fouled.** The FTA-weighted mean
+  `freeThrows` of the players shooting fell 13.55 → 11.8, so `ft-base`'s per-attempt lift
+  fell +7.2 → +3.6 pp: that, not a population change, is why `ft-base` re-landed upward.
+  → **#055 D**
 
 - **Shot-`BASE_*` exchange rate: ~0.50% FG% per 1.0 point** (§3.12's own numbers; #029's
   was 0.6%). Reaching ~112 from 117.0 would have cost ~2.5 points of FG%, landing 43.9%
@@ -330,11 +361,16 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
 ### Where a value came from — knob → `#NNN` index
 
 ⚠ **The VALUES are not repeated here, deliberately.** They live authoritatively in
-`application-baseline.properties` (66 tunables) and `SimConfig` (31 statics) since **#035**
+`application-baseline.properties` (66 tunables) and `SimConfig` (32 statics) since **#035**
 — read them there, where they cannot go stale. **This index answers the other question:
 *why* is a value what it is.** Follow the number to `decisions.md`.
 
-- **Blocks** — `base-block-drive/post/perimeter/three`, `BLOCK_SENSITIVITY` → **#025**
+- **Skill sensitivities** — `SHOT_SENSITIVITY`, `SENSITIVITY`, `BLOCK_SENSITIVITY`,
+  `AND_ONE_SENSITIVITY`, `REBOUND_FOUL_SENSITIVITY`, `ACUMEN_SENSITIVITY`,
+  `TEAM_EFFICIENCY_SENSITIVITY` → **#055**, with the base re-landing that came with them
+  (`base-turnover`, `base-three`, `ft-base`, `base-no-basket-foul`,
+  `non-shooting-foul-share`, the four `base-block-*`, `and-one-base`) → **#055 D**
+- **Blocks** — `base-block-drive/post/perimeter/three` → **#025**
   ⚠ floor-free, elasticity ~0.55 — see the line above. → **#046**
 - **OOB** — `OOB_TOTAL_WEIGHT` and its defense/offense split, skill-independent by
   construction → **#026**
@@ -353,8 +389,8 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   `defensive-swap-probability`, `DEFENSIVE_SWAP_MARGIN` → **#054**
 - **Technicals** — `TECHNICAL_FOULS_PER_TEAM_GAME` → **#032**; **Flagrants** —
   `FLAGRANT_FOULS_PER_TEAM_GAME`, `FLAGRANT_EJECTION_LIMIT` → **#034**
-- **Shot bases and mix** — `base-drive/post/perimeter` (⚠ `base-three` deliberately
-  untouched), `ft-base`, `non-shooting-foul-share`, `base-no-basket-foul`, the four
+- **Shot bases and mix** — `base-drive/post/perimeter` (`base-three`'s freeze was lifted
+  once, by #055 D), `ft-base`, `non-shooting-foul-share`, `base-no-basket-foul`, the four
   `shot-share-*`, `SHOT_MIX_SENSITIVITY` → **#040 · #042 · #043 · #044**
 - **Free-throw rebound** — `FREE_THROW_REBOUND_LEAN` → **#043**
 - **Putback** — `offensive-rebounder-shot-weight`, `OFFENSIVE_REBOUNDER_ASSIST_LEAN` → **#044**

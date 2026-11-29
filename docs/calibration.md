@@ -40,8 +40,9 @@ whether it is a league average or per-team mean, and whether it is pace-adjusted
 ## The table
 
 Per team per game unless noted. **Current** is the 5-seed mean (seeds 1000–5000) on the
-`baseline` profile, re-measured 2026-11-28 with late defensive swaps. Their fourth rotation
-draw reshuffled every seeded game, so every row moved by a reshuffle, not a mechanic. Sourced rows are
+`baseline` profile, re-measured 2026-11-29 with the flattened skill slope and its base
+re-landing. Every contest probability moved, so every seeded game changed. The parity rows
+come from the harness's separate round robin (see *Team-strength spread*). Sourced rows are
 Basketball-Reference league averages, per game, 2025-26, except where a row names another
 source.
 
@@ -54,44 +55,52 @@ in each row.
 
 | Measure | Type | Target | Current | Rule |
 |---|---|---|---|---|
-| Points | TARGET (sourced) | 115.6 | 114.26 | Not independent: points track **FGA**, since threes and FTs sit on target. Tune FGA, not this |
-| FG% | TARGET (sourced) | 47.1% | 46.28% | Set by `base-drive` / `base-post` / `base-perimeter`. **`base-three` must not move** |
-| 2P% *(derived)* | TARGET (sourced) | 55.0% | 53.90% | `(FGA×FG% − 3PA×3P%) / (FGA − 3PA)`. See *2P%* below |
-| 3P% | TARGET (sourced) | 36.0% | 35.56% | **Residual-class row.** `base-three` is frozen. It moves about ±0.5 with who is on the floor and with any reshuffle of the seed stream (a new RNG draw alone moved it −0.5 at 10 seeds): an accepted gap, not tuned toward. The ±0.25 band is tighter than the row's run-to-run spread (about 0.15 sem), so it can fail by chance: judge the band before the number, and a reshuffle against a same-code control |
+| Points | TARGET (sourced) | 115.6 | 114.90 | Not independent: points track **FGA**, since threes and FTs sit on target. Tune FGA, not this |
+| FG% | TARGET (sourced) | 47.1% | 46.62% | Set by `base-drive` / `base-post` / `base-perimeter`. **`base-three` does not move to land it**; see 3P% |
+| 2P% *(derived)* | TARGET (sourced) | 55.0% | 54.10% | `(FGA×FG% − 3PA×3P%) / (FGA − 3PA)`. See *2P%* below |
+| 3P% | TARGET (sourced) | 36.0% | 36.10% | **Residual-class row.** `base-three` is frozen against this row; only a pass that changes the make contest's slope re-lands it, in the same pass. It moves about ±0.5 with who is on the floor and with any reshuffle of the seed stream (a new RNG draw alone moved it −0.5 at 10 seeds): an accepted gap, not tuned toward. The ±0.25 band is tighter than the row's run-to-run spread (about 0.15 sem), so it can fail by chance: judge the band before the number, and a reshuffle against a same-code control |
 | Assists | TARGET (sourced) | 26.7 | 26.46 | A putback (`shooter == rebounder`) is assisted at `OFFENSIVE_REBOUNDER_ASSIST_LEAN` (0.5) × the ordinary chance. **Do not re-land with `sim.base-assist`** |
-| Turnovers | TARGET (sourced) | 14.5 | 14.82 | `sim.base-turnover`, floor-free via `turnoverProbability` (`clampRareProbability`). Slope ~+0.92 TO per +0.01 base (elasticity 0.35). See *Turnovers*. Steals derive from this |
-| Blocks | TARGET (sourced) | 4.8 | 5.00 | On target. The block roll is floor-free (`clampRareProbability`), so all four `base-block-*` are live. Scale the four together to keep their ratios, and expect ~0.55 elasticity |
-| Top-starter minutes | TARGET (sourced) | ~34–36 | 37.0 | **Residual (+1.0 over the band), accepted.** Real is 35.5. The sub thresholds are the wrong lever: they change how minutes are cut into stints, not a player's share, and chasing it with them breaks the stint and substitution rows. Open as `gametime-asb`. See *Sources for the foul and minutes rows* |
+| Turnovers | TARGET (sourced) | 14.5 | 14.88 | `sim.base-turnover`, floor-free via `turnoverProbability` (`clampRareProbability`). Slope ~+1.12 TO per +0.01 base (elasticity 0.94). See *Turnovers*. Steals derive from this |
+| Blocks | TARGET (sourced) | 4.8 | 4.95 | On target. The block roll is floor-free (`clampRareProbability`), so all four `base-block-*` are live. Scale the four together to keep their ratios, and expect ~0.55 elasticity |
+| Top-starter minutes | TARGET (sourced) | ~34–36 | 36.9 | **Residual (+0.9 over the band), accepted.** Real is 35.5. The sub thresholds are the wrong lever: they change how minutes are cut into stints, not a player's share, and chasing it with them breaks the stint and substitution rows. Open as `gametime-asb`. See *Sources for the foul and minutes rows* |
 | Minutes ceiling | TARGET (sourced) | nobody over ~42 | not measured | Real: a player tops 42 in 3.6% of team-games, overtime included |
-| Substitutions | TARGET (sourced) | 31.1 | 31.22 | Check-outs per team-game, subs at period breaks included (the engine has no breaks). Set by the energy rates, `sim.sub-reentry-energy-threshold` and `sim.fatigue-check-interval`, together with the stint row; a longer interval starves subs, and the sub thresholds alone trade subs for stints. See *Sources for the foul and minutes rows* |
-| Stint length (min) | ballpark (sourced) | 6.9 (starters 7.5, bench 5.7) | 6.64 (7.27 / 5.74) | Team minutes ÷ check-ins, starter check-ins included, lineups carried across periods. Judge the starter / bench split with the count: short starter stints with long bench ones can fake the count |
-| Sub moments | ballpark (sourced) | 20.9 | 20.97 | A team's rotation steps with at least one sub, any cause. Set with the grouped share by `sim.fatigue-check-interval`: **do not re-tune the interval toward either** |
-| Grouped share | ballpark (sourced) | 57% | 59.0% | Subs made in a step with two or more ÷ all subs. The harness's late ratio (closing-window moments per step ÷ the game's, ~1.11) is watch-only and depends on how the interval lines up with the period |
-| Reversals, late (/team-min) | ballpark (sourced) | 0.052 | 0.0066 | A out for B, then B out for A within 60 s of game clock, counted where the second swap falls; late = the closing window. **~1/6 of real, accepted**: only ~16.5% of closing-window defensive steps are within the swap's 10-point margin, because late games are rarely close (`gametime-nj4`). **Do not raise `sim.defensive-swap-probability` toward it.** Judge at 10 seeds (0.0085); 5 seeds see ~15 swaps |
+| Substitutions | TARGET (sourced) | 31.1 | 31.36 | Check-outs per team-game, subs at period breaks included (the engine has no breaks). Set by the energy rates, `sim.sub-reentry-energy-threshold` and `sim.fatigue-check-interval`, together with the stint row; a longer interval starves subs, and the sub thresholds alone trade subs for stints. See *Sources for the foul and minutes rows* |
+| Stint length (min) | ballpark (sourced) | 6.9 (starters 7.5, bench 5.7) | 6.62 (7.25 / 5.70) | Team minutes ÷ check-ins, starter check-ins included, lineups carried across periods. Judge the starter / bench split with the count: short starter stints with long bench ones can fake the count |
+| Sub moments | ballpark (sourced) | 20.9 | 21.03 | A team's rotation steps with at least one sub, any cause. Set with the grouped share by `sim.fatigue-check-interval`: **do not re-tune the interval toward either** |
+| Grouped share | ballpark (sourced) | 57% | 59.5% | Subs made in a step with two or more ÷ all subs. The harness's late ratio (closing-window moments per step ÷ the game's, ~1.11) is watch-only and depends on how the interval lines up with the period |
+| Reversals, late (/team-min) | ballpark (sourced) | 0.052 | 0.0228 | A out for B, then B out for A within 60 s of game clock, counted where the second swap falls; late = the closing window. **About half of real, accepted.** It follows the share of close late games (43% within 10 against a real 51%), which game noise caps; see *Team-strength spread*. **Do not raise `sim.defensive-swap-probability` toward it.** Judge at 10 seeds (0.024) |
 | Reversals, elsewhere (/team-min) | ballpark (sourced) | 0.008 | 0.0017 | The same count outside the closing window: fatigue and foul-trouble subs undone quickly. Not tuned |
-| Fouls | TARGET (sourced) | 19.9 | 19.39 | **Residual (−0.51).** Lever is `base-no-basket-foul`. Over-determined with FGA: each extra foul costs **1.49 FGA**, so closing the gap would pull FGA out of band. It moves only as a side effect of re-landing FGA. `PERSONAL_FOULS_PER_TEAM_GAME` (the flagrant divisor) must be re-measured whenever the foul rate moves |
-| FTA | TARGET (sourced) | 23.5 | 23.46 | `sim.non-shooting-foul-share`. See *Non-shooting-foul share* |
-| FT% | TARGET (sourced) | 78.0% | 77.86% | `sim.ft-base`. Realized FT% is `ftBase + 0.20 × (freeThrows − 10)/10`, read per attempt, so the base is not the landing. See *Skill population against the scale* |
-| 3PA | TARGET (sourced) | 37.0 | 37.16 | `sim.shot-share-*`. Charged three share is 41.3% vs a real 41.5% |
-| FGA | TARGET (sourced) | 89.1 | 89.44 | `sim.base-no-basket-foul`, **not** `non-shooting-foul-share` (both foul branches return before an attempt is charged). Bought against Fouls |
-| Off rebounds | TARGET (sourced) | 11.3 | 12.18 | **Residual (+0.88), reported not tuned.** See *Rebound pool* |
-| Def rebounds | TARGET (sourced) | 32.4 | 31.92 | **Residual (−0.48), reported not tuned.** The pool total itself is 44.11 vs 43.70. See *Rebound pool* |
+| Fouls | TARGET (sourced) | 19.9 | 19.53 | **Residual (−0.37).** Lever is `base-no-basket-foul`. Over-determined with FGA: each extra foul costs **1.49 FGA**, so closing the gap would pull FGA out of band. It moves only as a side effect of re-landing FGA. `PERSONAL_FOULS_PER_TEAM_GAME` (the flagrant divisor) must be re-measured whenever the foul rate moves |
+| FTA | TARGET (sourced) | 23.5 | 23.42 | `sim.non-shooting-foul-share`. See *Non-shooting-foul share* |
+| FT% | TARGET (sourced) | 78.0% | 77.84% | `sim.ft-base`. Realized FT% is `ftBase + 0.20 × (freeThrows − 10)/10`, read per attempt, so the base is not the landing. See *Skill population against the scale* |
+| 3PA | TARGET (sourced) | 37.0 | 37.10 | `sim.shot-share-*`. Charged three share is 41.3% vs a real 41.5% |
+| FGA | TARGET (sourced) | 89.1 | 89.30 | `sim.base-no-basket-foul`, **not** `non-shooting-foul-share` (both foul branches return before an attempt is charged). Bought against Fouls |
+| Off rebounds | TARGET (sourced) | 11.3 | 11.93 | **Residual (+0.63), reported not tuned.** See *Rebound pool* |
+| Def rebounds | TARGET (sourced) | 32.4 | 31.72 | **Residual (−0.68), reported not tuned.** The pool total itself is 43.65 vs 43.70. See *Rebound pool* |
 | Pace (poss/48) | TARGET (sourced) | 99.4 | ~100 nominal | |
-| Steals | observed | 8.4 | 8.38 | **Derived, not tuned**: turnovers × the `STOLEN` share. Do not chase 8.4; the nine `to-weight-*` are frozen and the share is not a lever |
-| Foul-outs | ballpark (sourced) | 0.106 | 0.281 | `sim.foul-trouble-keep-probabilities`. Also moves with every FGA re-landing on the foul lever. See *Foul-outs* |
-| Players at 4 / 5 / 6 fouls | ballpark (sourced) | 1.01 / 0.43 / 0.11 | 1.07 / 0.61 / 0.28 | The real diagnostic for foul-outs |
-| Technicals | ballpark (soft source) | ~0.31–0.34 | 0.328 | 5 seeds only. See *Technicals* |
-| Flagrants | ballpark (soft source) | ~0.10–0.12 | 0.137 | 5 seeds only; coarsest row. See *Flagrants* |
-| Flagrant-2s | none | | 0.022 | The ejection driver (15% share of flagrants) |
-| Ejections | none | | 0.026 | Both causes |
-| Fouled-three rate | ballpark | ~2% of 3PA | 3.06% *(corrected)* | Scale-free. Judge the corrected figure, not the raw tally (1.75%) |
-| 3-FT trips | ballpark | ~0.3–0.6 | 1.13 *(corrected)* | The range was set at half the current 3PA, so the count scales with 3PA |
-| And-1s | ballpark | ~4–6% of made FG | 1.61 (3.9%) | |
-| Fouls / team / period | observed | | 4.92 | The bonus threshold is 5, so the penalty rate is volatile |
-| Team-periods in bonus | observed | | 51.4% | A result, not a knob, but it **prices** the FTA share |
+| Steals | observed | 8.4 | 8.36 | **Derived, not tuned**: turnovers × the `STOLEN` share. Do not chase 8.4; the nine `to-weight-*` are frozen and the share is not a lever |
+| Foul-outs | ballpark (sourced) | 0.106 | 0.150 | `sim.foul-trouble-keep-probabilities`. Also moves with every FGA re-landing on the foul lever. See *Foul-outs* |
+| Players at 4 / 5 / 6 fouls | ballpark (sourced) | 1.01 / 0.43 / 0.11 | 1.12 / 0.55 / 0.15 | The real diagnostic for foul-outs |
+| Technicals | ballpark (soft source) | ~0.31–0.34 | 0.367 | 5 seeds only. See *Technicals* |
+| Flagrants | ballpark (soft source) | ~0.10–0.12 | 0.153 | 5 seeds only; coarsest row. See *Flagrants* |
+| Flagrant-2s | none | | 0.029 | The ejection driver (15% share of flagrants) |
+| Ejections | none | | 0.037 | Both causes |
+| Fouled-three rate | ballpark | ~2% of 3PA | 3.15% *(corrected)* | Scale-free. Judge the corrected figure, not the raw tally (1.75%) |
+| 3-FT trips | ballpark | ~0.3–0.6 | 1.17 *(corrected)* | The range was set at half the current 3PA, so the count scales with 3PA |
+| And-1s | ballpark | ~4–6% of made FG | 1.67 (4.0%) | |
+| Fouls / team / period | observed | | 4.81 | The bonus threshold is 5, so the penalty rate is volatile |
+| Team-periods in bonus | observed | | 53.3% | A result, not a knob, but it **prices** the FTA share |
 | Out of bounds | observed | | 4.20 | |
-| Turnover cause mix | observed | `STOLEN` dominant | 56.5% | No per-cause target |
+| Turnover cause mix | observed | `STOLEN` dominant | 56.3% | No per-cause target |
 | Period-by-period FG% | observed | flat | flat | Correct fatigue behavior |
+| **Team-strength spread** (true sd, pts/g) | TARGET (sourced) | 5.87 | 5.92 | The parity round robin. Set by the contest sensitivities as a group, **not** by any base. Land this, not the factor spreads below. See *Team-strength spread* |
+| Team FG% · FGA · FTr differential (sd over teams) | ballpark (sourced) | 2.37 pp · 2.41 /g · 3.24 | 2.17 · 2.69 · 3.30 | The four factors. The engine's add coherently, so landing them on real overshoots the team spread |
+| Mean \|final margin\| · ≤5 · ≥20 | ballpark (sourced) | 13.3 · 24.5% · 22.8% | 15.6 · 22.0% · 31.1% | Follows the team spread plus per-game noise, which runs above real (`gametime-iqs`) |
+| Late steps within 5 / 10 | ballpark (sourced) | 31.5% / 50.7% | 23.9% / 42.7% | Closing-window steps by the score at their start. **Capped by game noise**: 26% / 47% with no skill effect at all. Do not re-tune a sensitivity toward it |
+| Ladder slope (pts/g per skill point) | observed | ~4.2 *(derived)* | 4.18 | Every contested skill of one side ±2. No real counterpart in skill units; the ~4.2 is derived from the team spread |
+| Stars: top ppg · top-10 · 25+ / 20+ per team | observed | real 33.5 · 28.7 · 0.50 / 1.33 | 30.6 · 27.8 · 0.40 / 1.13 | Players with ≥15 round-robin games |
+| Stars: top-20 FG% · TS% · TS% sd | observed | real 48.6 · 61.0 · 3.58 | 49.9 · 62.4 · 3.82 | TS% sd over players at ≥8 FGA a game |
+| Player FG% sd (≥300 FGA) | observed | real 6.04 | 2.86 | Watch-only: the gap is shot location, which four shot types cannot show (`gametime-9up`). Do not chase it with the make contest |
 
 ### Sources for the foul and minutes rows
 
@@ -125,6 +134,21 @@ the league average and the per-team mean are the same number.
 - **A sourced ballpark is still a ballpark.** Promoting one to a `TARGET` commits the engine
   to being tuned toward it and is a separate decision.
 
+### Sources for the parity rows
+
+- **Team-strength spread, final margins and the factor spreads: ESPN scoreboard finals**,
+  every 2025-26 regular-season game (1,231; the Cup final in, All-Star out). Raw sd of team
+  net rating 6.11 (OKC +11.1, WSH −12.0); true sd 5.87 = raw variance minus the within-team
+  game variance ÷ 82. Mean |final margin| 13.27, median 11, sd 16.40; ≤5 24.5%, ≥20 22.8%.
+  The factor spreads are the sd over 30 teams of team-minus-opponent FG% (2.37 pp), FGA per
+  game (2.41) and FTA per 100 FGA (3.24), from the same games' team stat lines.
+- **Late steps: ESPN play-by-play, the same games**: the last 4:48 of the fourth quarter
+  plus all overtime, time-weighted. 31.5% of that time the score is within 5, 50.7% within
+  10.
+- **Stars: ESPN season stats by athlete**, players with ≥40 games: top 33.5 ppg, top-10
+  28.7, 0.50 per team at 25+ and 1.33 at 20+; top-20 scorers 48.6% FG and 61.0% TS. TS% sd
+  3.58 at ≥8 FGA a game; FG% sd 6.04 at ≥300 FGA.
+
 ## Reading a number
 
 A number that moves is not automatically an engine change. Before tuning, ask: **did the
@@ -137,6 +161,29 @@ source and season, or is `observed` / `ballpark` and says so.
 
 ---
 
+## Team-strength spread
+
+The harness's *Parity* section plays an engine-only round robin of its 34 teams (561 games
+a seed, each pair once, no database) and a ±2 all-skills ladder. The main schedule cannot
+measure a spread: its teams play their two neighbors only.
+
+- **True sd = √(var of team mean margins − mean within-team game variance ÷ 33).** The raw
+  sd is printed beside it; compare true to true.
+- **The lever is the contest sensitivities as a group** (`SimConfig`, statics), not any
+  base: the bases move the league averages, the sensitivities move how far apart teams sit.
+  Any change to a sensitivity needs a re-landing pass of the bases in the same change,
+  because the bases absorb the skill lift of who plays.
+- **Land the team spread, not the factor spreads.** The engine's FG%, FGA and FTr
+  differentials add coherently; landing each on real overshoots the team spread.
+- **The late close share is capped by game noise**, not by the slope: with every contest
+  sensitivity at zero it reaches only 26% / 47% within 5 / 10. The residual game sd (~17
+  against a real ~14) is open as `gametime-iqs`.
+- **The ladder and the star lines are observed.** The ladder has no real counterpart in
+  skill units; its ~4.2 is what the sourced spread implies, so a ladder that drifts with
+  the spread on target says the roster's skill spread moved, not the engine.
+- **Per-player FG% spread runs narrow (2.9 against 6.0)** because four shot types cannot
+  show a big man's shot location. Not a make-contest problem (`gametime-9up`).
+
 ## 2P%
 
 - **The bases do not pass through one-for-one.** Measured pass-through of weighted-base
@@ -145,7 +192,7 @@ source and season, or is `observed` / `ballpark` and says so.
 - **Keep the ordering** drive > post > perimeter, mirroring rim > post-up > mid-range. A
   uniform bump is right in aggregate and wrong in composition.
 - **Read the split off the harness's `FG% by shot type` block** before re-shaping it. It
-  sits at drive 62.4% · post 51.5% · perimeter 43.6% · three 36.4% (5 seeds). The rows carry
+  sits at drive 60.8% · post 54.7% · perimeter 43.7% · three 36.1% (5 seeds). The rows carry
   **no targets**: the engine's shot types are not real shot zones, and no per-zone figure is
   sourced.
 
@@ -190,7 +237,7 @@ rows:
 
 | | Offensive | Defensive | Pool |
 |---|---|---|---|
-| Engine | 12.14 | 31.65 | 43.79 |
+| Engine | 11.93 | 31.72 | 43.65 |
 | Real | 11.30 | 32.40 | 43.70 |
 
 - **Both rebound rows are reported residuals. Do not re-open them with
@@ -214,19 +261,19 @@ rows:
 
 Judge by the **4/5/6 distribution**, not the headline count.
 
-- The real figure is 0.106 and the engine sits at about two and a half times it. That is
-  the accepted landing: closing the rest costs the 4-foul row more than it gains, and the
-  closing window costs about 0.06 of it (benched foul-trouble players come back late).
+- The real figure is 0.106 and the engine sits at about 1.4 times it, the accepted landing.
+  **It moves with the skill slope**, at an unchanged foul total (a steeper slope roughly
+  doubles it); the contest responsible is not traced.
 - **A player benched for fouls sits until the next period** except in the closing window.
   Any earlier return raises foul-outs; see `engine-traps.md`.
 - **The lever is `sim.foul-trouble-keep-probabilities`**, indexed by a defender's foul
   count: the chance he wears a foul he was drawn for. Otherwise a teammate on the floor is
   charged. It moves who wears a foul, never whether it happens.
-- **A steeper curve trades foul-outs for players at 4.** Keeping `0.50 / 0.25` at 4 / 5
-  fouls reaches 0.15 foul-outs but puts 1.31 players on 4. Starting the curve at 3 fouls
-  eases that pile-up.
-- **The 5-foul row does not respond to the curve.** It sits near 0.58 on every setting.
-- **Too many players reach 4 fouls at all**: about 1.9 against a real 1.55. No lever is
+- **A steeper curve trades foul-outs for players at 4.** Measured on the steep slope: keeping
+  `0.50 / 0.25` at 4 / 5 fouls took foul-outs 0.28 → 0.15 but put 1.31 players on 4.
+- **The 5-foul row did not respond to the curve** (near 0.58 on every setting, on the steep
+  slope); the flattened slope took it to 0.55.
+- **Too many players reach 4 fouls at all**: about 1.8 against a real 1.55. No lever is
   known for this, and the handoff adds slightly to it.
 - **Re-check FTA after moving the curve.** Fewer foul-outs lift fouls and FTA by about 0.3
   each. Re-land FTA on `sim.non-shooting-foul-share`.
@@ -268,17 +315,15 @@ source puts the real rate below the engine's. The gap is accepted.
 `TurnoverResolver.isTurnover` delegates to `SimConfig.turnoverProbability`, which clamps
 through `clampRareProbability` (`[0.0, PROB_CEILING]`, bypassing `PROB_FLOOR = 0.02`).
 
-- **Linear slope is ~+0.92 turnovers per +0.01 of `sim.base-turnover` (relative elasticity
-  0.35).** The contest is `base + 0.5 × (avgDefense − ballSecurity)/10` and seeded starters
-  average `avgDefense = 12.74` vs. `ballSecurity = 11.34`, so the skill term contributes
-  about half of the realized ~13% per-attempt rate. About 80% of attempts sit above `0.0`
-  and pass `Δbase` through one-for-one; the top ~24% of starters (`ballSecurity ≥ 14`) clamp
-  at `0.0` against average defense instead of the old `0.02` floor.
-- **Do not flatten `SENSITIVITY` (0.5) on `isTurnover` without re-landing shooting.**
-  Because `isTurnover` runs *after* `pickShooter`, the 0.5 slope filters weak-handling (and
-  correlated weak-shooting) players out before `ShotResolver`; lowering sensitivity to `0.15`
-  lets them shoot and pulls `FG%` (−1.2 pts) and `3P%` (−1.3 pts, `base-three` frozen) off
-  target.
+- **Linear slope is ~+1.12 turnovers per +0.01 of `sim.base-turnover` (relative elasticity
+  0.94)**, and points fall ~2.3 with it (5 seeds, same-seed). The contest is
+  `base + SENSITIVITY × (avgDefense − ballSecurity)/10`; on the 1–20 scale its skill term
+  stays within ±0.07, so no attempt reaches either clamp and `Δbase` passes through
+  one-for-one.
+- **Do not move `SENSITIVITY` on `isTurnover` alone.** `isTurnover` runs *after*
+  `pickShooter`, so its slope filters weak handlers (and correlated weak shooters) out
+  before `ShotResolver`; changing it alone moves FG% and 3P% too. Every contest sensitivity
+  moves together, with a re-landing of the bases.
 
 ## Skill population against the scale
 
@@ -302,21 +347,24 @@ seeds.
 
 | Constant | Gap the formula sees | Gap | Effect |
 |---|---|---|---|
-| `base-turnover` | `(stealing+indDef)/2 − ballSecurity` | +1.00 | **+5.0 pp** |
-| `base-post` | `post − individualDefense` | −0.74 | **−3.7 pp** |
 | `base-assist` | `passing − 10` | +1.03 | **+3.1 pp** |
-| `ft-base` | `freeThrows − 10` | +1.14 | +2.3 pp on-floor; **+7.2 pp per attempt** |
-| `base-no-basket-foul` | `foulDrawing − (20 − foulProne)` | +0.36 | +1.8 pp |
-| `base-perimeter` | `perimeter − (indDef+shotContest)/2` | −0.34 | −1.7 pp |
-| `base-drive` | `(drive+finishing)/2 − rimProtection` | +0.20 | +1.0 pp |
-| everything else | blocks, three, off rebound, and-1, rebound foul, chemistry, shot shares | | under ±0.4 pp or ×1.01 net |
+| `ft-base` | `freeThrows − 10` | +1.14 | +2.3 pp on-floor; **+3.6 pp per attempt** |
+| `base-post` | `post − individualDefense` | −0.75 | −0.5 pp |
+| `base-turnover` | `(stealing+indDef)/2 − ballSecurity` | +1.00 | +0.4 pp |
+| `base-perimeter` | `perimeter − (indDef+shotContest)/2` | −0.34 | −0.2 pp |
+| `base-drive`, `base-no-basket-foul` | | +0.20, +0.36 | +0.1 pp each |
+| everything else | blocks, three, off rebound, and-1, rebound foul, chemistry | | under ±0.05 pp or ×1.001 |
 
+- **Only the two uncontested sensitivities still absorb much.** Assist and FT have no
+  opponent and kept their slopes; every contest's slope is small enough that the
+  minutes-weighted lift barely reaches its base. The shot shares (×1.04 each) are
+  renormalized, so only their spread matters.
 - **On-floor is a lower bound. The real absorption is per attempt.** The shooter, the
   fouled player and the defender are drawn by skill weight, so whoever is in a contest is
   better than the on-floor mean. FT is the one row with an independent check: free throws
-  are shot by players averaging **13.6 `freeThrows`**, which predicts +7.2 pp. `ft-base`
-  0.705 + 7.2 = 77.7%, against a realized 77.8%. The other bases absorb more than the table
-  shows, by the same mechanism; the harness measures only FT per attempt.
+  are shot by players averaging **11.8 `freeThrows`**, which predicts +3.6 pp. `ft-base`
+  0.739 + 3.6 = 77.5%, against a realized 77.8%. Who gets fouled follows the foul contest's
+  slope, so this per-attempt mean moves whenever that slope does.
 - **Do not read a `base-*` constant as the league rate.** A generator pass would not remove
   this lift: the roster is already centred, and the lift comes from rotation and shot
   selection, not from how players are made. Re-run this section after any player-generation

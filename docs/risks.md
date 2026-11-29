@@ -83,8 +83,10 @@ team outcomes are realistic. Still open: whether the attribute distributions the
 realistic at the individual level, which is hard to separate from formula balance until
 Phase 4 surfaces per-player season lines.
 **Mitigation**: Compare per-player stat distributions to real benchmarks once Phase 4 stats
-exist; adjust seed data or formulas then. Related chore in beads: `gametime-9up` (hand-tune
-marquee players to 18–20).
+exist; adjust seed data or formulas then. The harness's parity pass already shows one gap:
+per-player FG% spread runs 2.9 points against a real 6.0, mostly big men's shot location,
+which four shot types cannot show (see calibration.md). Related chore in beads: `gametime-9up`
+(hand-tune marquee players to 18–20).
 
 ---
 
@@ -99,37 +101,3 @@ disagreement can no longer persist (see [game.md](game.md), `BoxScore`).
 reverse, now makes every simulation throw rather than drift. Loud, but it blocks all games
 until fixed. **Mitigation:** run the sim tests after any engine change; the guard fires on the
 first seeded game.
-
----
-
-## Skill sensitivity is ~10× too steep, and every calibration pass so far was blind to it
-
-*(Measured 2026-08 by a throwaway probe, since deleted.)*
-
-**The risk.** The engine's contests respond to player skill roughly an order of magnitude more
-steeply than real basketball. Holding an average offense fixed and varying only the defense's
-skill from 4 to 16, opponent FG% swings **79.8% → 16.2%**, a 63-point spread against a real
-NBA team-defense spread of about 5 points. Forced turnovers swing 2.3 → 36.9 over the same
-range.
-
-**Why it has never been caught is structural, and it is the actual risk:** every target in
-`calibration.md` is a league-wide mean, read at the middle of the response curve where the
-numbers are correct. Every calibration pass has tuned the intercept and none has tested the
-slope. A green harness says nothing about it.
-
-**It is no longer latent.** The harness plays the seeded league, not identical rosters, and
-its late games are lopsided: only about 9.5% of closing-window possessions have the score within
-5 points (16.5% within 10). A close-game rule therefore fires at a fraction of its real rate.
-**Phase 5 makes it worse**: standings put real skill spread against real spread, good teams beat
-bad teams by impossible margins, and the symptom looks like a standings or scheduling bug that
-does not point back here.
-
-**Mitigation.** It is a tuning problem, not a rebuild: the suspects are the global
-`SimConfig.SENSITIVITY` (0.5) and the per-contest sensitivities. It needs an **instrument
-first**, a harness mode that runs a skill ladder and reports the response curve, because the
-current report cannot display a slope. Do not re-tune against the average-vs-average rows:
-they are landed and flattening the slope would not move them.
-
-**Status**: an engine sub-phase candidate, `gametime-nj4`. It **should** be a gate on Phase 5;
-`roadmap.md`'s Phase 5 carries a pointer so its design pass sees this before standings exist
-to be confused by.

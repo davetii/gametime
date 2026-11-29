@@ -46,11 +46,24 @@ class SimConfigTest {
 
     @Test
     void contestProbabilityClampedAtExtremes() {
-        double high = config.contestProbability(0.90, 20.0, 1.0);
-        assertTrue(high <= SimConfig.PROB_CEILING);
+        double high = config.contestProbability(0.96, 20.0, 1.0);
+        assertEquals(SimConfig.PROB_CEILING, high, 1e-9);
 
-        double low = config.contestProbability(0.10, 1.0, 20.0);
-        assertTrue(low >= SimConfig.PROB_FLOOR);
+        double low = config.contestProbability(0.03, 1.0, 20.0);
+        assertEquals(SimConfig.PROB_FLOOR, low, 1e-9);
+    }
+
+    @Test
+    void contestProbabilityMovesAtSensitivityPerTenSkillPoints() {
+        assertEquals(0.42 + SimConfig.SENSITIVITY, config.contestProbability(0.42, 20.0, 10.0), 1e-9);
+    }
+
+    @Test
+    void shotContestProbabilityMovesAtShotSensitivity() {
+        assertEquals(0.42, config.shotContestProbability(0.42, 10.0, 10.0), 1e-9);
+        assertEquals(0.42 + SimConfig.SHOT_SENSITIVITY, config.shotContestProbability(0.42, 20.0, 10.0), 1e-9);
+        assertEquals(0.42 - SimConfig.SHOT_SENSITIVITY, config.shotContestProbability(0.42, 10.0, 20.0), 1e-9);
+        assertEquals(SimConfig.PROB_CEILING, config.shotContestProbability(0.95, 20.0, 1.0), 1e-9);
     }
 
     // --- §3.7 block probability (defender-driven contest) ---
@@ -78,9 +91,9 @@ class SimConfigTest {
 
     @Test
     void blockProbabilityClampedToValidRange() {
-        double high = config.blockProbability(0.90, 20.0, 1.0);
-        assertTrue(high <= SimConfig.PROB_CEILING);
-        double low = config.blockProbability(0.02, 1.0, 20.0);
+        double high = config.blockProbability(0.96, 20.0, 1.0);
+        assertEquals(SimConfig.PROB_CEILING, high, 1e-9);
+        double low = config.blockProbability(0.01, 1.0, 20.0);
         assertEquals(0.0, low);
     }
 
@@ -101,7 +114,8 @@ class SimConfigTest {
 
     @Test
     void turnoverProbabilityBelowTheFloorIsNotFlooredUp() {
-        // Handler slightly above defense puts the raw probability at 0.01 (< PROB_FLOOR 0.02).
+        // Raw probability 0.01 (< PROB_FLOOR 0.02); the handler sits off the 1–20 scale, where
+        // the flattened contest never reaches the floor at the baseline base (#055 A).
         double ballSecurity = 10.0 + (config.baseTurnover() - 0.01) * SimConfig.SCALE_AVG / SimConfig.SENSITIVITY;
         double result = config.turnoverProbability(10.0, ballSecurity, 1.0);
         assertEquals(0.01, result, 1e-9);
@@ -110,20 +124,18 @@ class SimConfigTest {
 
     @Test
     void turnoverProbabilityClampedToValidRange() {
-        double high = config.turnoverProbability(20.0, 1.0, 2.0);
+        // Pressure and skill off any real range: on the 1-20 scale the contest reaches neither clamp.
+        double high = config.turnoverProbability(20.0, 1.0, 6.0);
         assertEquals(SimConfig.PROB_CEILING, high, 1e-9);
-        double low = config.turnoverProbability(1.0, 20.0, 1.0);
+        double low = config.turnoverProbability(1.0, 60.0, 1.0);
         assertEquals(0.0, low, 1e-9);
     }
 
     @Test
     void freeThrowProbabilityAverageSkill() {
-        // §3.20 (#042 C): ft-base 0.75 -> 0.705. Realized FT% was running 82.56%
-        // against a real ~78% — a row ABSENT from calibration.md that was donating
-        // ~1.1 points/team/game no target was watching. It is now a sourced TARGET
-        // and lands at 78.20%.
+        // ft-base, re-landed by #055 D against the sourced FT% target.
         double result = config.freeThrowProbability(10.0);
-        assertEquals(0.705, result, 0.001);
+        assertEquals(0.739, result, 0.001);
     }
 
     @Test

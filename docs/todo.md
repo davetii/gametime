@@ -4,281 +4,304 @@ Tactical task list for the **current phase only**. For the phased roadmap and wh
 shipped, see [roadmap.md](roadmap.md). Chores and parked ideas live in beads (`bd list`);
 deferred *gameplay* scope lives in roadmap.md's phase bullets.
 
-Current focus: **§3.28 — late defensive swaps, EXECUTED (2026-11).** The sixth sub-phase
-of the Phase 3 revisit, [decisions.md](decisions.md) **#054**. **Next session: the next design
-pass** (`gametime-nj4` is what holds this rule's count down; `gametime-zcv` keeps the other
-strategic swaps). This page is rewritten then.
+Current focus: **§3.29 — skill sensitivity, SHIPPED (2026-11).** The seventh sub-phase of
+the Phase 3 revisit, [decisions.md](decisions.md) **#055**. Executed as planned, every
+checkpoint to the decimal (#055 G). **Next session: the Phase 3 revisit's next design pass**,
+which rewrites this file.
 
-**The problem, in one line:** real coaches swap a defender in for one possession and back
-out again late in close games, a footprint of 0.052 quick in-out reversals per minute in the
-last ~5 minutes against 0.008 elsewhere; the engine's rotation has no idea which end its team
-plays next and makes none.
+**The problem, in one line:** the engine responds to skill about 7× more steeply than real
+basketball, so unequal teams win by impossible margins and late games are rarely close.
 
 ---
 
 ## Design pass — how each question resolved
 
-The reasoning behind #054's letters. Deleted when §3.28 closes; the letters are the record.
+The reasoning behind #055's letters. Deleted when §3.29 closes; the letters are the record.
 
 | Q | Question | Resolved as | In plain terms |
 |---|---|---|---|
-| 1 | How does the rotation learn who attacks next, without reordering the RNG? | #054 C | Possessions strictly alternate, so it is known before `advancePossession` on every step but a tip step: Q2–Q4 open on the arrow, which needs no draw. On a tip step (Q1's first, each OT's first) it is unknown and nothing strategic happens. The jump-ball draw does not move |
-| 2 | Closing window only, or a score condition too? | #054 A | Dave's call: the closing window **and** within 10 points. The margin reaches `setClock` the same way, from `GameData`'s score, no RNG. Any score lands the real rate today but swaps in blowouts; a 10-minute window adds no close possessions (9.5% / 16.5% within 5 / 10 either way) and puts swaps where real ones are rare |
-| 3 | Which coach attribute? | #054 B | Dave's call: a **new** one, `matchupAggressiveness`, rather than overloading `substitutionAggressiveness` |
-| 4 | Defense and offense composites | #054 D | Defense-initiated only (Dave's call), so only a defense composite: the mean of all five defensive skills (Dave's call). `individualDefense` alone measured the same rates |
-| 5 | Who may come in | #054 D | Default, accepted: the `rotationDepth` window, a shared position group, no fallback, no rest bar (Dave's call: the rest bar loses 38% of fired rolls) |
-| 6 | Swap-back; the fatigue check, foul-trouble holds and forced subs | #054 E | Default, accepted: the next attacking step, no roll, margin ignored; dropped if a forced or fatigue sub broke the pair. Runs after the fatigue check so a check never undoes a swap-back in the same step. Foul-trouble holds are off in the window (#051 F) |
-| 7 | RNG | #054 F | Dave's call: a 4th unconditional draw. Reusing the foul-trouble roll (unread in the window) was measured and declined |
-| 8 | CHECK_OUT causes | #054 G | Default, accepted: `DEFENSIVE_SWAP` / `OFFENSIVE_SWAP`. Bare `DEFENSIVE`/`OFFENSIVE` are already `REBOUND` outcomes |
-| 9 | The reversal instrument | #054 H | Dave's call: ballpark (sourced). The engine lands ~1/6 of real until `gametime-nj4` |
-| 10 | Does `gametime-zii` absorb `gametime-zcv`? | — | **Narrows it.** zii takes one of zcv's list (late matchup swaps) and the first situation awareness (who attacks next, the margin). Going small, hot hand, closing lineups, garbage time and score-aware rotation stay parked there |
+| 1 | The real figures | #055 E | Sourced from ESPN 2025-26 (below). The figure that decides margins is the **team-strength spread**, true sd 5.87 points a game; final margins and the late close share follow from it plus game noise |
+| 2 | The slope instrument | #055 F | A report-only **parity pass**: one engine-only round robin of the 34 harness teams per seed (561 games, ~10 s) for the team spread, factor spreads, final and late margins and star lines, plus a ±2 all-skills ladder. The ladder has no real counterpart in skill units: its target (~4.2 points per skill point) is derived from the sourced spread, so it is observed |
+| 3 | Which levers | #055 A, B | The slope is entirely in the contest sensitivities (all at zero: 0.4 points per skill point, from 29.8). Shares: make contest 42%, turnovers 25%, off rebounds 9.5%, team efficiency 4%, every other ≤2%. Dave's call: **two groups**, the make contest at 0.068 and every other contest ×0.073. Uniform ×0.09 left shooting too flat; landing the factor spreads overshot the team spread; a shooter-weighted contest (offense 0.12, defense 0.02) gave louder stars but made a defender irrelevant to FG% |
+| 4 | Holding the averages | #055 D | One re-landing pass, eight knobs (and the four block bases), no coupled pair or saturation in the way. `base-three` must move: Dave lifted its freeze for this pass. `base-offensive-rebound` does not (the split holds) |
+| 5 | Tunable or static | #055 C | Static, by CLAUDE.md's form rule: model shape, and no consumer (an era profile) for a knob. One new static, `SHOT_SENSITIVITY`; 66 tunables / 32 statics |
+| 6 | Scope | #055 H, I | Out: per-player shot-location spread (`gametime-9up`), slot 1 (`gametime-asb`), the per-game noise behind the rest of the late gap (`gametime-iqs`, Dave's call). §3.28's swaps triple as a by-product and are not re-tuned |
+
+Dave's concern was stars going quiet. Measured: today's stars are absurdly loud (top
+scorer 49 ppg, top-20 scorers at 70% FG) and the fix lands them near real (table below).
+The per-player FG% spread that stays narrow (2.9 vs 6.0) is big men's shot location, which
+four shot types cannot show.
+
+### Real figures (ESPN, 2025-26 regular season)
+
+| Measure | Real | Source |
+|---|---|---|
+| Team-strength spread (true sd, points/game) | **5.87** (raw 6.11; OKC +11.1, WSH −12.0) | Scoreboard finals, 1,231 games (Cup final in, All-Star out). True = raw variance minus the within-team game variance ÷ 82 |
+| Mean \|final margin\| · median · sd | 13.27 · 11 · 16.40 | Same finals |
+| Games decided by ≤3 / ≤5 / ≤10 | 14.4% / 24.5% / 47.8% | Same |
+| Games decided by ≥15 / ≥20 / ≥30 | 37.1% / 22.8% / 7.8% | Same |
+| Late steps within 5 / within 10 | **31.5% / 50.7%** | Play-by-play, same games: last 4:48 of Q4 plus all overtime, time-weighted. At 4:48 left: 27.9% / 48.1% |
+| Team FG% diff · FGA diff/g · FTr diff (sd across 30 teams) | 2.37 pp · 2.41 · 3.24 | Scoreboard team stat lines |
+| Per-team points sd · corr(home, away points) | 12.27 · 0.13 | Regulation finals |
+| Stars (players with ≥40 games) | top 33.5 ppg; top-10 28.7; 0.50 per team at 25+, 1.33 at 20+; top-20 scorers 48.6% FG, 61.0% TS | Season stats by athlete |
+| TS% sd, ≥8 FGA/g · FG% sd, ≥300 FGA | 3.58 · 6.04 (36.0–70.0) | Same |
 
 ### Prototype measurements (throwaway, reverted)
 
-Ten seeds, 1000–10000, on `main` at `d9de633` (§3.27 merged). The swap rule as #054 states
-it, with `substitutionAggressiveness` standing in for the new attribute (same f, a different
-40 values). "Reuse" rows read the foul-trouble roll instead of a 4th draw, so each game is
-identical to *base* until its first swap: a clean diff of the mechanic alone. "4th draw" rows
-compare to the *draw-only* control. Reversals: A out for B, then B out for A within 60 s of
-game clock (14.4 s per regulation step at neutral pace, 30 s in overtime), per team-minute,
-by where the second swap falls. Standard errors: subs ±.02–.05, stints ±.01, foul-outs
-±.01–.02, points ±.3.
+On `main` at `a4ceb42` (§3.28 merged), in a scratch worktree. The sensitivities were read
+from the environment and the bases set by `SIM_*` overrides; the probe proved neutral
+(same-seed report identical). Round robin = every pair of the 34 harness teams once,
+engine only; 10 seeds unless marked.
 
-**Guard rails** (the rows that must not move):
+**The slope** (all skills of one side ±2, 300 pairings, same seeds, seed 1000; points a
+game per skill point):
 
-| Variant | Subs | Stint (S / B) | Moments | Grouped | Late | Foul-outs | Slot 1 | Pts | FG% | 3P% |
-|---|---|---|---|---|---|---|---|---|---|---|
-| base (§3.27) | 31.25 | 6.63 (7.28 / 5.71) | 21.0 | 59.1% | 1.09 | 0.265 | 37.04 | 115.7 | 46.75 | 36.50 |
-| reuse, any score | 31.68 | 6.55 (7.20 / 5.63) | 21.4 | 58.4% | 1.26 | 0.261 | 37.03 | 115.6 | 46.74 | 36.55 |
-| reuse, within 10 | 31.30 | 6.62 (7.27 / 5.70) | 21.1 | 59.0% | 1.11 | 0.265 | 37.03 | 115.7 | 46.74 | 36.52 |
-| draw-only control | 31.19 | 6.65 (7.28 / 5.74) | 21.0 | 59.0% | 1.09 | 0.297 | 37.06 | 114.7 | 46.47 | 35.98 |
-| **4th draw, within 10 (#054)** | **31.25** | **6.64 (7.27 / 5.73)** | **21.0** | **58.9%** | **1.11** | **0.296** | **37.05** | **114.7** | **46.47** | **35.99** |
-| real (2025-26) | 31.1 | 6.91 (7.47 / 5.73) | 20.9 | 57% | ~1.0 | 0.106 | 35.5 | 115.6 | 47.1 | 36.0 |
-
-**The swaps** (per team-game unless marked):
-
-| Variant | Swaps | Reversals late /min (per tg) | Elsewhere /min |
+| Variant | Slope | Variant | Slope |
 |---|---|---|---|
-| base · draw-only control | — | 0.0021 (0.011) · 0.0013 (0.007) | 0.0019 · 0.0018 |
-| reuse, any score, p .025 | 0.237 | 0.056 (0.273) | 0.0019 |
-| reuse, within 5, p .025 | 0.015 | 0.0059 (0.029) | 0.0019 |
-| reuse, within 10, p .025 | 0.029 | 0.0089 (0.043) | 0.0019 |
-| reuse, within 5, p .37 | 0.260 | 0.077 (0.375) | 0.0019 |
-| reuse, any score, gain ≥ 2 | 0.197 | 0.047 (0.226) | 0.0019 |
-| reuse, any score, offense too (p .0125 each) | 0.247 | 0.058 (0.281) | 0.0019 |
-| reuse, any score, `individualDefense` only | 0.239 | 0.055 (0.268) | 0.0019 |
-| reuse, any score, before the fatigue check | 0.238 | 0.057 (0.276) | 0.0019 |
-| reuse, any score, rested to 95 | 0.155 | 0.036 (0.176) | 0.0019 |
-| 4th draw, any score, p .025 | 0.231 | 0.052 (0.255) | 0.0018 |
-| 4th draw, 10-min window, any score, p .0125 | 0.226 | 0.027 last 5 · 0.029 min 10–5 | 0.0014 |
-| **4th draw, within 10, p .025 (#054)** | **0.034** | **0.0087 (0.043)** | **0.0018** |
-| real (ESPN pbp 2025-26) | — | 0.052 (~0.26) | 0.008 |
+| today | 29.8 | every contest sensitivity at zero | 0.4 |
+| make contest off | 17.1 | uniform ×0.25 / ×0.15 / ×0.10 / ×0.08 | 9.5 / 6.9 / 4.4 / 3.7 |
+| turnover contest off | 22.4 | the four 0.5 sites at 0.05, the rest unchanged | 7.8 |
+| off-rebound contest off | 27.0 | **#055, re-landed (3 seeds)** | **4.3** |
+| team efficiency off | 28.5 | block, and-1, rebound foul, acumen, FT, foul draw, shot mix off | 29.1–30.0 each |
+
+**Parity** (round robin):
+
+| Variant | Team sd (true) | FG diff | FGA diff | Mean \|m\| | ≤5 | ≥20 | Late ≤5 / ≤10 | Player FG% sd |
+|---|---|---|---|---|---|---|---|---|
+| today | 43.4 | 12.77 | 7.82 | 52.7 | 5.5% | 78.5% | 6.8% / 12.9% | 11.6 |
+| zero skill (1 seed) | 0 | — | — | 13.8 | — | — | 26.1% / 46.9% | — |
+| uniform ×0.09 (3 seeds) | 5.10 | 1.57 | 2.57 | 15.1 | 22.3% | 31.1% | 24.8% / 44.1% | 2.6 |
+| factor spreads, shot 0.075 + ×0.08 (1 seed) | 7.13 | 2.33 | 2.33 | 15.6 | — | — | 24.4% / 43.3% | 2.9 |
+| two groups, bases unchanged | 5.94 | 2.09 | 2.26 | 15.1 | 22.9% | 31.0% | 25.0% / 44.8% | 2.8 |
+| two groups, re-landed (R2) | 5.79 | 2.12 | 2.81 | 15.5 | 22.3% | 31.0% | 24.8% / 43.6% | 2.9 |
+| **#055 (R3)** | **6.06** | **2.22** | **2.77** | **15.5** | **22.0%** | **31.0%** | **24.1% / 43.3%** | **2.9** |
+| real | 5.87 | 2.37 | 2.41 | 13.27 | 24.5% | 22.8% | 31.5% / 50.7% | 6.04 |
+
+**Stars** (round robin, 3 seeds, players with ≥15 games):
+
+| Variant | Top ppg | Top-10 | 25+ / team | 20+ / team | Top-20 FG% | Top-20 TS% | TS% sd |
+|---|---|---|---|---|---|---|---|
+| today | 49.1 | 42.8 | 1.04 | 1.68 | 70.5 | 87.5 | 15.5 |
+| two groups (R2) | 30.4 | 27.4 | 0.39 | 1.16 | 49.6 | 62.0 | 3.8 |
+| shooter-weighted, 0.12 / 0.02 (not re-landed) | 31.6 | 28.8 | 0.52 | 1.28 | 52.9 | 65.5 | 4.9 |
+| real | 33.5 | 28.7 | 0.50 | 1.33 | 48.6 | 61.0 | 3.6 |
+
+**The calibration rows** (standard harness, 10 seeds 1000–10000):
+
+| Row | today | flattened, bases unchanged | R2 | **#055 (R3)** | real |
+|---|---|---|---|---|---|
+| Points | 114.69 | 121.12 | 114.00 | **114.56** | 115.6 |
+| FG% · 3P% | 46.47 · 35.99 | 46.60 · 33.36 | 46.39 · 35.76 | **46.42 · 35.68** | 47.1 · 36.0 |
+| FGA · 3PA | 89.36 · 37.08 | 100.84 · 40.55 | 89.41 · 37.10 | **89.48 · 37.10** | 89.1 · 37.0 |
+| Turnovers · steals | 14.76 · 8.28 | 7.50 · 4.25 | 14.80 · 8.31 | **14.84 · 8.37** | 14.5 · 8.4 |
+| Off · def rebounds | 12.10 · 31.85 | 13.32 · 35.79 | 12.09 · 31.83 | **12.10 · 31.80** | 11.3 · 32.4 |
+| Assists · blocks | 26.53 · 4.94 | 29.72 · 4.32 | 26.36 · 4.96 | **26.38 · 4.96** | 26.7 · 4.8 |
+| FTA · FT% | 23.60 · 77.47 | 18.24 · 74.91 | 23.07 · 77.07 | **23.51 · 77.60** | 23.5 · 78.0 |
+| Fouls · and-1s | 19.53 · 1.66 | 16.46 · 1.58 | 19.58 · 1.67 | **19.54 · 1.65** | 19.9 · — |
+| Foul-outs | 0.296 | 0.066 | 0.141 | **0.151** | 0.106 |
+| Subs · slot 1 | 31.25 · 37.05 | 31.09 · 37.22 | 31.41 · 36.87 | **31.41 · 36.85** | 31.1 · 35.5 |
+| Team-periods in bonus | 51.8% | 38.2% | 53.3% | **53.4%** | — |
+| Reversals late (/min) | 0.008 | 0.024 | 0.026 | **0.024** | 0.052 |
+
+R2 is the two groups with the first eight re-landed knobs; R3 adds `ft-base` 0.739 and
+`non-shooting-foul-share` 0.402 and runs #055's exact literals. All four reconciliation
+lines `OK` on every seed. The parity row's R3 figures: ladder 3.96 / 4.48 / 4.50 points per
+skill point (3 seeds); stars top 30.3 ppg, top-10 27.7, 0.39 per team at 25+, 1.13 at 20+,
+top-20 49.6% FG and 62.1% TS, TS% sd 3.9.
 
 Read off it:
 
-- **The 4th draw is noise of its own.** Taken and never used, it moves the 10-seed means by
-  −1.0 points, −0.28 FG%, −0.52 3P% and +0.03 foul-outs: different games, not a mechanic.
-  The #054 row matches the draw-only control on every guard rail. Compare to the control.
-- **The rule is cheap where it acts.** Against base on the same games (reuse rows), even
-  0.24 swaps per team-game move nothing but subs (+0.43), stints (−0.08: each swap adds two
-  short stints) and the late ratio (1.09 → 1.26).
-- **The margin is what holds the count down.** In the closing window 9.5% of a team's
-  defensive steps are within 5 points and 16.5% within 10, the same as with 10 minutes left.
-  That is `gametime-nj4`'s symptom, not this rule's. Any score at p .025 lands the real
-  late rate almost exactly.
-- **The shape variants are interchangeable**: the composite, the order around the fatigue
-  check and the direction land the same rates. Only the rest bar (38% of fired rolls find
-  nobody) and a gain floor change the count.
-- The engine already makes ~0.002 reversals per minute without the rule, late and elsewhere
-  alike (not traced; well under real's 0.008 elsewhere).
+- **Flattening alone moves nearly every row** (the bases were absorbing the skill lift),
+  and **one re-landing pass puts them back.** No row needs a second lever.
+- **Foul-outs fall 0.30 → 0.15** at unchanged foul totals, toward a real 0.106. Not
+  traced to one contest.
+- **The late close share stalls near 25% / 44%** however flat the slope: with zero skill
+  effect it is 26% / 47%. Per-game noise (residual sd ~17 against a real ~14) is the rest of
+  the gap, accepted (#055 H).
+- **The engine's factors add coherently.** Landing the FG% and FGA spreads on real
+  overshoots the team spread (7.1); real factors are nearly independent. Land the team
+  spread.
+- **Reversals late 0.008 → ~0.026 a minute**, §3.28's swaps firing in the close games that
+  now exist. Real is 0.052.
 
 ---
 
-## §3.28 execution plan (decisions.md #054 — resolved)
+## §3.29 execution plan (decisions.md #055 — resolved)
 
 **Build preamble.** JDK 25 (the default; no `JAVA_HOME` needed). The **JaCoCo gate is
 per-package and runs at `install`, not `test`**: invoke the `test-coverage` skill; a green
-`mvn test` does not prove it passes. Invoke `project-docs` before touching any doc. Steps 2–4
-touch `SimConfig`, `RotationState` and `PossessionEngine`, so run the sim tests **alone**
-afterwards (CLAUDE.md).
+`mvn test` does not prove it passes. Invoke `project-docs` before touching any doc. Steps 1–3
+touch `SimConfig`, `GameData`, `PossessionEngine` and the resolvers, so run the sim tests
+**alone** afterwards (CLAUDE.md).
 
-**⚠ EXPECTED BLAST RADIUS: every seeded game changes.** The 4th draw shifts every later
-number in the stream (#054 F). Every seeded assertion re-baselines and that is expected; an
-**invariant** test failing (five on the floor, check-out/check-in pairing, the draw count,
-never-below-5, points reconciliation) is a finding. Judge by **10-seed** means against the
-**draw-only control** (Step 3), never against the §3.27 base. Profile from the ENVIRONMENT;
-confirm `Profiles: local,baseline` and all four reconciliation lines `OK`:
+**⚠ EXPECTED BLAST RADIUS: every seeded game changes** (Step 2 moves every contest
+probability). Every seeded assertion re-baselines and that is expected; an **invariant**
+test failing (five on the floor, check-out/check-in pairing, the draw count, points
+reconciliation, counters vs the log) is a finding. Steps 1 and 3 add no RNG draw. Judge by
+**10-seed** means. Profile from the ENVIRONMENT; confirm `Profiles: local,baseline` and all
+four reconciliation lines `OK`:
 
 ```bash
 cd gametime-service && for s in 1000 2000 3000 4000 5000 6000 7000 8000 9000 10000; do SPRING_PROFILES_ACTIVE=local,baseline mvn -q -pl gametime-app test -Dtest=CalibrationHarness -Dcalibration=true -DcalibrationSeed=$s -DfailIfNoTests=false > /tmp/h-$s.txt; done
 ```
 
 **Step 0 — baseline**
-- [ ] Run the ten seeds **before any change**; keep the output. Expect the *base* row above
-      to the decimal.
+- [x] Run the ten seeds **before any change**; keep the output. Expect the *today* column of
+      the calibration table above to the decimal.
 
-**Step 1 — the coach attribute (#054 B)**
-- [ ] Append to `release.1.0.4.game.sql` (after `1.04.1-triggers`; never edit a changeset that
-      ran): `1.04.9` adds `matchup_aggressiveness SMALLINT` to `gametime.coach` (nullable, no
-      `dbms` gate); `1.04.10` sets it for the 40 seeded coaches (ids 2–41) with one `UPDATE`
-      each.
-- [ ] The 40 values: drawn **once**, spread like the other four attributes (mean ~10, sd
-      ~3.3, range ~3–17), written into the changeset as literals and never re-drawn.
-- [ ] ⚠ **Do not edit `coach.csv`**: `release.1.0.1.coach.dataload.xml`'s `loadData` has run,
-      and changing its CSV changes that changeset's checksum.
-- [ ] `CoachEntity` field; `EntityMapper` (~288) maps it; `yml/gametime.yaml`'s `Coach`
-      schema (~479) gains `matchupAggressiveness` (integer, int32, "Decision-making attribute
-      (1-20, avg 10). How readily a defender is swapped in late in a close game."). ⚠ Use a
-      `>-` block scalar if the description wraps (engine-traps.md).
-- [ ] `CoachModifiers` gains `matchupAggressivenessFactor` via `config.coachModifier(...)`;
-      neutral 1.0.
+**Step 1 — the parity pass, before any constant moves (#055 F)**
+- [x] `GameData` tallies the closing-window steps and how many start within 5 and within 10
+      points (`|home score − away score|`, read where `PossessionEngine.simulate` already
+      computes `homeMargin`, ~94), one sample per step. Follow `SwapReversals`' path; no
+      static counters, no RNG.
+- [x] `CalibrationHarness` gains a report-only **Parity** section, printed after the main
+      report and before *Skill population* so the lines diff clean. Engine only, no DB: build
+      each side as `GameSimulator.simulate` does (`buildRotation`, `CoachModifiers.from`,
+      `RotationState`, an `L64X128MixRandom`) and call `PossessionEngine.simulate`.
+  - **Round robin**: for `i < j` over `TEAMS` in order, home is `i` when `i + j` is even,
+    else `j`; seeds `calibrationSeed`, `+1`, … in that order (561 games).
+  - **Team spread**: each team's mean margin `r` over its 33 games; within = the mean over
+    teams of the variance of its margins; true sd = √max(0, var(r) − within ÷ 33). Print raw
+    and true, `(target ~5.87 — SOURCED, ESPN 2025-26)`.
+  - **Factor spreads**, sd over the 34 teams: FG% − opponent FG% (pp), (FGA − opponent
+    FGA) ÷ 33, 100·FTA/FGA − the opponent's. Ballparks 2.37 · 2.41 · 3.24.
+  - **Final margins**: mean |m|, ≤5, ≥20 (ballparks 13.3, 24.5%, 22.8%). **Late**: the
+    tally's within 5 / within 10 (ballparks 31.5% / 50.7%).
+  - **Stars**: players with ≥15 games on the floor: top ppg, top-10 mean, players at 25+ and
+    20+ per team, top-20 scorers' FG% and TS% (`PTS / (2·(FGA + 0.44·FTA))`), TS% sd at ≥8
+    FGA a game. Observed, real figures printed beside them. Per-player FG% sd at ≥300 FGA:
+    watch-only for `gametime-9up` (real 6.04).
+  - **Ladder**: every `i < j` pair, shuffled with `new Random(42)`, the first 300; for each
+    of Δ = −2 and +2, pairing `k` plays home `pair[0]`, away `pair[1]`, shifts the home side
+    when `k` is even, else the away side, seed `calibrationSeed + k`. Shift every roster
+    player's acumen, ballSecurity, passing, teamOffense, drive, freeThrows, longRange,
+    perimeter, post, offenseRebound, finishing, foulDrawing, individualDefense,
+    teamDefense, defenseRebound, rimProtection, stealing and shotContest by Δ, unclamped
+    (foulProne and the unread skills stay). Print the shifted side's margin at each Δ and
+    the slope (difference ÷ 4), `(derived ~4.2 from the sourced spread; observed)`.
+- [x] Run the ten seeds. Expect the *today* parity row above to the decimal; the main report
+      byte-identical to Step 0.
 
-**Step 2 — the knobs (#054 B)**
-- [ ] New tunable `sim.defensive-swap-probability` = 0.025: `private final double` + accessor,
-      no initializer; the value lives only in `application-baseline.properties`, beside
-      `sim.fatigue-check-interval`.
-- [ ] New static `SimConfig.DEFENSIVE_SWAP_MARGIN = 10` (`public static final int`), beside
-      `CLOSING_WINDOW_FRACTION`.
-- [ ] The tunable count 65 → **66** in its four places (`SimConfig`'s header comment,
-      `baseline()`'s javadoc, its error message, `SimConfigProfileBindingTest.EXPECTED_TUNABLE`);
-      statics 30 → **31** wherever they are counted.
-- [ ] Regenerate `docs/constants.md` (`mvn -f gametime-service/pom.xml -pl gametime-tools
+**Step 2 — the sensitivities (#055 A, B, C)**
+- [x] New `SimConfig.SHOT_SENSITIVITY = 0.068`, beside `SENSITIVITY`; `ShotResolver.isMade`
+      (~59) uses it. `contestProbability` takes the sensitivity as a parameter (its three
+      callers pass theirs), or a sibling method: the builder's call.
+- [x] `SENSITIVITY` 0.5 → **0.0365**: the turnover (`turnoverProbability` ~1112), off-rebound
+      (`ReboundResolver` ~60) and no-basket-foul (`FoulResolver.isFoul` ~59) contests.
+- [x] `BLOCK_SENSITIVITY` 0.12 → **0.00876**, `AND_ONE_SENSITIVITY` and
+      `REBOUND_FOUL_SENSITIVITY` 0.10 → **0.0073**, `ACUMEN_SENSITIVITY` 0.05 → **0.00365**,
+      `TEAM_EFFICIENCY_SENSITIVITY` 0.08 → **0.00584**. Exactly these literals: they are what
+      the prototype ran.
+- [x] Untouched: `FT_SENSITIVITY`, `SHOT_MIX_SENSITIVITY`, `ASSIST_SENSITIVITY`,
+      `TO_CAUSE_SENSITIVITY`, `COACH_SENSITIVITY`, `ENDURANCE_DRAIN_SENSITIVITY`,
+      `FOUL_TROUBLE_VALUE_SENSITIVITY`.
+- [x] Statics 31 → **32** wherever counted (CLAUDE.md, engine-traps.md's index preamble);
+      tunables stay 66.
+- [x] `CalibrationHarness.printOffsets` (~1459–1466): the four make-base rows read
+      `SHOT_SENSITIVITY`.
+- [x] Rewrite each touched javadoc to say what the value is now; the "far below the global
+      0.5" rationale on the rare-event sensitivities no longer holds (all scale together).
+
+**Step 3 — re-land the bases (#055 D)**, in `application-baseline.properties` only:
+- [x] `base-turnover` 0.062 → **0.125**; `base-three` 0.3375 → **0.358**; `ft-base` 0.705 →
+      **0.739**; `base-no-basket-foul` 0.178 → **0.24**; `non-shooting-foul-share` 0.427 →
+      **0.402**; `base-block-drive` 0.084 → **0.1109**, `-post` 0.072 → **0.0950**,
+      `-perimeter` 0.0345 → **0.0455**, `-three` 0.0075 → **0.0099**; `and-one-base` 0.055 →
+      **0.068**. `base-offensive-rebound` does not move.
+- [x] Re-measure `PERSONAL_FOULS_PER_TEAM_GAME` (the flagrant divisor) at the landing and set
+      it if it moved (#034 G).
+- [x] Ten seeds. Expect the **#055 (R3)** columns above to the decimal, main report and
+      parity alike. Outside noise of them is a finding: stop and look before touching a
+      constant.
+
+**Step 4 — tests**
+- [x] Re-baseline every seeded assertion that moves and list them in the commit message.
+- [x] `SimConfigTest`: the shot contest reads `SHOT_SENSITIVITY`, the other three
+      `SENSITIVITY`; ~105 derives a ballSecurity from `SENSITIVITY` (re-check it still means
+      what it says). `FoulResolverTest` ~452 (`AND_ONE_SENSITIVITY < SENSITIVITY / 2`) still
+      holds (0.0073 < 0.01825): keep it only if it still states a rule.
+- [x] `GameDataTest` / `PossessionEngineTest`: the late tally counts closing-window steps
+      only, one per step, and its buckets by `|margin|`.
+- [x] Full suite, the sim tests alone, then `mvn install` (the JaCoCo gate).
+
+**Step 5 — docs**
+- [x] [calibration.md](calibration.md): a **Team-strength spread** `TARGET (sourced)` row;
+      `ballpark (sourced)` rows for final margins, the late close share and the three factor
+      spreads; `observed` rows for the ladder and the star lines; each with its *Sources*
+      line (the table above). The *Points*, *3P%* (the `base-three` freeze is lifted by
+      #055 D: say what the rule is now), *Fouls*, *Foul-outs*, *Turnovers* and *Skill
+      population* sections re-stated for the new landing (the "what each constant absorbs"
+      table shrinks ~14×). The late-reversals row's rule: the close-game share is no longer
+      the main cap. Update the harness `(target ~N)` strings in the same change. Re-measure
+      the Current column at 5 seeds 1000–5000 and re-date it.
+- [x] [engine-traps.md](engine-traps.md): the knob → `#NNN` index gains the seven
+      sensitivities → **#055**; re-word the lines that cite `SENSITIVITY = 0.5` (blocks'
+      rationale, the turnover-sensitivity warning, the turnover slope 0.92 / elasticity 0.35,
+      which must be re-measured) to the shipped values.
+- [x] [possession-flow-model.md](possession-flow-model.md) (~27–39): the contest formula and
+      the sensitivity values, and a §3.29 line in its history block.
+- [x] [risks.md](risks.md): delete "Skill sensitivity is ~10× too steep" if the TARGET lands;
+      keep only what is still a live risk (per-player spread → `gametime-9up`).
+- [x] [roadmap.md](roadmap.md): §3.29 to `[x]` with a few-line landing note citing #055; the
+      Phase 5 note no longer needs the risks.md warning.
+- [x] [CLAUDE.md](../CLAUDE.md): *Current state* names §3.29; the counts read **66 tunables /
+      32 statics**.
+- [x] Regenerate `docs/constants.md` (`mvn -f gametime-service/pom.xml -pl gametime-tools
       compile exec:java` from the repo root).
-
-**Step 3 — the draw, then the control run (#054 F)**
-- [ ] In `advancePossession`, a 4th `rng.nextDouble()` **directly after** `committerRoll`
-      (~183), unconditional, every call, before anything reads it. This is the position the
-      prototype measured; anywhere else and the control row will not reproduce.
-- [ ] With the draw in and nothing reading it, run the ten seeds: expect the **draw-only
-      control** row to the decimal. This is the run every later number compares to.
-
-**Step 4 — the clock (#054 C)**
-- [ ] `PossessionEngine.simulate`, before `advancePossession` (~89): compute who attacks this
-      step. Unknown (null) on a tip step, `poss == 0` in period 1 or any overtime. Q2–Q4's
-      `poss == 0` comes from the arrow (`homeWonOpeningTip == (period % 2 == 1)`, as ~107
-      computes it); every other step from `(poss % 2 == 0) == homeStartsPeriod`.
-- [ ] The team's margin: its own score minus the opponent's, read from `GameData` before the
-      step.
-- [ ] Both reach `RotationState` through `setClock` (home and away each get their own view).
-      ⚠ No draw moves: the tip's roll stays where it is (~100).
-
-**Step 5 — the rule (#054 A, D, E, G)**
-- [ ] After the fatigue check in `advancePossession`, only in the closing window and only
-      when who-attacks is known:
-  - A **live pair** (the defender on the floor, the player he replaced on the bench and not
-    disqualified): if the team attacks next, swap back (no roll, margin ignored), cause
-    `OFFENSIVE_SWAP`; if it defends again, leave the defender on. A broken pair is dropped.
-  - **No pair**, the team defends next, `|margin| ≤ DEFENSIVE_SWAP_MARGIN`, and the roll <
-    `defensiveSwapProbability × matchupAggressivenessFactor`: over every on-floor player who
-    is not disqualified and every eligible player in `softBench()` sharing a group with him,
-    take the pair with the largest `defense composite(in) − defense composite(out)`, if
-    positive; cause `DEFENSIVE_SWAP`. No match, no swap.
-- [ ] The defense composite on `PlayerGameState`: `(individualDefense + rimProtection +
-      shotContest + stealing + defenseRebound) / 5`. Derived, never stored.
-- [ ] Ties: the first found in on-floor order, then squad order (the prototype's strict `>`).
-- [ ] The two cause constants beside `FATIGUE_OUTCOME` in `PossessionEngine`. The swap goes
-      through `swap(...)`, so it is drained and emitted like any other.
-
-**Step 6 — tests**
-- [ ] `RotationStateTest`: a swap happens only in the window, only when defending next, only
-      within the margin, only on a roll below the chance; the coach factor scales it; the
-      largest-gain pair is taken and must share a group; no match → no swap; held players are
-      eligible in the window; the swap-back happens on the next attacking step whatever the
-      margin; a fouled-out defender or a returned original drops the pair; nothing happens on
-      a tip step; the draw count is **four** per call on every path.
-- [ ] `PossessionEngineTest`: who-attacks is right on every step of a period (arrow periods,
-      tip periods, overtime); the two causes are emitted as `CHECK_OUT` then `CHECK_IN`;
-      replaying the log puts five on the floor.
-- [ ] `CoachModifiersTest`, `EntityMapperTest`: the new attribute and its factor.
-- [ ] Full suite, then the sim tests alone. Re-baseline every seeded assertion that moves and
-      list them in the commit message.
-
-**Step 7 — report line (#054 H)**
-- [ ] **Reversals**: a team's swap of A out for B followed by B out for A within 60 s of game
-      clock (seconds per step = 720 ÷ regulation steps per period, 300 ÷ overtime steps per
-      period), counted where the second swap falls, per team-minute, closing window and
-      elsewhere. Print `(ballpark ~0.052 late / ~0.008 elsewhere — ESPN pbp 2025-26)`.
-- [ ] Add `DEFENSIVE_SWAP` and `OFFENSIVE_SWAP` to the Check-outs line's cause list.
-- [ ] Follow `SubstitutionMix`'s path (tallied in `GameData`, out through `SimResult`). No
-      static counters.
-
-**Step 8 — measure (#054 I)**
-- [ ] Ten seeds after; the bold **#054** rows above are the expected landing (±noise; the new
-      attribute's 40 values make the swap count land near, not to the decimal). No re-tune.
-- [ ] Guard rails outside noise of the draw-only control, or swaps outside ~0.02–0.05 per
-      team-game, is a finding: stop and look before touching a constant.
-- [ ] `mvn install` (the JaCoCo gate).
-
-**Step 9 — docs**
-- [ ] [game.md](game.md) *Rotation*: the draws line says **four**, naming the swap roll; a new
-      bullet for the defensive swap (when, who, the swap back, the tip step). No `#NNN`.
-- [ ] [coach.md](coach.md): `matchupAggressiveness` in the attribute table and the effects
-      block; a rule line; *Not yet modelled* keeps "matchup targeting" only for what is left.
-- [ ] [game-events.md](game-events.md): the `CHECK_OUT` row gains `DEFENSIVE_SWAP` ·
-      `OFFENSIVE_SWAP` and what each means.
-- [ ] [possession-flow-rotation.puml](possession-flow-rotation.puml) was drawn in the design
-      pass: confirm it matches what shipped, render it and look at the PNG.
-- [ ] [possession-flow-model.md](possession-flow-model.md) §3.5 block: a §3.28 line, as
-      §3.27's.
-- [ ] [calibration.md](calibration.md): a `ballpark (sourced)` row for reversals, late and
-      elsewhere, with its *Sources* line; its rule names `gametime-nj4` as why it sits low.
-      Re-measure the Current column at 5 seeds 1000–5000 (every row moves with the reshuffle)
-      and re-date it.
-- [ ] [engine-traps.md](engine-traps.md): a new draw reshuffles every seeded game (~1 point
-      on 10-seed means): compare to a draw-only control; the close-game share caps any
-      margin-gated rule (→ `gametime-nj4`); the knob → `#NNN` index gains
-      `defensive-swap-probability`, `DEFENSIVE_SWAP_MARGIN` → **#054**.
-- [ ] [roadmap.md](roadmap.md): flip §3.28 to `[x]` with a few-line landing note citing #054.
-- [ ] [CLAUDE.md](../CLAUDE.md): *Current state* names §3.28; the counts read **66 tunables /
-      31 statics**.
-- [ ] Edit any #054 letter the build diverged from (I at least, with the 10-seed landing).
-      Close `gametime-zii` after `grep -rn gametime-zii docs/ CLAUDE.md`.
+- [x] No diagram changes: no branch moves. Confirm the flow notes don't state a sensitivity.
+- [x] Edit any #055 letter the build diverged from (G at least, with the 10-seed landing).
+      Close `gametime-nj4` after `grep -rn gametime-nj4 docs/ CLAUDE.md`.
 
 ### Do NOT
 
-- **Put the 4th draw anywhere but straight after `committerRoll`, or make it conditional**
-  (#054 F, #051 H).
-- **Compare a landing to the §3.27 base**: the reshuffle alone moves points ~1.0 (#054 F).
-- **Move the tip's draw** to learn who attacks on a tip step (#054 C).
-- **Gate the swap-back on the margin or a roll** (#054 E).
-- **Fall back to a cross-group or unrested-pool player**, or widen the pool past
-  `rotationDepth` (#054 D).
-- **Edit `coach.csv`** or any changeset that has run (CLAUDE.md).
-- **Raise the swap chance to chase the reversal ballpark** (#054 H): the gap is
-  `gametime-nj4`'s.
-- **Widen the closing window** for this rule (#054 I) or touch `CLOSING_WINDOW_FRACTION`.
+- **Re-tune a sensitivity toward the late close share** (#055 H): game noise caps it at
+  ~26% / 47% with no skill effect at all.
+- **Land the factor spreads instead of the team spread** (#055 A): the engine's factors add
+  coherently and the team spread overshoots (7.1).
+- **Touch `base-offensive-rebound`** (#042 D3): the split holds at the landing.
+- **Re-tune `sim.defensive-swap-probability`** as swaps rise (#054 H, #055 H).
+- **Flatten `FT_SENSITIVITY`** or the shot-mix, assist, cause or coach sensitivities
+  (#055 B).
+- **Chase the per-player FG% spread** (2.9 vs 6.04) with the make contest: it is shot
+  location (`gametime-9up`).
+- **Add a `sim.*` knob** for any sensitivity (#055 C).
+- **Give the parity pass its own RNG stream or a DB write**: engine only, a fresh seeded
+  generator per game, as `GameSimulator` builds one.
+- **Reorder the contest arithmetic** (`base + s × (off − def) / 10`, then the clamp): the
+  R3 columns reproduce to the decimal only in that form.
 
 ### Open at execution
 
-- How the clock reaches `RotationState`: one wider `setClock` or a second setter. The
-  builder's call.
-- Where the reversal tally lives (`GameData` vs `PossessionEngine`), within Step 7's
-  definition.
-- The 40 attribute values (Step 1's rule).
+- Where the parity pass lives: a nested class of `CalibrationHarness` (as `SkillPopulation`)
+  or its own file. The builder's call; it must print within the harness run.
+- `contestProbability`'s shape (Step 2).
+- How the late tally is named and carried in `GameData`.
 
 ### Verified facts (design pass, against code)
 
-- `advancePossession` (`RotationState` ~174) drains and recovers, draws `foulTroubleRoll`,
-  `technicalRoll`, `committerRoll` (~181–183), resolves the technical, then
-  `replaceFouledOut`, `runFoulTroubleSub` and, every `fatigueCheckInterval` steps,
-  `runFatigueSubs` (~188). In the closing window `runFoulTroubleSub` (~278) records the
-  decision and returns before reading its roll (~284).
-- `PossessionEngine.simulate` calls `setClock` (~85) then `advancePossession` for home then
-  away (~89–90) **before** the tip (~97–108); `homeOnOffense` (~110) is `(poss % 2 == 0) ==
-  homeStartsPeriod`. Q2–Q4's `homeStartsPeriod` is the arrow, deterministic; Q1 and overtime
-  set it from the tip's roll (~100).
-- Steps strictly alternate offense, whatever happens in the possession (retentions stay
-  inside `resolvePossession`'s loop).
-- The closing window is the last 20 regulation steps at neutral pace (4.8 min) plus all of
-  overtime (`closingWindowSteps` ~159); a regulation step is 14.4 s of game clock, an
-  overtime step 30 s.
-- `CoachModifiers.from` builds five factors with `config.coachModifier` /
-  `rotationModifier` (identical): `1 + 0.20 × (attr − 10) / 10`, null → 1.0.
-- `gametime.coach` (release.1.0.1.sql ~15) holds the five attributes as `SMALLINT`; the 40
-  seeded coaches are ids 2–41, loaded by the `load-coaches` `loadData` changeset.
-- `swap(...)` (~388) marks the incoming player as having taken the floor and records the
-  swap; `PossessionEngine.emitSwaps` emits each as `CHECK_OUT` (cause) then `CHECK_IN`
-  `SUBSTITUTE`.
+- `contestProbability(base, off, def)` (`SimConfig` ~1084) is linear and clamped through
+  `clampProbability`, not logistic: `base + SENSITIVITY × (off − def) / 10`. Its callers are
+  `ShotResolver.isMade` (~59), `FoulResolver.isFoul` (~59, `baseNoBasketFoul` vs
+  `foulDrawing` and `20 − foulProne`) and `ReboundResolver.isOffensiveRebound` (~60).
+  `turnoverProbability` (~1109) passes `SENSITIVITY` to `rareEventProbability`.
+- `blockProbability` (~1098), `isAndOne` (`FoulResolver` ~101) and `resolveReboundFoul`
+  (~239) use their own sensitivities through `rareEventProbability`;
+  `chemistryMakeMultiplier` (~845) multiplies the make probability by the acumen and
+  team-efficiency factors.
+- Assists only label a made shot (`PossessionEngine` ~680): `ASSIST_SENSITIVITY` moves no
+  points. `TO_CAUSE_SENSITIVITY` re-partitions turnovers, never their count (#027 A).
+- `PossessionEngine.simulate` computes `homeMargin` and the `closing` flag before
+  `advancePossession` on every step (~90–96), with no draw between.
+- `GameSimulator.buildRotation(Team)` is package-private, in `sim`, as `CalibrationHarness`
+  is; `TeamQueryService.getTeam` maps a fresh `Team` each call, so shifting a ladder side's
+  skills does not leak into the next game.
+- `PlayerGameState` copies every skill at construction (~153–167); its counters
+  (`getPoints`, `getFieldGoalsAttempted`, …, `getOnFloorPossessions`) are what the parity
+  pass reads.
+- The harness's 34 `TEAMS` play neighbors only (two distinct pairings per seed), so it
+  cannot measure a team spread: hence the separate round robin.
+- `CalibrationHarness.printOffsets` reads `SimConfig.SENSITIVITY` for the four make bases,
+  turnovers, the no-basket foul and the off rebound (~1459–1478).
 
 ---
 
@@ -287,7 +310,9 @@ cd gametime-service && for s in 1000 2000 3000 4000 5000 6000 7000 8000 9000 100
 Pointers only; the reasoning lives at the destination.
 
 - **Phase structure and seams** → [roadmap.md](roadmap.md), the Phase 3 revisit
-- **Skill sensitivity, and why late games are rarely close** → `gametime-nj4`,
+- **Why per-game noise runs above real** (the rest of the late close-share gap) →
+  `gametime-iqs`
+- **Per-player realism** (shot location, skill balance, seed data) → `gametime-9up`,
   [risks.md](risks.md)
 - **Other strategic substitutions** (going small, hot hand, closing lineups, garbage time,
   score-aware rotation) → `gametime-zcv`, narrowed by #054
@@ -296,18 +321,15 @@ Pointers only; the reasoning lives at the destination.
 - **Historical summarization, retention and season-close rollups** → `gametime-1b1`
 - **Seed roster history gap** → `gametime-6x9`
 - **PER** → `gametime-bnp`
-- **Per-player realism** (skill balance, seed data, against per-player season lines) →
-  `gametime-9up`, [risks.md](risks.md)
 - **Calibration targets, residuals and the rules for moving them** →
   [calibration.md](calibration.md), the source of truth
 - **Engine traps and measured elasticities** → [engine-traps.md](engine-traps.md)
 - **Open seams of a shipped engine sub-phase** → that entry's letters in
   [decisions.md](decisions.md): technicals **#032**, foul trouble and defender
   over-dispersion **#031**, the foul handoff **#047**, sub cadence **#051**, who comes in
-  **#052**, the check interval **#053**
+  **#052**, the check interval **#053**, late swaps **#054**
 - **Chores and parked ideas** → beads (`bd ready`; `bd list --status deferred`)
-- **Live risks** → [risks.md](risks.md). Phase 5 must read "Skill sensitivity is ~10× too
-  steep" first.
+- **Live risks** → [risks.md](risks.md)
 
 **Standing facts (true every phase):**
 
