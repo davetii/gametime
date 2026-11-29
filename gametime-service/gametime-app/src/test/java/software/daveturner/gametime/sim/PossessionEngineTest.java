@@ -3457,4 +3457,128 @@ class PossessionEngineTest {
         }
         assertTrue(sawTechnicalEjection, "precondition: a second technical must eject someone");
     }
+
+    // ===================== §3.28: who attacks next, late defensive swaps (#054) =====================
+
+    @Test
+    void whoAttacksIsUnknownOnlyOnATipStepAndAlternatesFromThePeriodsStarter() {
+        assertNull(PossessionEngine.homeAttacks(1, 0, false, true));
+        assertNull(PossessionEngine.homeAttacks(5, 0, false, true));
+        assertNull(PossessionEngine.homeAttacks(6, 0, true, true));
+        assertEquals(false, PossessionEngine.homeAttacks(2, 0, false, true), "the arrow: the tip's winner sits out Q2's first");
+        assertEquals(true, PossessionEngine.homeAttacks(3, 0, false, true));
+        assertEquals(false, PossessionEngine.homeAttacks(4, 0, false, true));
+        assertEquals(true, PossessionEngine.homeAttacks(2, 0, false, false));
+        for (int period = 1; period <= 6; period++) {
+            for (int step = 1; step < 50; step++) {
+                assertEquals(step % 2 == 0, PossessionEngine.homeAttacks(period, step, true, false));
+                assertEquals(step % 2 == 1, PossessionEngine.homeAttacks(period, step, false, false));
+            }
+        }
+    }
+
+    /** A rotation that records the clock the engine sets before each step. */
+    private static final class ClockRecorder extends RotationState {
+        private final List<Boolean> attacks = new ArrayList<>();
+        private final List<Integer> margins = new ArrayList<>();
+
+        ClockRecorder(List<PlayerGameState> squad, SimConfig config) {
+            super(squad, CoachModifiers.neutral(), config);
+        }
+
+        @Override
+        void setClock(int period, boolean closingWindow, Boolean attacksNext, int margin) {
+            super.setClock(period, closingWindow, attacksNext, margin);
+            attacks.add(attacksNext);
+            margins.add(margin);
+        }
+    }
+
+    @Test
+    void theRotationIsToldWhoAttacksOnEveryStepAndTheMarginFromItsOwnSide() {
+        boolean sawOvertime = false;
+        for (long seed = 1; seed <= 400 && !sawOvertime; seed++) {
+            List<PlayerGameState> homePlayers = rotationOf("H", 4, 10);
+            ClockRecorder home = new ClockRecorder(homePlayers, config);
+            ClockRecorder away = new ClockRecorder(rotationOf("A", 4, 10), config);
+            GameData data = engine.simulate(new TeamContext("H", home, CoachModifiers.neutral()),
+                    new TeamContext("A", away, CoachModifiers.neutral()), 25, rng(seed));
+            sawOvertime = data.getPeriods() > SimConfig.PERIODS;
+
+            assertEquals(home.attacks.size(), away.attacks.size());
+            long unknown = 0;
+            long homeAttacks = 0;
+            for (int i = 0; i < home.attacks.size(); i++) {
+                Boolean h = home.attacks.get(i);
+                Boolean a = away.attacks.get(i);
+                assertEquals(-home.margins.get(i), (int) away.margins.get(i));
+                if (h == null) {
+                    assertNull(a);
+                    unknown++;
+                } else {
+                    assertEquals(!h, a, "exactly one side attacks");
+                    homeAttacks += h ? 1 : 0;
+                }
+            }
+            assertEquals(1 + data.getPeriods() - SimConfig.PERIODS, unknown, "only the opening tip and each overtime's tip are unknown");
+            Set<String> homeIds = new HashSet<>();
+            homePlayers.forEach(p -> homeIds.add(p.getPlayerId()));
+            long homeTips = data.getEvents().stream()
+                    .filter(e -> e.playType() == PlayType.JUMP_BALL && homeIds.contains(e.primaryPlayerId()))
+                    .count();
+            assertEquals(data.getHomePossessions(), homeAttacks + homeTips,
+                    "every step the rotation was told home attacks, home had the ball");
+        }
+        assertTrue(sawOvertime, "precondition: an overtime game was simulated");
+    }
+
+    /** Five starters at 10 and a bench of four better defenders at 14, any position. */
+    private List<PlayerGameState> withBetterDefendersOnTheBench(String teamId) {
+        List<PlayerGameState> players = rotationOf(teamId, 0, 10);
+        for (int i = 1; i <= 4; i++) {
+            players.add(TestPlayerFactory.createRotationPlayer(teamId + "-B" + i, teamId, 14,
+                    software.daveturner.gametime.model.LineupRole.ROTATION, i, 10, 10));
+        }
+        return players;
+    }
+
+    @Test
+    void defensiveSwapsAreEmittedOutThenInAndTheLogKeepsFiveOnTheFloor() {
+        SimConfig eager = TestPlayerFactory.baselineWith("sim.defensive-swap-probability", "1.0");
+        ReboundResolver rebounds = new ReboundResolver(eager);
+        PossessionEngine eagerEngine = new PossessionEngine(new ShotSelector(eager), new ShotResolver(eager),
+                new TurnoverResolver(eager), new FoulResolver(eager), new BlockResolver(eager),
+                new MissedShotResolver(rebounds, eager), rebounds, eager);
+        Set<String> causes = new HashSet<>();
+        for (long seed = 1; seed <= 20; seed++) {
+            GameData data = eagerEngine.simulate(
+                    new TeamContext("H", new RotationState(withBetterDefendersOnTheBench("H"), CoachModifiers.neutral(), eager), CoachModifiers.neutral()),
+                    new TeamContext("A", new RotationState(withBetterDefendersOnTheBench("A"), CoachModifiers.neutral(), eager), CoachModifiers.neutral()),
+                    25, rng(seed));
+            Map<String, Set<String>> floor = Map.of("H", new HashSet<>(), "A", new HashSet<>());
+            GameData.EventRecord pendingOut = null;
+            for (GameData.EventRecord e : data.getEvents()) {
+                if (e.playType() == PlayType.CHECK_IN) {
+                    assertTrue(floor.get(e.committingTeamId()).add(e.primaryPlayerId()));
+                    if (pendingOut != null) {
+                        assertEquals(PossessionEngine.SUBSTITUTE_OUTCOME, e.outcome());
+                        assertEquals(pendingOut.committingTeamId(), e.committingTeamId());
+                        pendingOut = null;
+                    }
+                    continue;
+                }
+                assertNull(pendingOut, "a check-out is followed by its check-in");
+                if (e.playType() == PlayType.CHECK_OUT) {
+                    assertTrue(floor.get(e.committingTeamId()).remove(e.primaryPlayerId()));
+                    causes.add(e.outcome());
+                    pendingOut = e;
+                    continue;
+                }
+                assertEquals(5, floor.get("H").size());
+                assertEquals(5, floor.get("A").size());
+            }
+        }
+        assertTrue(causes.contains(PossessionEngine.DEFENSIVE_SWAP_OUTCOME), "causes: " + causes);
+        assertTrue(causes.contains(PossessionEngine.OFFENSIVE_SWAP_OUTCOME), "causes: " + causes);
+    }
 }

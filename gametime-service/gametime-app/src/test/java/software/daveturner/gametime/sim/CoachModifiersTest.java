@@ -123,4 +123,18 @@ class CoachModifiersTest {
         assertTrue(m.rotationDepthFactor() > 1.0);
         assertTrue(m.subAggressivenessFactor() < 1.0);
     }
+
+    @Test
+    void matchupAggressivenessScalesItsOwnFactorAndIsNeutralWhenMissing() {
+        assertEquals(1.0, CoachModifiers.neutral().matchupAggressivenessFactor(), 0.0001);
+        assertEquals(1.0, CoachModifiers.from(null, config).matchupAggressivenessFactor(), 0.0001);
+        assertEquals(1.0, CoachModifiers.from(coach(10, 10, 10), config).matchupAggressivenessFactor(), 0.0001);
+        Coach c = rotationCoach(10, 10);
+        c.setMatchupAggressiveness(20);
+        CoachModifiers m = CoachModifiers.from(c, config);
+        assertEquals(1.0 + SimConfig.COACH_SENSITIVITY, m.matchupAggressivenessFactor(), 0.0001);
+        assertEquals(1.0, m.subAggressivenessFactor(), 0.0001, "independent of substitutionAggressiveness");
+        c.setMatchupAggressiveness(1);
+        assertTrue(CoachModifiers.from(c, config).matchupAggressivenessFactor() < 1.0);
+    }
 }

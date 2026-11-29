@@ -26,6 +26,8 @@ public class PossessionEngine {
     static final String FOUL_TROUBLE_OUTCOME = "FOUL_TROUBLE";
     static final String FOULED_OUT_OUTCOME = "FOULED_OUT";
     static final String EJECTED_OUTCOME = "EJECTED";
+    static final String DEFENSIVE_SWAP_OUTCOME = "DEFENSIVE_SWAP";
+    static final String OFFENSIVE_SWAP_OUTCOME = "OFFENSIVE_SWAP";
 
     record JumpBall(PlayerGameState winner, PlayerGameState loser, boolean homeWon) { }
 
@@ -74,16 +76,24 @@ public class PossessionEngine {
 
         int windowSteps = closingWindowSteps(pacedPossessions);
         boolean homeWonOpeningTip = false;
+        double periodStart = 0.0;
         while (true) {
             int possessionsThisPeriod = (period <= SimConfig.PERIODS)
                     ? pacedPossessions
                     : config.otPossessionsPerPeriod();
             boolean homeStartsPeriod = false;
+            double periodSeconds = 60.0 * (period <= SimConfig.PERIODS
+                    ? SimConfig.MINUTES_PER_PERIOD : SimConfig.OT_MINUTES);
+            double stepSeconds = periodSeconds / (possessionsThisPeriod * 2);
 
             for (int poss = 0; poss < possessionsThisPeriod * 2; poss++) {
                 boolean closing = inClosingWindow(period, poss, possessionsThisPeriod * 2, windowSteps);
-                home.rotation().setClock(period, closing);
-                away.rotation().setClock(period, closing);
+                double clock = periodStart + poss * stepSeconds;
+                // Who attacks and the margin, before any draw: the tip's roll does not move (#054 C).
+                Boolean homeAttacks = homeAttacks(period, poss, homeStartsPeriod, homeWonOpeningTip);
+                int homeMargin = data.getHomeScore() - data.getAwayScore();
+                home.rotation().setClock(period, closing, homeAttacks, homeMargin);
+                away.rotation().setClock(period, closing, homeAttacks == null ? null : !homeAttacks, -homeMargin);
                 // Subs, fatigue and the technical roll, between possessions (#023, #031, #032).
                 // ⚠ Home, away, the tip, then the possession: fixed so the seeded RNG stream reproduces.
                 PlayerGameState homeTechnical = home.rotation().advancePossession(rng);
@@ -124,8 +134,8 @@ public class PossessionEngine {
                 if (awayTechnical != null) {
                     emitTechnicalFoul(possession, awayTechnical, away);
                 }
-                emitSwaps(possession, home, closing);
-                emitSwaps(possession, away, closing);
+                emitSwaps(possession, home, closing, clock, stepSeconds);
+                emitSwaps(possession, away, closing, clock, stepSeconds);
 
                 if (tip != null) {
                     possession.emit(PlayType.JUMP_BALL,
@@ -148,6 +158,7 @@ public class PossessionEngine {
             if (period >= SimConfig.PERIODS && data.getHomeScore() != data.getAwayScore()) {
                 break;
             }
+            periodStart += periodSeconds;
             period++;
         }
 
@@ -166,6 +177,17 @@ public class PossessionEngine {
                 || (period == SimConfig.PERIODS && step >= stepsThisPeriod - windowSteps);
     }
 
+    /** Whether home attacks this step, known before its draws; null on a tip step, Q1's first or an overtime's (#054 C). */
+    static Boolean homeAttacks(int period, int step, boolean homeStartsPeriod, boolean homeWonOpeningTip) {
+        if (step == 0) {
+            if (period == 1 || period > SimConfig.PERIODS) {
+                return null;
+            }
+            return homeWonOpeningTip == (period % 2 == 1);
+        }
+        return (step % 2 == 0) == homeStartsPeriod;
+    }
+
     private static void emitStarters(Possession p, String teamId, List<PlayerGameState> starters) {
         for (PlayerGameState starter : starters) {
             p.emit(PlayType.CHECK_IN, STARTER_OUTCOME, starter.getPlayerId(), null, teamId);
@@ -173,9 +195,9 @@ public class PossessionEngine {
     }
 
     // ⚠ The out and the in are two events: a teammate is never an opponent (#041 D, #050 E).
-    private static void emitSwaps(Possession p, TeamContext team, boolean closing) {
+    private static void emitSwaps(Possession p, TeamContext team, boolean closing, double clock, double stepSeconds) {
         List<RotationState.Swap> swaps = team.rotation().drainSwaps();
-        p.data().addSwaps(swaps, closing);
+        p.data().addSwaps(team.teamId(), swaps, closing, clock, stepSeconds);
         for (RotationState.Swap swap : swaps) {
             p.emit(PlayType.CHECK_OUT, swap.cause(), swap.out().getPlayerId(), null, team.teamId());
             p.emit(PlayType.CHECK_IN, SUBSTITUTE_OUTCOME, swap.in().getPlayerId(), null, team.teamId());

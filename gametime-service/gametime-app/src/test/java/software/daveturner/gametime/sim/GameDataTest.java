@@ -27,8 +27,8 @@ class GameDataTest {
         PlayerGameState wing = positioned("w", software.daveturner.gametime.model.Player.PositionEnum.W);
         PlayerGameState big = positioned("c", software.daveturner.gametime.model.Player.PositionEnum.C);
         GameData data = new GameData();
-        data.addSwaps(java.util.List.of(new RotationState.Swap(guard, wing, PossessionEngine.FATIGUE_OUTCOME, false)), false);
-        data.addSwaps(java.util.List.of(new RotationState.Swap(guard, big, PossessionEngine.FOULED_OUT_OUTCOME, true)), false);
+        data.addSwaps("T", java.util.List.of(new RotationState.Swap(guard, wing, PossessionEngine.FATIGUE_OUTCOME, false)), false, 0.0, 14.4);
+        data.addSwaps("T", java.util.List.of(new RotationState.Swap(guard, big, PossessionEngine.FOULED_OUT_OUTCOME, true)), false, 0.0, 14.4);
         data.addLineup(java.util.List.of(guard, wing), false);
         data.addLineup(java.util.List.of(big, big), false);
         data.addLineup(java.util.List.of(wing, wing), false);
@@ -41,10 +41,10 @@ class GameDataTest {
         PlayerGameState wing = positioned("w", software.daveturner.gametime.model.Player.PositionEnum.W);
         RotationState.Swap swap = new RotationState.Swap(guard, wing, PossessionEngine.FATIGUE_OUTCOME, false);
         GameData data = new GameData();
-        data.addSwaps(java.util.List.of(), false);
-        data.addSwaps(java.util.List.of(swap), false);
-        data.addSwaps(java.util.List.of(swap, swap, swap), true);
-        data.addSwaps(java.util.List.of(), true);
+        data.addSwaps("T", java.util.List.of(), false, 0.0, 14.4);
+        data.addSwaps("T", java.util.List.of(swap), false, 0.0, 14.4);
+        data.addSwaps("T", java.util.List.of(swap, swap, swap), true, 0.0, 14.4);
+        data.addSwaps("T", java.util.List.of(), true, 0.0, 14.4);
         data.addLineup(java.util.List.of(guard), true);
         data.addLineup(java.util.List.of(guard), false);
         SubstitutionMix mix = data.getSubstitutionMix();
@@ -54,6 +54,39 @@ class GameDataTest {
         assertEquals(1, mix.closingMoments());
         assertEquals(1, mix.closingSteps());
         assertEquals(2, mix.steps());
+    }
+
+    @Test
+    void aSwapUndoneWithinSixtySecondsIsAReversalCountedWhereTheSecondFalls() {
+        PlayerGameState a = positioned("a", software.daveturner.gametime.model.Player.PositionEnum.PG);
+        PlayerGameState b = positioned("b", software.daveturner.gametime.model.Player.PositionEnum.PG);
+        GameData data = new GameData();
+        data.addSwaps("T", java.util.List.of(new RotationState.Swap(a, b, PossessionEngine.DEFENSIVE_SWAP_OUTCOME, false)), false, 2000.0, 14.4);
+        data.addSwaps("U", java.util.List.of(new RotationState.Swap(b, a, PossessionEngine.FATIGUE_OUTCOME, false)), true, 2010.0, 14.4);
+        data.addSwaps("T", java.util.List.of(new RotationState.Swap(b, a, PossessionEngine.OFFENSIVE_SWAP_OUTCOME, false)), true, 2060.0, 14.4);
+        assertEquals(new SwapReversals(1, 0, 28.8, 14.4), data.getSwapReversals(),
+                "60 s on the same team counts, in the window; the other team's swap does not");
+    }
+
+    @Test
+    void aSwapUndoneAfterSixtySecondsOrInTheSameDirectionIsNotAReversal() {
+        PlayerGameState a = positioned("a", software.daveturner.gametime.model.Player.PositionEnum.PG);
+        PlayerGameState b = positioned("b", software.daveturner.gametime.model.Player.PositionEnum.PG);
+        GameData data = new GameData();
+        data.addSwaps("T", java.util.List.of(new RotationState.Swap(a, b, PossessionEngine.FATIGUE_OUTCOME, false)), false, 0.0, 14.4);
+        data.addSwaps("T", java.util.List.of(new RotationState.Swap(a, b, PossessionEngine.FATIGUE_OUTCOME, false)), false, 14.4, 14.4);
+        data.addSwaps("T", java.util.List.of(new RotationState.Swap(b, a, PossessionEngine.FATIGUE_OUTCOME, false)), false, 70.0, 14.4);
+        assertEquals(1, data.getSwapReversals().elsewhere(), "only the second A-for-B is within 60 s of the B-for-A");
+        assertEquals(0, data.getSwapReversals().late());
+        data.addSwaps("T", java.util.List.of(new RotationState.Swap(a, b, PossessionEngine.FATIGUE_OUTCOME, false)), false, 200.0, 14.4);
+        assertEquals(1, data.getSwapReversals().elsewhere(), "130 s later is not a reversal");
+    }
+
+    @Test
+    void swapReversalsAdd() {
+        assertEquals(new SwapReversals(3, 5, 7.0, 9.0),
+                new SwapReversals(1, 2, 3.0, 4.0).plus(new SwapReversals(2, 3, 4.0, 5.0)));
+        assertEquals(new SwapReversals(1, 2, 3.0, 4.0), SwapReversals.NONE.plus(new SwapReversals(1, 2, 3.0, 4.0)));
     }
 
     private static PlayerGameState positioned(String id, software.daveturner.gametime.model.Player.PositionEnum position) {

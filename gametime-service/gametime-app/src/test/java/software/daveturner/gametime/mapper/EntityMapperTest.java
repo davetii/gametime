@@ -32,6 +32,7 @@ class EntityMapperTest {
     public static final Integer COACH_DEFENSIVE_SCHEME = 13;
     public static final Integer COACH_ROTATION_DEPTH = 14;
     public static final Integer COACH_SUBSTITUTION_AGGRESSIVENESS = 15;
+    public static final Integer COACH_MATCHUP_AGGRESSIVENESS = 13;
     public static final String GMLASTNAME = "gmlastname";
     public static final String TEAMID = "NY";
     public static final String TEAMLOCALE = "TEAM_LOCALE";
@@ -88,6 +89,7 @@ class EntityMapperTest {
         assertEquals(COACH_DEFENSIVE_SCHEME, coach.getDefensiveScheme());
         assertEquals(COACH_ROTATION_DEPTH, coach.getRotationDepth());
         assertEquals(COACH_SUBSTITUTION_AGGRESSIVENESS, coach.getSubstitutionAggressiveness());
+        assertEquals(COACH_MATCHUP_AGGRESSIVENESS, coach.getMatchupAggressiveness());
     }
 
     @Test
@@ -219,6 +221,7 @@ class EntityMapperTest {
         entity.setDefensiveScheme(COACH_DEFENSIVE_SCHEME);
         entity.setRotationDepth(COACH_ROTATION_DEPTH);
         entity.setSubstitutionAggressiveness(COACH_SUBSTITUTION_AGGRESSIVENESS);
+        entity.setMatchupAggressiveness(COACH_MATCHUP_AGGRESSIVENESS);
         return entity;
     }
 

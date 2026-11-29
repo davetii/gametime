@@ -481,6 +481,12 @@ components:
           format: int32
           description: Decision-making attribute (1-20, avg 10). How early/eagerly
             fatigued starters are pulled.
+        matchupAggressiveness:
+          type: integer
+          format: int32
+          description: >-
+            Decision-making attribute (1-20, avg 10). How readily a defender is
+            swapped in late in a close game.
 
     GM:
       type: object

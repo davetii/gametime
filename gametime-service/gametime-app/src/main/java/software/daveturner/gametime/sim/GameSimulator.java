@@ -159,7 +159,7 @@ public class GameSimulator {
                 homeScore, awayScore,
                 data.getPeriods(), data.getEvents().size(),
                 data.getOnFloorEnergySum(), data.getOnFloorFatigueFactorSum(), data.getOnFloorSamples(),
-                data.getSubstitutionMix());
+                data.getSubstitutionMix(), data.getSwapReversals());
     }
 
     /**

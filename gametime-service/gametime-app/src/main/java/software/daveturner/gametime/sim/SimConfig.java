@@ -46,9 +46,9 @@ public class SimConfig {
     Two kinds of constant live here, and the declaration form tells them apart:
 
       public static final       a RULE of basketball or the SHAPE of the model.
-                                Not a knob. 30 of them.
+                                Not a knob. 31 of them.
       private final + accessor  a tunable knob, bound by Spring from
-                                application-baseline.properties. 65 of them.
+                                application-baseline.properties. 66 of them.
 
     The instance fields take NO INITIALIZERS: the values exist only in the
     properties file, and a missing key fails the context at startup. Adding a
@@ -506,6 +506,8 @@ public class SimConfig {
     private final double subReentryEnergyThreshold;
     /** The closing window: the last fraction of regulation, plus all of overtime (#051 F). */
     public static final double CLOSING_WINDOW_FRACTION = 0.10;
+    /** A defensive swap is considered only within this many points either way (#054 A). */
+    public static final int DEFENSIVE_SWAP_MARGIN = 10;
     /**
      * Bench depth at an average (10) {@code rotationDepth} coach, scaled by
      * {@code rotationDepthFactor}. ⚠ The full squad is always available for forced
@@ -514,6 +516,8 @@ public class SimConfig {
     private final int baseRotationDepth;
     /** Fatigue subs are checked every this many rotation steps, counted across the game (#053 A). */
     private final int fatigueCheckInterval;
+    /** The chance per closing-window defensive step that a coach swaps in a better defender, × the coach factor (#054 B). */
+    private final double defensiveSwapProbability;
 
     // --- Foul trouble ---
     /**
@@ -1170,6 +1174,7 @@ public class SimConfig {
             @DecimalMin("0.0") @DecimalMax("100.0") double subReentryEnergyThreshold,
             @Positive int baseRotationDepth,
             @Positive int fatigueCheckInterval,
+            @DecimalMin("0.0") @DecimalMax("1.0") double defensiveSwapProbability,
             @NotNull @Size(min = 7, max = 7, message = "sim.foul-trouble-sit-probabilities must have exactly 7 entries (foul counts 0-6)") double[] foulTroubleSitProbabilities,
             @DecimalMin("0.0") double foulTroubleStarterBonus,
             @DecimalMin("0.0") double foulTroubleBenchDiscountPerSlot,
@@ -1235,6 +1240,7 @@ public class SimConfig {
         this.subReentryEnergyThreshold = subReentryEnergyThreshold;
         this.baseRotationDepth = baseRotationDepth;
         this.fatigueCheckInterval = fatigueCheckInterval;
+        this.defensiveSwapProbability = defensiveSwapProbability;
         this.foulTroubleSitProbabilities = foulTroubleSitProbabilities;
         this.foulTroubleStarterBonus = foulTroubleStarterBonus;
         this.foulTroubleBenchDiscountPerSlot = foulTroubleBenchDiscountPerSlot;
@@ -1511,6 +1517,11 @@ public class SimConfig {
         return fatigueCheckInterval;
     }
 
+    /** sim.defensive-swap-probability */
+    public double defensiveSwapProbability() {
+        return defensiveSwapProbability;
+    }
+
     /** sim.foul-trouble-sit-probabilities */
     public double[] foulTroubleSitProbabilities() {
         return foulTroubleSitProbabilities;
@@ -1609,7 +1620,7 @@ public class SimConfig {
      * <p><b>It reads {@code application-baseline.properties} — the same file, through
      * the same Spring binder, that the application context binds from.</b> That is the
      * whole point: the values exist in exactly ONE place (#035 A), so a test using this
-     * factory and a running engine can never disagree. Hard-coding the 65 values here
+     * factory and a running engine can never disagree. Hard-coding the 66 values here
      * would reintroduce precisely the second source of truth this design eliminates,
      * and every test would still pass.
      *
@@ -1624,7 +1635,7 @@ public class SimConfig {
         } catch (IOException e) {
             throw new IllegalStateException(
                     "Could not read " + BASELINE_PROFILE_RESOURCE
-                            + " — it is the only copy of the 65 profilable constants", e);
+                            + " — it is the only copy of the 66 profilable constants", e);
         }
         StandardEnvironment env = new StandardEnvironment();
         env.getPropertySources().addFirst(new PropertiesPropertySource("baseline", props));
@@ -1634,6 +1645,6 @@ public class SimConfig {
                         "Could not bind sim.* from " + BASELINE_PROFILE_RESOURCE));
     }
 
-    /** The baseline profile file — the single copy of the 65 profilable values. */
+    /** The baseline profile file — the single copy of the 66 profilable values. */
     public static final String BASELINE_PROFILE_RESOURCE = "application-baseline.properties";
 }

@@ -52,14 +52,14 @@ class RotationStateTest {
         };
     }
 
-    /** Every call: the foul-trouble roll at {@code value}, the technical and committer draws never fire. */
+    /** Every call: the foul-trouble roll at {@code value}, the technical, committer and swap draws never fire. */
     private static RandomGenerator foulRollOnly(double value) {
         return new RandomGenerator() {
             private int i;
 
             @Override
             public double nextDouble() {
-                return i++ % 3 == 0 ? value : 1.0;
+                return i++ % 4 == 0 ? value : 1.0;
             }
 
             @Override
@@ -724,20 +724,29 @@ class RotationStateTest {
         CountingRng withCandidate = new CountingRng();
         busy.advancePossession(withCandidate);
 
-        assertEquals(3, noCandidates.draws,
-                "three unconditional draws even with nobody in foul trouble "
-                        + "(foul-trouble roll + technical roll + committer draw)");
+        assertEquals(4, noCandidates.draws,
+                "four unconditional draws even with nobody in foul trouble "
+                        + "(foul-trouble roll + technical roll + committer draw + swap roll, #054 F)");
         assertEquals(withCandidate.draws, noCandidates.draws,
                 "the draw count must not depend on rotation state");
     }
 
     private static final class CountingRng implements RandomGenerator {
+        private final double value;
         private int draws;
+
+        CountingRng() {
+            this(1.0);
+        }
+
+        CountingRng(double value) {
+            this.value = value;
+        }
 
         @Override
         public double nextDouble() {
             draws++;
-            return 1.0;
+            return value;
         }
 
         @Override
@@ -858,9 +867,9 @@ class RotationStateTest {
     // ---------- §3.14a: technical fouls + ejections (decisions.md #032 B/C/F) ----------
 
     /**
-     * A generator that replays a fixed script of nextDouble() values, so the three
+     * A generator that replays a fixed script of nextDouble() values, so the four
      * unconditional draws {@code advancePossession} takes can be driven
-     * independently: [0] foul-trouble roll, [1] technical roll, [2] committer draw.
+     * independently: [0] foul-trouble roll, [1] technical roll, [2] committer draw, [3] swap roll.
      * Values past the end repeat the last entry.
      */
     private static RandomGenerator scriptedRng(double... values) {
@@ -1554,7 +1563,7 @@ class RotationStateTest {
         r.advancePossession(counting);
 
         assertEquals(2, r.drainSwaps().size());
-        assertEquals(3, counting.draws, "a fallback and a forced sub add no draw (#051 H)");
+        assertEquals(4, counting.draws, "a fallback and a forced sub add no draw (#051 H, #054 F)");
     }
 
     // ---------- §3.27: group substitutions — the check interval, every tired player at once (#053) ----------
@@ -1663,7 +1672,7 @@ class RotationStateTest {
     }
 
     @Test
-    void theDrawCountIsThreeOnAndOffACheck() {
+    void theDrawCountIsFourOnAndOffACheck() {
         List<PlayerGameState> squad = squad(4);
         RotationState r = atTheShippedInterval(squad);
         drainBelow(squad.get(0), 40.0);
@@ -1671,7 +1680,7 @@ class RotationStateTest {
         for (int step = 0; step <= baseline.fatigueCheckInterval(); step++) {
             int before = counting.draws;
             r.advancePossession(counting);
-            assertEquals(3, counting.draws - before, "three draws at step " + step + " (#051 H)");
+            assertEquals(4, counting.draws - before, "four draws at step " + step + " (#051 H, #054 F)");
             if (step == 0) {
                 drainBelow(squad.get(1), 40.0);
             }
@@ -1687,5 +1696,215 @@ class RotationStateTest {
         drainBelow(squad.get(0), 40.0);
         r.advancePossession(rng());
         assertSame(squad.get(0), onlySwap(r).out());
+    }
+
+    // ---------- §3.28: late defensive swaps (#054) ----------
+
+    /** Every call: only the swap roll, the fourth draw, at {@code value}; the other three never fire. */
+    private static RandomGenerator swapRollOnly(double value) {
+        return new RandomGenerator() {
+            private int i;
+
+            @Override
+            public double nextDouble() {
+                return i++ % 4 == 3 ? value : 1.0;
+            }
+
+            @Override
+            public long nextLong() {
+                return 0L;
+            }
+        };
+    }
+
+    private PlayerGameState defender(String id, LineupRole role, Integer order, double level, PositionEnum position) {
+        return TestPlayerFactory.createRotationPlayer(id, "T", level, role, order, 10, 10, position);
+    }
+
+    /** Starters PG SG SF PF C at 10, then a bench of a 12 SG and a 16 C (rotationOrder 1, 2). */
+    private List<PlayerGameState> defensiveSquad() {
+        List<PlayerGameState> squad = new ArrayList<>();
+        PositionEnum[] five = {PositionEnum.PG, PositionEnum.SG, PositionEnum.SF, PositionEnum.PF, PositionEnum.C};
+        for (int i = 0; i < 5; i++) {
+            squad.add(defender("S" + (i + 1), LineupRole.STARTER, null, 10.0, five[i]));
+        }
+        squad.add(defender("B1", LineupRole.ROTATION, 1, 12.0, PositionEnum.SG));
+        squad.add(defender("B2", LineupRole.ROTATION, 2, 16.0, PositionEnum.C));
+        return squad;
+    }
+
+    private CoachModifiers matchupCoach(int matchupAggressiveness) {
+        software.daveturner.gametime.model.Coach c = new software.daveturner.gametime.model.Coach();
+        c.setMatchupAggressiveness(matchupAggressiveness);
+        return CoachModifiers.from(c, config);
+    }
+
+    /** One step before the team defends, in the closing window, at the given margin and swap roll. */
+    private static List<RotationState.Swap> defendingStep(RotationState r, int margin, double roll) {
+        r.setClock(4, true, false, margin);
+        r.advancePossession(swapRollOnly(roll));
+        return r.drainSwaps();
+    }
+
+    @Test
+    void theLargestGainDefenderSharingAGroupComesOnBeforeTheTeamDefends() {
+        List<PlayerGameState> squad = defensiveSquad();
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+
+        List<RotationState.Swap> swaps = defendingStep(r, 0, 0.0);
+
+        assertEquals(1, swaps.size(), "one swap: " + swaps);
+        assertSame(squad.get(3), swaps.get(0).out(), "the C's +6 beats the SG's +2; the PF is first of the two bigs on the floor");
+        assertSame(squad.get(6), swaps.get(0).in());
+        assertEquals(PossessionEngine.DEFENSIVE_SWAP_OUTCOME, swaps.get(0).cause());
+        assertFalse(swaps.get(0).fallback());
+    }
+
+    @Test
+    void theDefenseCompositeIsTheMeanOfTheFiveDefensiveSkills() {
+        PlayerGameState p = defender("D", LineupRole.ROTATION, 1, 12.0, PositionEnum.C);
+        assertEquals(12.0, p.defenseComposite(), 1e-9);
+    }
+
+    @Test
+    void noDefensiveSwapOutsideTheClosingWindow() {
+        RotationState r = rotation(defensiveSquad(), CoachModifiers.neutral());
+        r.setClock(4, false, false, 0);
+        r.advancePossession(swapRollOnly(0.0));
+        assertTrue(r.drainSwaps().isEmpty());
+    }
+
+    @Test
+    void noDefensiveSwapBeforeTheTeamAttacks() {
+        RotationState r = rotation(defensiveSquad(), CoachModifiers.neutral());
+        r.setClock(4, true, true, 0);
+        r.advancePossession(swapRollOnly(0.0));
+        assertTrue(r.drainSwaps().isEmpty());
+    }
+
+    @Test
+    void nothingHappensOnATipStep() {
+        RotationState r = rotation(defensiveSquad(), CoachModifiers.neutral());
+        r.setClock(5, true, null, 0);
+        r.advancePossession(swapRollOnly(0.0));
+        assertTrue(r.drainSwaps().isEmpty(), "who attacks is unknown on an overtime's first step");
+    }
+
+    @Test
+    void aDefensiveSwapNeedsTheMarginWithinTenEitherWay() {
+        assertTrue(defendingStep(rotation(defensiveSquad(), CoachModifiers.neutral()), 11, 0.0).isEmpty());
+        assertTrue(defendingStep(rotation(defensiveSquad(), CoachModifiers.neutral()), -11, 0.0).isEmpty());
+        assertEquals(1, defendingStep(rotation(defensiveSquad(), CoachModifiers.neutral()), 10, 0.0).size());
+        assertEquals(1, defendingStep(rotation(defensiveSquad(), CoachModifiers.neutral()), -10, 0.0).size());
+    }
+
+    @Test
+    void aDefensiveSwapNeedsTheRollBelowTheChance() {
+        double chance = config.defensiveSwapProbability();
+        assertTrue(defendingStep(rotation(defensiveSquad(), CoachModifiers.neutral()), 0, chance).isEmpty());
+        assertEquals(1, defendingStep(rotation(defensiveSquad(), CoachModifiers.neutral()), 0, chance * 0.99).size());
+    }
+
+    @Test
+    void theCoachFactorScalesTheChance() {
+        double roll = config.defensiveSwapProbability() * 1.1;
+        assertTrue(defendingStep(rotation(defensiveSquad(), matchupCoach(10)), 0, roll).isEmpty(), "an average coach misses");
+        assertEquals(1, defendingStep(rotation(defensiveSquad(), matchupCoach(20)), 0, roll).size(),
+                "an aggressive coach (×1.2) fires on the same roll");
+        assertTrue(defendingStep(rotation(defensiveSquad(), matchupCoach(1)), 0, config.defensiveSwapProbability() * 0.95).isEmpty(),
+                "a passive coach (×0.82) misses where an average one would fire");
+    }
+
+    @Test
+    void aBetterDefenderWhoSharesNoGroupNeverComesOn() {
+        List<PlayerGameState> squad = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            squad.add(defender("S" + i, LineupRole.STARTER, null, 10.0, PositionEnum.PG));
+        }
+        squad.add(defender("B1", LineupRole.ROTATION, 1, 20.0, PositionEnum.C));
+        assertTrue(defendingStep(rotation(squad, CoachModifiers.neutral()), 0, 0.0).isEmpty(), "no match, no swap");
+    }
+
+    @Test
+    void noBetterDefenderMeansNoSwap() {
+        assertTrue(defendingStep(rotation(squad(4), CoachModifiers.neutral()), 0, 0.0).isEmpty());
+    }
+
+    @Test
+    void aDefensiveSwapDrawsOnlyFromTheRotationDepthWindow() {
+        List<PlayerGameState> squad = squad(6);
+        squad.set(10, defender("B6", LineupRole.ROTATION, 6, 20.0, null));
+        assertTrue(defendingStep(rotation(squad, coachMods(10, 10)), 0, 0.0).isEmpty(),
+                "the deepest bench player is outside the window");
+    }
+
+    @Test
+    void aPlayerHeldForFoulsIsEligibleInTheWindow() {
+        List<PlayerGameState> squad = defensiveSquad();
+        squad.get(6).holdThroughPeriod(4);
+        List<RotationState.Swap> swaps = defendingStep(rotation(squad, CoachModifiers.neutral()), 0, 0.0);
+        assertSame(squad.get(6), swaps.get(0).in());
+    }
+
+    @Test
+    void theDefenderStaysOnWhileTheTeamDefendsAndGoesBackOffBeforeItAttacks() {
+        List<PlayerGameState> squad = defensiveSquad();
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        defendingStep(r, 0, 0.0);
+
+        assertTrue(defendingStep(r, 0, 0.0).isEmpty(), "defending again: the defender stays, no second swap");
+
+        r.setClock(4, true, true, 30);
+        r.advancePossession(swapRollOnly(1.0));
+        RotationState.Swap back = onlySwap(r);
+        assertSame(squad.get(6), back.out());
+        assertSame(squad.get(3), back.in(), "the player he replaced returns, the margin and the roll ignored");
+        assertEquals(PossessionEngine.OFFENSIVE_SWAP_OUTCOME, back.cause());
+    }
+
+    @Test
+    void aFouledOutDefenderDropsTheSwap() {
+        List<PlayerGameState> squad = defensiveSquad();
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        defendingStep(r, 0, 0.0);
+        foul(squad.get(6), 6);
+
+        r.setClock(4, true, true, 0);
+        r.advancePossession(swapRollOnly(1.0));
+
+        RotationState.Swap forced = onlySwap(r);
+        assertEquals(PossessionEngine.FOULED_OUT_OUTCOME, forced.cause());
+        assertSame(squad.get(3), forced.in(), "the forced sub brings the original back by the group rule");
+        r.setClock(4, true, true, 0);
+        r.advancePossession(swapRollOnly(1.0));
+        assertTrue(r.drainSwaps().isEmpty(), "the pair is broken: nothing to swap back");
+    }
+
+    @Test
+    void aDisqualifiedOriginalDropsTheSwap() {
+        List<PlayerGameState> squad = defensiveSquad();
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        defendingStep(r, 0, 0.0);
+        foul(squad.get(3), 6);
+
+        r.setClock(4, true, true, 0);
+        r.advancePossession(swapRollOnly(1.0));
+
+        assertTrue(r.drainSwaps().isEmpty(), "he cannot return, so the defender stays on");
+        assertTrue(r.onFloor().contains(squad.get(6)));
+    }
+
+    @Test
+    void theDrawCountIsFourOnEveryDefensiveSwapPath() {
+        List<PlayerGameState> squad = defensiveSquad();
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        Boolean[] attacks = {null, false, false, true, true};
+        boolean[] closing = {true, true, true, true, false};
+        for (int step = 0; step < attacks.length; step++) {
+            CountingRng counting = new CountingRng(0.0);
+            r.setClock(4, closing[step], attacks[step], 0);
+            r.advancePossession(counting);
+            assertEquals(4, counting.draws, "four draws at step " + step + " (#054 F)");
+        }
     }
 }

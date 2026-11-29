@@ -4,10 +4,10 @@ Tactical task list for the **current phase only**. For the phased roadmap and wh
 shipped, see [roadmap.md](roadmap.md). Chores and parked ideas live in beads (`bd list`);
 deferred *gameplay* scope lives in roadmap.md's phase bullets.
 
-Current focus: **§3.28 — late defensive swaps, EXECUTE-READY (2026-11).** The sixth
-sub-phase of the Phase 3 revisit; the design pass resolved as [decisions.md](decisions.md)
-**#054** (`gametime-zii`). **Next session: execution.** This page is rewritten when §3.28
-closes.
+Current focus: **§3.28 — late defensive swaps, EXECUTED (2026-11).** The sixth sub-phase
+of the Phase 3 revisit, [decisions.md](decisions.md) **#054**. **Next session: the next design
+pass** (`gametime-nj4` is what holds this rule's count down; `gametime-zcv` keeps the other
+strategic swaps). This page is rewritten then.
 
 **The problem, in one line:** real coaches swap a defender in for one possession and back
 out again late in close games, a footprint of 0.052 quick in-out reversals per minute in the
@@ -315,7 +315,7 @@ Pointers only; the reasoning lives at the destination.
   -DcalibrationSeed=NNNN` and judge the 5-seed mean. **Re-run after any `SimConfig`
   change.** The sim profile comes from the environment, `SPRING_PROFILES_ACTIVE=local,baseline`;
   the `-D` form does not reach the forked Surefire JVM. `baseline` must always be in the list
-  (it carries all 65 tunables), and **order is positional**: putting it last lets it win and
+  (it carries all 66 tunables), and **order is positional**: putting it last lets it win and
   silently neutralizes an era profile. The report's effective-config dump catches that.
 - **Do not touch `MAX_OFFENSIVE_RETENTIONS_PER_POSSESSION`'s baseline value** without its
   own recalibration pass (#034 B).

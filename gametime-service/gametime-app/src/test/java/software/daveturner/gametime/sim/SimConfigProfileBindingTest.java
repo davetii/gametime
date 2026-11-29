@@ -45,7 +45,7 @@ class SimConfigProfileBindingTest {
             // same mechanic is the TUNABLE sim.offensive-rebounder-shot-weight beside it.
             // No properties line, by the same double-value argument as the lean above.
             "OFFENSIVE_REBOUNDER_ASSIST_LEAN",
-            // model machinery (18)
+            // model machinery (19)
             "SCALE_AVG", "MAX_ENERGY", "PROB_FLOOR", "PROB_CEILING", "SENSITIVITY",
             "FT_SENSITIVITY", "BLOCK_SENSITIVITY", "REBOUND_FOUL_SENSITIVITY",
             "AND_ONE_SENSITIVITY", "TO_CAUSE_SENSITIVITY", "COACH_SENSITIVITY",
@@ -53,13 +53,15 @@ class SimConfigProfileBindingTest {
             "ENDURANCE_DRAIN_SENSITIVITY", "FOUL_TROUBLE_VALUE_SENSITIVITY",
             // #051 F: the closing window's definition, not a knob.
             "CLOSING_WINDOW_FRACTION",
+            // #054 A: the margin a late defensive swap is considered within, a user call.
+            "DEFENSIVE_SWAP_MARGIN",
             // §3.17 (#040 J): shot-mix machinery, NOT a tunable — the shares are
             // (sim.shot-share-*), this is how hard a player's skill bends them.
             "SHOT_MIX_SENSITIVITY",
             // measured (1)
             "PERSONAL_FOULS_PER_TEAM_GAME");
 
-    private static final int EXPECTED_TUNABLE = 65;
+    private static final int EXPECTED_TUNABLE = 66;
 
     /** Every tunable field is final and takes its value only from the properties file. */
     @Test

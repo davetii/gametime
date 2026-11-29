@@ -77,6 +77,17 @@ energy ascending (ties by squad index), against ONE pool
 takes replacementFor(him, what is left) if fresher, and
 the swaps are recorded in that order. Forced and foul-
 trouble subs still run every step. No RNG.
+§3.28 (#054): setClock also carries who attacks this
+step (null on a tip step: Q1's first, each OT's first;
+Q2-Q4's first is the arrow) and the team's own margin,
+both read before any draw. After the fatigue check, in
+the closing window: a live swap (defender on, replaced
+player benched and eligible) is undone before the team
+attacks; else, before it defends, |margin| <= 10 and the
+4th draw < defensive-swap-probability x f(matchupAggr.),
+take max over (out on floor, in eligible(softBench())
+sharing a group) of defComp(in) - defComp(out), if > 0;
+defComp = mean(indDef, rimProt, contest, steal, defReb).
 
 ### §3.7 blocked shots (decisions.md #025)
 BLOCKED? is one leg of a three-way MAKE/MISS/BLOCK draw inside

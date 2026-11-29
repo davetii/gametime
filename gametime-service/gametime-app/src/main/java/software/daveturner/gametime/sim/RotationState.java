@@ -17,7 +17,7 @@ import java.util.random.RandomGenerator;
  * made the substitution check deterministic and RNG-free on purpose. §3.13's
  * foul-trouble sub is a coaching <i>judgement</i> rather than a state trigger, so
  * {@link #advancePossession(RandomGenerator)} now takes a {@link RandomGenerator}
- * and consumes <b>exactly one draw per call</b>, taken unconditionally at a fixed
+ * and consumes <b>a fixed four draws per call</b> (#054 F), taken unconditionally at a fixed
  * point so the stream never forks on rotation state. Everything else here is still
  * state-derived (energy, fouls, the coach's rotation factors), and the step still
  * emits no {@link GameData} events: it records its swaps and {@link PossessionEngine}
@@ -45,6 +45,11 @@ public class RotationState {
     private boolean closingWindow;
     /** Rotation steps taken this game; fatigue subs run when it is a multiple of the check interval (#053 A). */
     private int steps;
+    /** Whether this team attacks in the coming step, null on a tip step; and its margin before it (#054 C). */
+    private Boolean attacksNext;
+    private int margin;
+    /** The live defensive swap: out is the player taken off, in the defender (#054 E). */
+    private Swap defensiveSwap;
 
     /** One substitution: who left, who came in, why (#050 B), and whether nobody in the pool shared a group (#052 C). */
     record Swap(PlayerGameState out, PlayerGameState in, String cause, boolean fallback) { }
@@ -77,8 +82,15 @@ public class RotationState {
 
     /** Set by the engine before each step: the period, and whether the step is in the closing window (#051 F). */
     void setClock(int period, boolean closingWindow) {
+        setClock(period, closingWindow, null, 0);
+    }
+
+    /** As above, plus whether this team attacks in the coming step (null if unknown) and its margin (#054 C). */
+    void setClock(int period, boolean closingWindow, Boolean attacksNext, int margin) {
         this.period = period;
         this.closingWindow = closingWindow;
+        this.attacksNext = attacksNext;
+        this.margin = margin;
     }
 
     /** The current on-floor five (always exactly 5). */
@@ -127,6 +139,7 @@ public class RotationState {
      *   <li><b>soft/preference</b> — {@link #runFoulTroubleSub} (§3.13, #031 B; #051 D–F)</li>
      *   <li><b>fatigue</b> — {@link #runFatigueSubs()} (§3.5 Decisions C/D), only at a
      *       check: every {@code sim.fatigue-check-interval} steps, counted across the game (#053 A)</li>
+     *   <li><b>defensive swap</b> — {@link #runDefensiveSwap}, closing window only (#054)</li>
      * </ol>
      * §3.14a's ejections extend tier 1, not a fourth path (#031 H) — an ejected
      * player is filtered by {@link #eligible} exactly as a fouled-out one is, and
@@ -169,7 +182,8 @@ public class RotationState {
      * even though it is used only on a hit (~0.35% of calls). Drawing it
      * unconditionally costs one {@code nextDouble()} and buys a flat, state-
      * independent draw count. Note this changes the count per call from <b>one to
-     * three</b>, which re-baselines any seed-pinned stream expectation.
+     * three</b>, which re-baselines any seed-pinned stream expectation. #054 F adds a
+     * fourth, the defensive-swap roll, directly after the committer draw.
      */
     public PlayerGameState advancePossession(RandomGenerator rng) {
         for (PlayerGameState p : onFloor) {
@@ -181,6 +195,7 @@ public class RotationState {
         double foulTroubleRoll = rng.nextDouble();
         double technicalRoll = rng.nextDouble();
         double committerRoll = rng.nextDouble();
+        double swapRoll = rng.nextDouble();
         PlayerGameState technicalCommitter =
                 resolveTechnicalFoul(technicalRoll, committerRoll);
         replaceFouledOut();
@@ -188,6 +203,7 @@ public class RotationState {
         if (steps++ % config.fatigueCheckInterval() == 0) {
             runFatigueSubs();
         }
+        runDefensiveSwap(swapRoll);
         return technicalCommitter;
     }
 
@@ -382,6 +398,61 @@ public class RotationState {
                 rested.remove(replacement.player());
             }
         }
+    }
+
+    /**
+     * The late defensive swap (#054 A, D, E): in the closing window, when who attacks next is
+     * known, a live swap is undone before the team attacks; with none live, before it defends
+     * within the margin, the roll may bring on the largest-gain better defender who shares a
+     * group with the player he replaces. A swap broken by another sub is dropped.
+     */
+    private void runDefensiveSwap(double roll) {
+        if (!closingWindow || attacksNext == null) {
+            return;
+        }
+        if (defensiveSwap != null && !isLive(defensiveSwap)) {
+            defensiveSwap = null;
+        }
+        if (defensiveSwap != null) {
+            if (attacksNext) {
+                swap(onFloor.indexOf(defensiveSwap.in()), new Replacement(defensiveSwap.out(), false),
+                        PossessionEngine.OFFENSIVE_SWAP_OUTCOME);
+                defensiveSwap = null;
+            }
+            return;
+        }
+        if (attacksNext
+                || Math.abs(margin) > SimConfig.DEFENSIVE_SWAP_MARGIN
+                || roll >= config.defensiveSwapProbability() * modifiers.matchupAggressivenessFactor()) {
+            return;
+        }
+        PlayerGameState out = null;
+        PlayerGameState in = null;
+        double bestGain = 0.0;
+        List<PlayerGameState> pool = eligible(softBench());
+        for (PlayerGameState onCourt : onFloor) {
+            if (isDisqualified(onCourt)) {
+                continue;
+            }
+            for (PlayerGameState candidate : pool) {
+                double gain = candidate.defenseComposite() - onCourt.defenseComposite();
+                if (candidate.sharesGroupWith(onCourt) && gain > bestGain) {
+                    bestGain = gain;
+                    out = onCourt;
+                    in = candidate;
+                }
+            }
+        }
+        if (out == null) {
+            return;
+        }
+        swap(onFloor.indexOf(out), new Replacement(in, false), PossessionEngine.DEFENSIVE_SWAP_OUTCOME);
+        defensiveSwap = new Swap(out, in, PossessionEngine.DEFENSIVE_SWAP_OUTCOME, false);
+    }
+
+    /** The defender still on, the player he replaced on the bench and eligible (#054 E). */
+    private boolean isLive(Swap swap) {
+        return onFloor.contains(swap.in()) && !onFloor.contains(swap.out()) && !isDisqualified(swap.out());
     }
 
     // §3.20: mark before the swap completes — a sub may score on this very possession (PlayerGameState.tookFloor).

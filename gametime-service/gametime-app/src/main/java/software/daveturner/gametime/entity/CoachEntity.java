@@ -41,6 +41,10 @@ public class CoachEntity {
     @JdbcTypeCode(SqlTypes.SMALLINT)
     private Integer substitutionAggressiveness;
 
+    @Column(name = "matchup_aggressiveness")
+    @JdbcTypeCode(SqlTypes.SMALLINT)
+    private Integer matchupAggressiveness;
+
     @JsonBackReference
     @OneToOne(cascade = CascadeType.ALL, mappedBy = "coach")
     private TeamEntity team;

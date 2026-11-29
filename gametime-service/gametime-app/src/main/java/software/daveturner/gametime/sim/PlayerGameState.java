@@ -362,6 +362,11 @@ public class PlayerGameState {
         return (individualDefense + rimProtection + defenseRebound + offense + offense) / 5.0;
     }
 
+    /** The mean of the five defensive skills, for the late defensive swap (#054 D). Derived, never stored. */
+    public double defenseComposite() {
+        return (individualDefense + rimProtection + shotContest + stealing + defenseRebound) / 5.0;
+    }
+
     /**
      * §3.5 (Decision B): the fatigue multiplier over this player's skills, from
      * currentEnergy. Full energy ⇒ ×1.0, declining modestly as energy drops.
