@@ -286,6 +286,7 @@ public class EntityMapper {
         coach.setDefensiveScheme(coachEntity.getDefensiveScheme());
         coach.setRotationDepth(coachEntity.getRotationDepth());
         coach.setSubstitutionAggressiveness(coachEntity.getSubstitutionAggressiveness());
+        coach.setMatchupAggressiveness(coachEntity.getMatchupAggressiveness());
         return coach;
     }
 }

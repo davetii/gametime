@@ -354,6 +354,7 @@ class CalibrationHarness {
         agg.onFloorFatigueFactorSum += result.getOnFloorFatigueFactorSum();
         agg.onFloorSamples += result.getOnFloorSamples();
         agg.substitutionMix = agg.substitutionMix.plus(result.getSubstitutionMix());
+        agg.swapReversals = agg.swapReversals.plus(result.getSwapReversals());
 
         // §3.10 (decisions.md #028 E): §3.10 is NOT free — bonus FTs add points that
         // do not exist today — so the new FT source must be VISIBLE before any
@@ -697,6 +698,7 @@ class CalibrationHarness {
         double onFloorEnergySum, onFloorFatigueFactorSum;
         long onFloorSamples;
         SubstitutionMix substitutionMix = SubstitutionMix.NONE;
+        SwapReversals swapReversals = SwapReversals.NONE;
 
         // §3.10 (#028 E): fouls by kind, per-team-period foul load, and the
         // bonus-FT share — the instrument for the recalibration pass.
@@ -1204,7 +1206,9 @@ class CalibrationHarness {
                     java.util.stream.Stream.of(PossessionEngine.FATIGUE_OUTCOME,
                                     PossessionEngine.FOUL_TROUBLE_OUTCOME,
                                     PossessionEngine.FOULED_OUT_OUTCOME,
-                                    PossessionEngine.EJECTED_OUTCOME)
+                                    PossessionEngine.EJECTED_OUTCOME,
+                                    PossessionEngine.DEFENSIVE_SWAP_OUTCOME,
+                                    PossessionEngine.OFFENSIVE_SWAP_OUTCOME)
                             .map(c -> String.format("%s %.2f", c, checkOutCauses.getOrDefault(c, 0L) / tg))
                             .collect(java.util.stream.Collectors.joining(" · ")));
             System.out.printf("  Stint length (min):      %.2f  (starters %.2f · bench %.2f; ballpark ~6.9; starters 7.5, bench 5.7 — ESPN pbp 2025-26)%n",
@@ -1227,6 +1231,12 @@ class CalibrationHarness {
             System.out.printf("  Late ratio:              %.2f  (closing-window moments per step ÷ the game's; no target)%n",
                     (mix.closingMoments() / (double) Math.max(1, mix.closingSteps()))
                             / (mix.moments() / (double) Math.max(1, mix.steps())));
+            SwapReversals rev = swapReversals;
+            System.out.printf("  Reversals / team-min:    %.4f late (%.3f / tg) · %.4f elsewhere  (A out for B, B out for A within 60 s;"
+                            + " ballpark ~0.052 late / ~0.008 elsewhere — ESPN pbp 2025-26)%n",
+                    rev.late() / Math.max(1e-9, rev.lateTeamSeconds() / 60.0),
+                    rev.late() / tg,
+                    rev.elsewhere() / Math.max(1e-9, rev.elsewhereTeamSeconds() / 60.0));
 
             printEffectiveConfig(config, activeProfiles);
             System.out.println("========================================================");

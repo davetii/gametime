@@ -90,7 +90,7 @@ constraints behind it.
 
 | # | Resolver | Decides | On a hit |
 |---|---|---|---|
-| 0 | `RotationState.advancePossession()` — both teams | energy drain/recover, technical roll, forced removal of fouled-out or ejected players, foul-trouble sub, fatigue sub | technical: a `FOUL` + 1 `FREE_THROW`, emitted by `PossessionEngine` |
+| 0 | `RotationState.advancePossession()` — both teams | energy drain/recover, technical roll, forced removal of fouled-out or ejected players, foul-trouble sub, fatigue sub, defensive swap | technical: a `FOUL` + 1 `FREE_THROW`, emitted by `PossessionEngine` |
 | 1 | `ShotSelector` | the shooter, then the shot type | — |
 | 2 | `TurnoverResolver` | turnover, then one of nine causes | possession ends. A charge also emits a `FOUL` and charges a personal foul |
 | 3 | `FoulResolver.isFoul` | a foul that stops the shot (no basket); then flagrant?; then non-shooting? | free throws and the possession ends — except a flagrant (2 FTs, offense **retains**) and a non-shooting foul (2 bonus FTs in the penalty, none outside it) |
@@ -169,10 +169,10 @@ the tiers. What it does not carry:
   technicals, or one flagrant-2 each read a monotonic counter. All three pass through one
   filter (`RotationState.isDisqualified`) behind the single `eligible(...)` gate every
   candidate pool uses.
-- **`advancePossession()` consumes exactly three RNG draws per call**: the foul-trouble
-  sit roll, the technical roll, and the technical's committer draw. All are taken
-  unconditionally at a fixed point (the committer draw even when discarded), so the seed
-  stream never forks on rotation state. The step is reproducible from the seed but not
+- **`advancePossession()` consumes exactly four RNG draws per call**: the foul-trouble
+  sit roll, the technical roll, the technical's committer draw, and the defensive-swap
+  roll. All are taken unconditionally at a fixed point (each even when unread), so the
+  seed stream never forks on rotation state. The step is reproducible from the seed but not
   RNG-free.
 - **Who comes in** is the same rule on every path (fatigue, foul trouble, foul-out,
   ejection), applied inside that path's pool. Positions fall into three groups: guards
@@ -199,8 +199,8 @@ the tiers. What it does not carry:
 
 ### Foul-trouble sub
 
-Sequenced between the forced removal and the fatigue sub; the engine's one strategic
-substitution.
+Sequenced between the forced removal and the fatigue sub; one of the engine's two strategic
+substitutions (the other is the defensive swap).
 
 - **Decided once per new foul**: the candidate is the most foul-troubled on-floor player
   with a foul the rule has not yet judged. The decision is used up before the roll is read,
@@ -224,6 +224,28 @@ substitution.
 - **The forced removal ignores all of this**: a fouled-out or ejected player is replaced at
   once from the whole bench, by the group rule over all of it, and by a held, under-rested
   or cross-group player if that is who is eligible.
+
+### Defensive swap
+
+Checked every step of the closing window, after the fatigue check.
+
+- **Who attacks next is known before the step** on every step but a tip step (the opening
+  tip, and each overtime's first step), because possessions strictly alternate and Q2–Q4
+  open on the arrow. On a tip step nothing happens. The engine also hands the rotation its
+  team's margin before the step. Neither costs a draw.
+- **Before the team defends**, within `SimConfig.DEFENSIVE_SWAP_MARGIN` points either way,
+  the swap roll fires below `sim.defensive-swap-probability` × the coach's
+  `matchupAggressiveness` factor. Over every eligible on-floor player and every eligible
+  bench player in the `rotationDepth` window who shares a position group with him, the pair
+  with the largest gain in the defense composite (the mean of `individualDefense`,
+  `rimProtection`, `shotContest`, `stealing` and `defenseRebound`) swaps, if the gain is
+  positive. Ties go to the first on-floor player, then squad order. There is no rest bar and
+  no fallback: no match, no swap.
+- **Before the team attacks**, a live swap is undone: the defender goes off and the player
+  he replaced returns, with no roll and whatever the margin. While the team keeps
+  defending, the defender stays on. Only one swap is live at a time.
+- **Another sub breaks it**: if the defender has left the floor, or the replaced player has
+  returned or been disqualified, the swap is dropped and nothing swaps back.
 
 ### Technical fouls
 

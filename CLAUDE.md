@@ -124,7 +124,7 @@ gametime-service/      Multi-module Maven (Spring Boot 4.1.2)
   gametime-tools/      Build-time tools: generates docs/constants.md (no dependency on gametime-app)
 ```
 
-**Current state:** §3.27, group substitutions (#053), is the latest engine sub-phase —
+**Current state:** §3.28, late defensive swaps (#054), is the latest engine sub-phase —
 **not the last** (see Part 1). Phase 4 (#045, statistics) has shipped; §3.23 opened the
 Phase 3 revisit, and its next design pass is up.
 
@@ -239,7 +239,7 @@ mvn spring-boot:run -pl gametime-app
   `SimConfig.baseline()`.
 - **The tunable count lives in FOUR places that move together**: the header comment,
   `baseline()`'s javadoc, its error message, and `SimConfigProfileBindingTest.EXPECTED_TUNABLE`.
-  Currently **65 tunables / 30 statics**.
+  Currently **66 tunables / 31 statics**.
 - **Changing a `SimConfig` constant or a `sim.*` property means regenerating
   `docs/constants.md`**, or `mvn install` fails (`ConstantsReferenceUpToDateTest`). Any edit
   that shifts SimConfig's line numbers counts too — the statics link to their lines. From

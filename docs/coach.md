@@ -7,11 +7,11 @@ the players would do; he does not override it.
 
 ## Attributes
 
-Five continuous attributes on `CoachEntity`, **1–20 with average 10**, the same scale as
+Six continuous attributes on `CoachEntity`, **1–20 with average 10**, the same scale as
 player attributes ([player.md](player.md)). The model is never categorical; any display
-archetype ("modern offense") is derived on read from the numbers. Seeded in `coach.csv`
-(40 coaches sampled around 10) and mapped through `EntityMapper`; they are exposed on every
-`Team` payload.
+archetype ("modern offense") is derived on read from the numbers. Seeded for 40 coaches
+sampled around 10 (`coach.csv` holds the first five; `matchupAggressiveness` is set by its
+own changeset) and mapped through `EntityMapper`; they are exposed on every `Team` payload.
 
 | Attribute | Drives | Read by |
 |---|---|---|
@@ -20,6 +20,7 @@ archetype ("modern offense") is derived on read from the numbers. Seeded in `coa
 | **defensiveScheme** | Defensive pressure on turnovers and fouls | `TurnoverResolver`, `FoulResolver` |
 | **rotationDepth** | How far down the bench queue substitutions may reach | `RotationState` |
 | **substitutionAggressiveness** | How early a tired player is pulled; foul-trouble sit chance | `RotationState` |
+| **matchupAggressiveness** | How readily a better defender is swapped in late in a close game | `RotationState` |
 
 ## Effects
 
@@ -29,7 +30,7 @@ Every effect is the avg-10 deviation multiplier, the same form the skill system 
 f(attr) = 1 + COACH_SENSITIVITY × (attr − 10) / 10
 ```
 
-So an attribute of 10 is ×1.0 (no effect). The five factors are held in `CoachModifiers`
+So an attribute of 10 is ×1.0 (no effect). The six factors are held in `CoachModifiers`
 (neutral when a team has no coach) and reach the engine through `TeamContext`.
 
 ```
@@ -38,6 +39,7 @@ baseShotMix   × f(offensiveScheme)         → THREE vs. mid-range share
 basePressure  × f(defensiveScheme)         → turnover / foul pressure
 baseDepth     × f(rotationDepth)           → bench slots a substitution may draw from
 subThreshold  × f(substitutionAggr.)       → energy at which a tired player is pulled
+swapChance    × f(matchupAggr.)            → late defensive-swap chance per defensive step
 ```
 
 Rules to know before tuning:
@@ -79,7 +81,11 @@ Rules to know before tuning:
   whole bench.
 - **No coach attribute moves the re-entry threshold** (`sim.sub-reentry-energy-threshold`)
   or the closing window: a benched player returns once rested, whoever coaches him.
-- **A single `COACH_SENSITIVITY` serves all five effects.** It splits per-effect only if
+- **`matchupAggressiveness` scales a chance, not who comes in.** In the closing window,
+  within `SimConfig.DEFENSIVE_SWAP_MARGIN` points, each step before his team defends rolls
+  `sim.defensive-swap-probability` × the factor; who comes in, and the swap back before the
+  team attacks, are the same for every coach ([game.md](game.md) *Defensive swap*).
+- **A single `COACH_SENSITIVITY` serves all six effects.** It splits per-effect only if
   one knob cannot fit them all.
 
 `rotationOrder` (the bench depth chart) is the roster's contribution
@@ -92,7 +98,8 @@ in the window who shares a position group with the one going out, else the fresh
 
 - **`playerDevelopment`** (the rate players improve under this coach). It bends a season,
   not a possession, so it lands with Phase 6 progression rather than as a latent column.
-- In-game adjustments, timeout usage, matchup targeting and clutch-time tweaks.
+- In-game adjustments, timeout usage, clutch-time tweaks, and matchup targeting beyond the
+  late defensive swap (offensive swaps, going small, closing lineups).
 - A coach's temperament has no influence on technicals or flagrants (see above).
 
 ## Open questions

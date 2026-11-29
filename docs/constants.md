@@ -10,7 +10,7 @@
 >
 > Sources: [SimConfig.java](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java) · [application-baseline.properties](../gametime-service/gametime-app/src/main/resources/application-baseline.properties) · [application-nineties.properties](../gametime-service/gametime-app/src/main/resources/application-nineties.properties)
 >
-> **65 tunables / 30 statics.**
+> **66 tunables / 31 statics.**
 
 ## Tunables
 
@@ -99,6 +99,7 @@
 | `sim.sub-reentry-energy-threshold` | `subReentryEnergyThreshold()` | double | `95.0` |  | [0.0, 100.0] |
 | `sim.base-rotation-depth` | `baseRotationDepth()` | int | `4` |  | > 0 |
 | `sim.fatigue-check-interval` | `fatigueCheckInterval()` | int | `7` |  | > 0 |
+| `sim.defensive-swap-probability` | `defensiveSwapProbability()` | double | `0.025` |  | [0.0, 1.0] |
 | `sim.foul-trouble-sit-probabilities` | `foulTroubleSitProbabilities()` | double[] | `0.0,0.0,0.0,0.120,0.500,0.900,0.0` |  | exactly 7 entries |
 | `sim.foul-trouble-starter-bonus` | `foulTroubleStarterBonus()` | double | `0.15` |  | ≥ 0.0 |
 | `sim.foul-trouble-bench-discount-per-slot` | `foulTroubleBenchDiscountPerSlot()` | double | `0.05` |  | ≥ 0.0 |
@@ -194,48 +195,49 @@
 | `MAX_ENERGY` | double | `100.0` | [SimConfig.java:480](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L480) |
 | `ENDURANCE_DRAIN_SENSITIVITY` | double | `0.6` | [SimConfig.java:487](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L487) |
 | `CLOSING_WINDOW_FRACTION` | double | `0.10` | [SimConfig.java:508](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L508) |
+| `DEFENSIVE_SWAP_MARGIN` | int | `10` | [SimConfig.java:510](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L510) |
 
 ### Foul trouble
 
 | name | type | value | source |
 |---|---|---|---|
-| `FOUL_TROUBLE_VALUE_SENSITIVITY` | double | `0.55` | [SimConfig.java:560](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L560) |
+| `FOUL_TROUBLE_VALUE_SENSITIVITY` | double | `0.55` | [SimConfig.java:564](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L564) |
 
 ### Technical fouls
 
 | name | type | value | source |
 |---|---|---|---|
-| `TECHNICAL_EJECTION_LIMIT` | int | `2` | [SimConfig.java:608](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L608) |
-| `TECHNICAL_FREE_THROWS` | int | `1` | [SimConfig.java:616](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L616) |
+| `TECHNICAL_EJECTION_LIMIT` | int | `2` | [SimConfig.java:612](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L612) |
+| `TECHNICAL_FREE_THROWS` | int | `1` | [SimConfig.java:620](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L620) |
 
 ### Shot mix
 
 | name | type | value | source |
 |---|---|---|---|
-| `SHOT_MIX_SENSITIVITY` | double | `0.5` | [SimConfig.java:739](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L739) |
+| `SHOT_MIX_SENSITIVITY` | double | `0.5` | [SimConfig.java:743](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L743) |
 
 ### Flagrant rules
 
 | name | type | value | source |
 |---|---|---|---|
-| `FLAGRANT_EJECTION_LIMIT` | int | `1` | [SimConfig.java:750](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L750) |
-| `FLAGRANT_FREE_THROWS` | int | `2` | [SimConfig.java:763](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L763) |
-| `PERSONAL_FOULS_PER_TEAM_GAME` | double | `19.08` | [SimConfig.java:792](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L792) |
+| `FLAGRANT_EJECTION_LIMIT` | int | `1` | [SimConfig.java:754](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L754) |
+| `FLAGRANT_FREE_THROWS` | int | `2` | [SimConfig.java:767](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L767) |
+| `PERSONAL_FOULS_PER_TEAM_GAME` | double | `19.08` | [SimConfig.java:796](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L796) |
 
 ### Assists
 
 | name | type | value | source |
 |---|---|---|---|
-| `ASSIST_SENSITIVITY` | double | `0.30` | [SimConfig.java:800](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L800) |
+| `ASSIST_SENSITIVITY` | double | `0.30` | [SimConfig.java:804](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L804) |
 
 ### Coach effects on shot-making and efficiency
 
 | name | type | value | source |
 |---|---|---|---|
-| `ACUMEN_SENSITIVITY` | double | `0.05` | [SimConfig.java:807](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L807) |
-| `TEAM_EFFICIENCY_SENSITIVITY` | double | `0.08` | [SimConfig.java:812](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L812) |
+| `ACUMEN_SENSITIVITY` | double | `0.05` | [SimConfig.java:811](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L811) |
+| `TEAM_EFFICIENCY_SENSITIVITY` | double | `0.08` | [SimConfig.java:816](../gametime-service/gametime-app/src/main/java/software/daveturner/gametime/sim/SimConfig.java#L816) |
 
 ## Profiles
 
-- `baseline`: all 65 tunables
-- `nineties`: overrides 15 of 65 tunables
+- `baseline`: all 66 tunables
+- `nineties`: overrides 15 of 66 tunables

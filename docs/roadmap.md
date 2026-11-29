@@ -2,7 +2,7 @@
 
 Basketball simulation game — 40-team league with attribute-driven gameplay, season management, and a React frontend.
 
-_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.27 group substitutions has shipped (#053); the next design pass is up._
+_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.28 late defensive swaps is designed (#054); its execution is up._
 
 ## What Exists Today
 
@@ -123,6 +123,11 @@ confusion.
   subs are checked every 7 steps with no cap, so players tired together go out together.
   Grouped subs 1.6% → 59% against a real 57%, subs 31.25 on target. No seeded test
   re-baselined. Slot 1 unmoved (37.0): `gametime-asb`.
+- [x] **§3.28 Late defensive swaps** *(2026-11, [decisions.md](decisions.md) #054)*: in a
+  close closing window a coach swaps in a better defender before his team defends and back
+  before it attacks. 0.032 swaps per team-game; reversals 0.0085/min late against a real
+  0.052, low because late games are rarely close (`gametime-nj4`). Guard rails within noise
+  of a draw-only control; no seeded test re-baselined.
 - **Candidates** are the engine and calibration beads (`bd list --label engine`,
   `bd list --status deferred --label idea`). Its design pass picks which become sub-phases.
 - **Not a Phase 5 gate by default.** The design pass decides what must land before season

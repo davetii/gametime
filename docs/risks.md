@@ -112,16 +112,17 @@ skill from 4 to 16, opponent FG% swings **79.8% → 16.2%**, a 63-point spread a
 NBA team-defense spread of about 5 points. Forced turnovers swing 2.3 → 36.9 over the same
 range.
 
-**Why it has never been caught is structural, and it is the actual risk:** `CalibrationHarness`
-runs `teamOf5(id, 10)`, average against average. Every target in `calibration.md` is measured
-at a single point at the midpoint of the response curve, where the numbers are correct. Every
-calibration pass has tuned the intercept and none has tested the slope. A green harness says
-nothing about it.
+**Why it has never been caught is structural, and it is the actual risk:** every target in
+`calibration.md` is a league-wide mean, read at the middle of the response curve where the
+numbers are correct. Every calibration pass has tuned the intercept and none has tested the
+slope. A green harness says nothing about it.
 
-**Why it is latent.** Nothing today consumes the slope, since games are simulated between
-rosters the harness makes identical. **Phase 5 will expose it**: season play puts real skill
-spread against real spread, good teams beat bad teams by impossible margins, and the symptom
-looks like a standings or scheduling bug that does not point back here.
+**It is no longer latent.** The harness plays the seeded league, not identical rosters, and
+its late games are lopsided: only about 9.5% of closing-window possessions have the score within
+5 points (16.5% within 10). A close-game rule therefore fires at a fraction of its real rate.
+**Phase 5 makes it worse**: standings put real skill spread against real spread, good teams beat
+bad teams by impossible margins, and the symptom looks like a standings or scheduling bug that
+does not point back here.
 
 **Mitigation.** It is a tuning problem, not a rebuild: the suspects are the global
 `SimConfig.SENSITIVITY` (0.5) and the per-contest sensitivities. It needs an **instrument
@@ -129,6 +130,6 @@ first**, a harness mode that runs a skill ladder and reports the response curve,
 current report cannot display a slope. Do not re-tune against the average-vs-average rows:
 they are landed and flattening the slope would not move them.
 
-**Status**: not scheduled, not a gate on Phase 3, and it **should** be a gate on Phase 5.
+**Status**: an engine sub-phase candidate, `gametime-nj4`. It **should** be a gate on Phase 5;
 `roadmap.md`'s Phase 5 carries a pointer so its design pass sees this before standings exist
 to be confused by.

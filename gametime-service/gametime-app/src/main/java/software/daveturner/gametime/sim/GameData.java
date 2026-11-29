@@ -31,6 +31,12 @@ public class GameData {
     private double onFloorFatigueFactorSum;
     private long onFloorSamples;
     private SubstitutionMix substitutionMix = SubstitutionMix.NONE;
+    /** A swap undone within this much game clock is a reversal (#054 H). */
+    public static final double REVERSAL_WINDOW_SECONDS = 60.0;
+    private SwapReversals swapReversals = SwapReversals.NONE;
+    private final Map<String, List<TimedSwap>> recentSwaps = new HashMap<>();
+
+    private record TimedSwap(PlayerGameState out, PlayerGameState in, double clock) { }
 
     public void addEvent(String offTeamId, String defTeamId, int period,
                          int sequence, PlayType playType, String outcome,
@@ -100,8 +106,13 @@ public class GameData {
         }
     }
 
-    /** Adds one team-step's substitutions to the mix tally (#052 G), and whether they made a sub moment (#053 F). */
-    void addSwaps(List<RotationState.Swap> swaps, boolean closing) {
+    /**
+     * Adds one team-step's substitutions to the mix tally (#052 G), whether they made a sub moment
+     * (#053 F), and its reversals and game clock (#054 H): {@code clock} is the step's start in
+     * seconds of game clock, {@code stepSeconds} its length.
+     */
+    void addSwaps(String teamId, List<RotationState.Swap> swaps, boolean closing, double clock, double stepSeconds) {
+        addReversals(teamId, swaps, closing, clock, stepSeconds);
         long fallbacks = swaps.stream().filter(RotationState.Swap::fallback).count();
         long crossGroup = swaps.stream().filter(s -> !s.out().sharesGroupWith(s.in())).count();
         long moment = swaps.isEmpty() ? 0 : 1;
@@ -118,6 +129,26 @@ public class GameData {
     }
 
     public SubstitutionMix getSubstitutionMix() { return substitutionMix; }
+
+    public SwapReversals getSwapReversals() { return swapReversals; }
+
+    private void addReversals(String teamId, List<RotationState.Swap> swaps, boolean closing,
+                              double clock, double stepSeconds) {
+        List<TimedSwap> recent = recentSwaps.computeIfAbsent(teamId, k -> new ArrayList<>());
+        recent.removeIf(t -> clock - t.clock() > REVERSAL_WINDOW_SECONDS + 1e-9);
+        long reversals = 0;
+        for (RotationState.Swap swap : swaps) {
+            if (recent.stream().anyMatch(t -> t.out() == swap.in() && t.in() == swap.out())) {
+                reversals++;
+            }
+        }
+        for (RotationState.Swap swap : swaps) {
+            recent.add(new TimedSwap(swap.out(), swap.in(), clock));
+        }
+        swapReversals = swapReversals.plus(closing
+                ? new SwapReversals(reversals, 0, stepSeconds, 0.0)
+                : new SwapReversals(0, reversals, 0.0, stepSeconds));
+    }
 
     public double getOnFloorEnergySum() { return onFloorEnergySum; }
     public double getOnFloorFatigueFactorSum() { return onFloorFatigueFactorSum; }

@@ -21,14 +21,17 @@ public final class CoachModifiers {
     private final double defensivePressure;
     private final double rotationDepthFactor;
     private final double subAggressivenessFactor;
+    private final double matchupAggressivenessFactor;
 
     private CoachModifiers(double paceMultiplier, double shotMixLean, double defensivePressure,
-                           double rotationDepthFactor, double subAggressivenessFactor) {
+                           double rotationDepthFactor, double subAggressivenessFactor,
+                           double matchupAggressivenessFactor) {
         this.paceMultiplier = paceMultiplier;
         this.shotMixLean = shotMixLean;
         this.defensivePressure = defensivePressure;
         this.rotationDepthFactor = rotationDepthFactor;
         this.subAggressivenessFactor = subAggressivenessFactor;
+        this.matchupAggressivenessFactor = matchupAggressivenessFactor;
     }
 
     /**
@@ -45,12 +48,13 @@ public final class CoachModifiers {
                 config.coachModifier(coach.getOffensiveScheme()),
                 config.coachModifier(coach.getDefensiveScheme()),
                 config.rotationModifier(coach.getRotationDepth()),
-                config.rotationModifier(coach.getSubstitutionAggressiveness()));
+                config.rotationModifier(coach.getSubstitutionAggressiveness()),
+                config.coachModifier(coach.getMatchupAggressiveness()));
     }
 
     /** Neutral modifiers (all ×1.0) — for tests and coach-less simulation. */
     public static CoachModifiers neutral() {
-        return new CoachModifiers(1.0, 1.0, 1.0, 1.0, 1.0);
+        return new CoachModifiers(1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
     }
 
     /**
@@ -95,5 +99,10 @@ public final class CoachModifiers {
      */
     public double subAggressivenessFactor() {
         return subAggressivenessFactor;
+    }
+
+    /** Scales the late defensive-swap chance in {@link RotationState} (#054 B); &gt;1.0 swaps more readily. */
+    public double matchupAggressivenessFactor() {
+        return matchupAggressivenessFactor;
     }
 }

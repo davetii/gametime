@@ -227,6 +227,15 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   ("the FTs score for whoever did NOT commit the foul"). → **#030 unplanned fix 2 · #034 (4)**
 - **Definition-of-done figures are 5-SEED MEANS, not what one seed prints.** Before/after
   **on the same seed** is the check that means something. → **#041**
+- **⚠ A new RNG draw reshuffles every seeded game, and the reshuffle alone moves the 10-seed
+  means**: §3.28's 4th rotation draw, taken and never read, moved points 115.7 → 114.7,
+  FG% −0.28, 3P% −0.52 and foul-outs +0.03. Different games, not a mechanic. Judge a
+  mechanic that adds a draw against a **draw-only control** (the draw in, nothing reading
+  it), never against the old base. → **#054 F**
+- **⚠ The close-game share caps any margin-gated rule.** Only ~16.5% of a team's
+  closing-window defensive steps are within 10 points (9.5% within 5), and a 10-minute
+  window adds no close steps. The defensive swap lands ~1/6 of real reversals for that
+  reason; raising its chance would chase `gametime-nj4`'s symptom. → **#054 I**
 
 ### ⚠ Refusals — measured, and deliberately NOT done
 
@@ -321,7 +330,7 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
 ### Where a value came from — knob → `#NNN` index
 
 ⚠ **The VALUES are not repeated here, deliberately.** They live authoritatively in
-`application-baseline.properties` (65 tunables) and `SimConfig` (30 statics) since **#035**
+`application-baseline.properties` (66 tunables) and `SimConfig` (31 statics) since **#035**
 — read them there, where they cannot go stale. **This index answers the other question:
 *why* is a value what it is.** Follow the number to `decisions.md`.
 
@@ -340,7 +349,8 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   `foul-trouble-keep-probabilities` → **#047**; `CLOSING_WINDOW_FRACTION` → **#051**
 - **Sub cadence** — `energy-drain/recovery-per-possession`, `sub-reentry-energy-threshold`
   → **#051**; who comes in (position groups, no knob) → **#052**;
-  `fatigue-check-interval`, `base-sub-energy-threshold` → **#053**
+  `fatigue-check-interval`, `base-sub-energy-threshold` → **#053**;
+  `defensive-swap-probability`, `DEFENSIVE_SWAP_MARGIN` → **#054**
 - **Technicals** — `TECHNICAL_FOULS_PER_TEAM_GAME` → **#032**; **Flagrants** —
   `FLAGRANT_FOULS_PER_TEAM_GAME`, `FLAGRANT_EJECTION_LIMIT` → **#034**
 - **Shot bases and mix** — `base-drive/post/perimeter` (⚠ `base-three` deliberately

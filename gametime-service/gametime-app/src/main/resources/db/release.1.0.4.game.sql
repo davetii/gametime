@@ -242,3 +242,53 @@ alter table gametime.player
 CREATE TRIGGER on_new_row_game BEFORE INSERT ON gametime.game FOR EACH ROW EXECUTE FUNCTION gametime.on_new_row();
 CREATE TRIGGER on_new_row_game_event BEFORE INSERT ON gametime.game_event FOR EACH ROW EXECUTE FUNCTION gametime.on_new_row();
 CREATE TRIGGER on_new_row_box_score BEFORE INSERT ON gametime.box_score FOR EACH ROW EXECUTE FUNCTION gametime.on_new_row();
+
+-- changeset 1.04.9 failOnError:true splitStatements:true
+
+-- §3.28 (decisions.md #054 B): how readily a coach swaps in a defender late in a close game.
+alter table gametime.coach
+    add column matchup_aggressiveness SMALLINT;
+
+-- changeset 1.04.10 failOnError:true splitStatements:true
+
+-- The 40 seeded coaches' values, drawn once (mean 10.2, sd 3.5, 3-17); coach.csv's loadData has run.
+update gametime.coach set matchup_aggressiveness = 11 where id = '2';
+update gametime.coach set matchup_aggressiveness = 9 where id = '3';
+update gametime.coach set matchup_aggressiveness = 7 where id = '4';
+update gametime.coach set matchup_aggressiveness = 9 where id = '5';
+update gametime.coach set matchup_aggressiveness = 13 where id = '6';
+update gametime.coach set matchup_aggressiveness = 9 where id = '7';
+update gametime.coach set matchup_aggressiveness = 6 where id = '8';
+update gametime.coach set matchup_aggressiveness = 11 where id = '9';
+update gametime.coach set matchup_aggressiveness = 5 where id = '10';
+update gametime.coach set matchup_aggressiveness = 14 where id = '11';
+update gametime.coach set matchup_aggressiveness = 13 where id = '12';
+update gametime.coach set matchup_aggressiveness = 7 where id = '13';
+update gametime.coach set matchup_aggressiveness = 17 where id = '14';
+update gametime.coach set matchup_aggressiveness = 13 where id = '15';
+update gametime.coach set matchup_aggressiveness = 6 where id = '16';
+update gametime.coach set matchup_aggressiveness = 9 where id = '17';
+update gametime.coach set matchup_aggressiveness = 7 where id = '18';
+update gametime.coach set matchup_aggressiveness = 9 where id = '19';
+update gametime.coach set matchup_aggressiveness = 12 where id = '20';
+update gametime.coach set matchup_aggressiveness = 9 where id = '21';
+update gametime.coach set matchup_aggressiveness = 17 where id = '22';
+update gametime.coach set matchup_aggressiveness = 17 where id = '23';
+update gametime.coach set matchup_aggressiveness = 10 where id = '24';
+update gametime.coach set matchup_aggressiveness = 12 where id = '25';
+update gametime.coach set matchup_aggressiveness = 4 where id = '26';
+update gametime.coach set matchup_aggressiveness = 12 where id = '27';
+update gametime.coach set matchup_aggressiveness = 10 where id = '28';
+update gametime.coach set matchup_aggressiveness = 10 where id = '29';
+update gametime.coach set matchup_aggressiveness = 10 where id = '30';
+update gametime.coach set matchup_aggressiveness = 12 where id = '31';
+update gametime.coach set matchup_aggressiveness = 16 where id = '32';
+update gametime.coach set matchup_aggressiveness = 11 where id = '33';
+update gametime.coach set matchup_aggressiveness = 10 where id = '34';
+update gametime.coach set matchup_aggressiveness = 8 where id = '35';
+update gametime.coach set matchup_aggressiveness = 10 where id = '36';
+update gametime.coach set matchup_aggressiveness = 17 where id = '37';
+update gametime.coach set matchup_aggressiveness = 9 where id = '38';
+update gametime.coach set matchup_aggressiveness = 7 where id = '39';
+update gametime.coach set matchup_aggressiveness = 3 where id = '40';
+update gametime.coach set matchup_aggressiveness = 6 where id = '41';
