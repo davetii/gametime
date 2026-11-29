@@ -23,7 +23,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class RotationStateTest {
 
-    private final SimConfig config = SimConfig.baseline();
+    /** Fatigue checked every step, so a case's meaning holds where the cadence is not what it tests (#053 A). */
+    private final SimConfig config = TestPlayerFactory.baselineWith("sim.fatigue-check-interval", "1");
+    /** The shipped interval, for the cadence cases. */
+    private final SimConfig baseline = SimConfig.baseline();
 
     /** A generator whose nextDouble() is always 1.0 — no foul-trouble sub ever fires. */
     private static RandomGenerator rng() {
@@ -1279,13 +1282,16 @@ class RotationStateTest {
             List<PlayerGameState> before = List.copyOf(r.onFloor());
             r.advancePossession(rng());
             swaps = r.drainSwaps();
-            if (!swaps.isEmpty()) {
-                RotationState.Swap swap = swaps.get(0);
-                assertEquals(1, swaps.size(), "fatigue swaps one per call");
+            for (int j = 0; j < swaps.size(); j++) {
+                RotationState.Swap swap = swaps.get(j);
                 assertEquals(PossessionEngine.FATIGUE_OUTCOME, swap.cause());
                 assertTrue(before.contains(swap.out()));
                 assertFalse(r.onFloor().contains(swap.out()));
                 assertTrue(r.onFloor().contains(swap.in()));
+                if (j > 0) {
+                    assertTrue(swaps.get(j - 1).out().getCurrentEnergy() <= swap.out().getCurrentEnergy(),
+                            "recorded most tired first (#053 B)");
+                }
             }
         }
         assertFalse(swaps.isEmpty(), "precondition: a fatigue sub must fire");
@@ -1549,5 +1555,137 @@ class RotationStateTest {
 
         assertEquals(2, r.drainSwaps().size());
         assertEquals(3, counting.draws, "a fallback and a forced sub add no draw (#051 H)");
+    }
+
+    // ---------- §3.27: group substitutions — the check interval, every tired player at once (#053) ----------
+
+    private RotationState atTheShippedInterval(List<PlayerGameState> squad) {
+        return new RotationState(squad, CoachModifiers.neutral(), baseline);
+    }
+
+    @Test
+    void everyTiredPlayerGoesAtOneCheckMostTiredFirst() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.SG, PositionEnum.PG);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        drainBelow(squad.get(0), 50.0);
+        drainBelow(squad.get(1), 40.0);
+
+        r.advancePossession(rng());
+
+        List<RotationState.Swap> swaps = r.drainSwaps();
+        assertEquals(2, swaps.size(), "no cap per check: " + swaps);
+        assertSame(squad.get(1), swaps.get(0).out(), "the more tired goes first");
+        assertSame(squad.get(5), swaps.get(0).in(), "and takes the first group match");
+        assertSame(squad.get(0), swaps.get(1).out());
+        assertSame(squad.get(6), swaps.get(1).in(), "the other takes the match that is left");
+        assertTrue(swaps.stream().noneMatch(RotationState.Swap::fallback));
+    }
+
+    @Test
+    void withOneRestedPlayerOnlyTheMostTiredGoes() {
+        List<PlayerGameState> squad = positionedSquad(PositionEnum.PG, PositionEnum.SG);
+        nonRecovering(squad, 6, PositionEnum.SG, 50.0);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        drainBelow(squad.get(0), 40.0);
+        drainBelow(squad.get(1), 45.0);
+
+        r.advancePossession(rng());
+
+        RotationState.Swap swap = onlySwap(r);
+        assertSame(squad.get(0), swap.out());
+        assertSame(squad.get(5), swap.in());
+        assertTrue(r.onFloor().contains(squad.get(1)), "nobody rested is left for him, so he stays on");
+    }
+
+    private void assertATiredPlayerWaitsForTheNextCheck(boolean closingWindow) {
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = atTheShippedInterval(squad);
+        r.setClock(4, closingWindow);
+        r.advancePossession(rng());
+        assertTrue(r.drainSwaps().isEmpty(), "nobody is tired at the opening check");
+        drainBelow(squad.get(0), 40.0);
+        for (int step = 1; step < baseline.fatigueCheckInterval(); step++) {
+            r.advancePossession(rng());
+            assertTrue(r.drainSwaps().isEmpty(), "no fatigue sub off a check, step " + step);
+            assertTrue(r.onFloor().contains(squad.get(0)));
+        }
+        r.advancePossession(rng());
+        assertSame(squad.get(0), onlySwap(r).out(), "he goes at the next check");
+    }
+
+    @Test
+    void aTiredPlayerStaysOnBetweenChecksAndGoesAtTheNext() {
+        assertATiredPlayerWaitsForTheNextCheck(false);
+    }
+
+    @Test
+    void theClosingWindowKeepsTheInterval() {
+        assertATiredPlayerWaitsForTheNextCheck(true);
+    }
+
+    @Test
+    void aForcedSubAndAFoulTroubleSitHappenOffACheck() {
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = atTheShippedInterval(squad);
+        r.advancePossession(rng());
+        r.drainSwaps();
+
+        foul(squad.get(0), config.foulOutLimit());
+        r.advancePossession(rng());
+        assertEquals(PossessionEngine.FOULED_OUT_OUTCOME, onlySwap(r).cause(), "a foul-out is replaced at step 1");
+
+        foul(squad.get(1), 5);
+        r.advancePossession(foulRollOnly(0.0));
+        assertEquals(PossessionEngine.FOUL_TROUBLE_OUTCOME, onlySwap(r).cause(), "a foul-trouble sit at step 2");
+    }
+
+    @Test
+    void aHeldPlayerReturnsOnlyAtACheck() {
+        List<PlayerGameState> squad = squad(4);
+        PlayerGameState troubled = squad.get(0);
+        RotationState r = atTheShippedInterval(squad);
+        r.setClock(1, false);
+        r.advancePossession(rng());
+        foul(troubled, 5);
+        r.advancePossession(foulRollOnly(0.0));
+        PlayerGameState cover = onlySwap(r).in();
+
+        r.setClock(2, false);
+        drainBelow(cover, 40.0);
+        for (int step = 2; step < baseline.fatigueCheckInterval(); step++) {
+            r.advancePossession(rng());
+            assertFalse(r.onFloor().contains(troubled), "rested and unheld, but no check at step " + step);
+        }
+        r.advancePossession(rng());
+        RotationState.Swap swap = onlySwap(r);
+        assertSame(cover, swap.out());
+        assertSame(troubled, swap.in(), "he returns through the fatigue path, at the check");
+    }
+
+    @Test
+    void theDrawCountIsThreeOnAndOffACheck() {
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = atTheShippedInterval(squad);
+        drainBelow(squad.get(0), 40.0);
+        CountingRng counting = new CountingRng();
+        for (int step = 0; step <= baseline.fatigueCheckInterval(); step++) {
+            int before = counting.draws;
+            r.advancePossession(counting);
+            assertEquals(3, counting.draws - before, "three draws at step " + step + " (#051 H)");
+            if (step == 0) {
+                drainBelow(squad.get(1), 40.0);
+            }
+        }
+        assertEquals(2, r.drainSwaps().size(), "the check at 0 and at 7 both pulled a tired player");
+    }
+
+    @Test
+    void anIntervalOfOneChecksEveryStep() {
+        List<PlayerGameState> squad = squad(4);
+        RotationState r = rotation(squad, CoachModifiers.neutral());
+        r.advancePossession(rng());
+        drainBelow(squad.get(0), 40.0);
+        r.advancePossession(rng());
+        assertSame(squad.get(0), onlySwap(r).out());
     }
 }

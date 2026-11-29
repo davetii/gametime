@@ -43,6 +43,8 @@ public class RotationState {
     /** The period of the coming step, and whether it falls in the closing window (#051 E, F). */
     private int period = 1;
     private boolean closingWindow;
+    /** Rotation steps taken this game; fatigue subs run when it is a multiple of the check interval (#053 A). */
+    private int steps;
 
     /** One substitution: who left, who came in, why (#050 B), and whether nobody in the pool shared a group (#052 C). */
     record Swap(PlayerGameState out, PlayerGameState in, String cause, boolean fallback) { }
@@ -123,7 +125,8 @@ public class RotationState {
      *   <li>drain on-floor energy, recover the benched (§3.5 Decision B)</li>
      *   <li><b>hard/forced</b> — {@link #replaceFouledOut()} (§3.5 Decision F)</li>
      *   <li><b>soft/preference</b> — {@link #runFoulTroubleSub} (§3.13, #031 B; #051 D–F)</li>
-     *   <li><b>fatigue</b> — {@link #runFatigueSubs()} (§3.5 Decisions C/D)</li>
+     *   <li><b>fatigue</b> — {@link #runFatigueSubs()} (§3.5 Decisions C/D), only at a
+     *       check: every {@code sim.fatigue-check-interval} steps, counted across the game (#053 A)</li>
      * </ol>
      * §3.14a's ejections extend tier 1, not a fourth path (#031 H) — an ejected
      * player is filtered by {@link #eligible} exactly as a fouled-out one is, and
@@ -182,7 +185,9 @@ public class RotationState {
                 resolveTechnicalFoul(technicalRoll, committerRoll);
         replaceFouledOut();
         runFoulTroubleSub(foulTroubleRoll);
-        runFatigueSubs();
+        if (steps++ % config.fatigueCheckInterval() == 0) {
+            runFatigueSubs();
+        }
         return technicalCommitter;
     }
 
@@ -352,15 +357,16 @@ public class RotationState {
     }
 
     /**
-     * Fatigue subs (Decisions C/D): pull the most-tired on-floor player who is
-     * below their (starter-adjusted, aggressiveness-scaled) energy threshold and
-     * swap, by {@link #replacementFor}, for a bench player within the rotationDepth
-     * window who is not held and is rested to the re-entry threshold (#051 B), but
-     * only if that bench player is actually fresher. One swap per call.
+     * Fatigue subs (Decisions C/D, #053 B): every on-floor player below his
+     * (starter-adjusted, aggressiveness-scaled) energy threshold goes out, most tired
+     * first, each replaced by {@link #replacementFor} from one pool read before anyone
+     * leaves: the rotationDepth window, not held, rested to the re-entry threshold
+     * (#051 B). A swap happens only if the replacement is fresher; a player with nobody
+     * left stays on.
      */
     private void runFatigueSubs() {
-        PlayerGameState tired = mostTiredCandidate();
-        if (tired == null) {
+        List<PlayerGameState> tired = tiredCandidates();
+        if (tired.isEmpty()) {
             return;
         }
         List<PlayerGameState> rested = new ArrayList<>();
@@ -369,9 +375,12 @@ public class RotationState {
                 rested.add(p);
             }
         }
-        Replacement replacement = replacementFor(tired, rested);
-        if (replacement != null && replacement.player().getCurrentEnergy() > tired.getCurrentEnergy()) {
-            swap(onFloor.indexOf(tired), replacement, PossessionEngine.FATIGUE_OUTCOME);
+        for (PlayerGameState out : tired) {
+            Replacement replacement = replacementFor(out, rested);
+            if (replacement != null && replacement.player().getCurrentEnergy() > out.getCurrentEnergy()) {
+                swap(onFloor.indexOf(out), replacement, PossessionEngine.FATIGUE_OUTCOME);
+                rested.remove(replacement.player());
+            }
         }
     }
 
@@ -382,22 +391,19 @@ public class RotationState {
         swaps.add(new Swap(onFloor.set(slot, in), in, cause, replacement.fallback()));
     }
 
-    /**
-     * The most-tired on-floor player below their sub threshold, or null if no one
-     * qualifies. Ties broken by lowest energy then squad order (deterministic).
-     */
-    private PlayerGameState mostTiredCandidate() {
-        PlayerGameState candidate = null;
+    /** The on-floor players below their sub threshold, most tired first, ties by squad order. */
+    private List<PlayerGameState> tiredCandidates() {
+        List<PlayerGameState> tired = new ArrayList<>();
         for (PlayerGameState p : onFloor) {
             double threshold = config.subEnergyThreshold(
                     modifiers.subAggressivenessFactor(), p.isStarter());
             if (p.getCurrentEnergy() < threshold) {
-                if (candidate == null || p.getCurrentEnergy() < candidate.getCurrentEnergy()) {
-                    candidate = p;
-                }
+                tired.add(p);
             }
         }
-        return candidate;
+        tired.sort(Comparator.comparingDouble(PlayerGameState::getCurrentEnergy)
+                .thenComparingInt(squad::indexOf));
+        return tired;
     }
 
     /**

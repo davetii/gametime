@@ -519,3 +519,17 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **G** — the harness adds the fallback share, the cross-group share and the share of possessions with no guard or no big on the floor: **watch-only, no target** (user call). The guard rails are subs, stints and minutes by slot.
 - **H** — built, 10 seeds, no re-tune, as prototyped: cross-group swaps 44% → 20%, subs 30.6 → 31.1, stints 6.75 → 6.66, foul-outs 0.27 → 0.30, every other row within noise. No seeded test re-baselined. ⚠ The fallback share (~20%) is set by how few bench players are rested at once, not by roster gaps: only VAN lacks a guard in its first four. ⚠ Floors with no guard barely move (1.3% → 1.1%): the rule changes who comes in, not the floor's mix.
 - **I** — out of scope: when a player returns (#051 C), group substitutions (`gametime-adz`), late-game swaps (`gametime-zii`).
+
+### 053 — Group substitutions (§3.27, `gametime-adz`)
+
+**Date**: 2026-11
+
+- **A** — **fatigue subs are checked every 7 rotation steps**, counted across the whole game (user call), and held through the closing window and overtime. New tunable `sim.fatigue-check-interval` = 7 (65 tunables). Supersedes #051 G.
+- **B** — **no cap per check**: every on-floor player below his threshold goes out at once, most tired first (ties by squad order). Each takes the first group match left (#052 B, C) from **one pool read before anyone leaves**, if fresher than him (user call). Rebuilding it between swaps was measured identical (2 seeds).
+- **C** — **`sim.base-sub-energy-threshold` 62 → 68** (user call), so subs hold 31.1.
+- **D** — forced subs and foul-trouble decisions still run every step (#051 D, I). A held player returns through the fatigue path, so only at a check.
+- **E** — no RNG drawn: three draws every step, unchanged (#051 H).
+- **F** — the harness adds sub moments (team-steps with a sub) and the grouped share (subs made in a step with 2+): **ballparks (sourced), 20.9 and 57%** (user call; ESPN pbp 2025-26, as #051 A). The closing-window sub rate is watch-only.
+- **G** — built, 10 seeds, no re-tune, as prototyped to the decimal: subs 31.13 → 31.25, stints 6.63 (7.28 / 5.71), 21.0 moments, 59.1% grouped, fallbacks 19.8% → 16.5%, foul-outs 0.30 → 0.27, slot 1 37.04. No seeded test re-baselined. ⚠ How many checks fall in the 20-step closing window depends on how the interval lines up with the period: 8 put 2 there (late moments 0.86×), 7 puts 3 (1.09×). Rejected: every step in the window (1.68×), and restarting the count each period (+0.5–0.8 subs, user call).
+- **H** — ⚠ ordering the outgoing players to keep the most group matches cuts fallbacks 16.5% → 12%, nothing else moving: rejected for simplicity (user call).
+- **I** — out of scope: late offense/defense swaps (`gametime-zii`) meet the interval in the closing window; re-measure slot 1 for `gametime-asb` after this lands.

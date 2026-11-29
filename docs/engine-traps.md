@@ -102,6 +102,11 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   guard in its first four. Widening the pool would be the coach's call, not a fix. **And
   the floor's mix barely moves** (no guard on the floor 1.3% → 1.1%): the rule changes who
   comes in, not what the five hold. → **#052 D/H**
+- **How many fatigue checks fall in the closing window depends on how the interval lines
+  up with the period**, not on the interval's size. The window is Q4's last 20 steps at
+  neutral pace; a game-wide count at 8 checks there twice (late sub moments 0.86× the
+  game's rate), at 7 three times (1.10×). ⚠ Changing the interval, or pace, re-prices the
+  late rate; re-measure the late ratio, don't assume it. → **#053 A/G**
 - **An and-1 that turns FLAGRANT produces THREE scoring channels on one possession** —
   basket counts, 2 FTs awarded, offense keeps the ball. Nothing else in the engine does
   this; **it looks exactly like a double-count bug in a play-by-play and is not one.**
@@ -167,6 +172,13 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   **`FOUL_TROUBLE_FRESHNESS_MARGIN` couples foul trouble to the §3.5 energy constants.**
   Retuning `ENERGY_DRAIN_/RECOVERY_PER_POSSESSION` silently retunes both the return timing
   *and* how often the soft rule can fire. Keep them together in a profile. → **#031 follow-up**
+- **`fatigue-check-interval` and `base-sub-energy-threshold` move together.** A longer
+  interval alone starves subs (8 at the old threshold of 62: 26.5 subs against 31.1); the
+  threshold buys them back and then trades subs against stints. ⚠ **The one pool per check
+  is not a guard today**: rebuilding it between swaps gave identical games (2 seeds),
+  because a tired player (below 68 × at most 1.2 = 81.6) is never rested to the 95 re-entry
+  line. Raise a sub threshold past `sub-reentry-energy-threshold` and a player pulled at a
+  check could come straight back in a rebuilt pool. → **#053 A/B/C**
 - **`PERSONAL_FOULS_PER_TEAM_GAME` is an EMERGENT, shot-mix-derived divisor**, not a
   constant. 19.0 → 20.15 (#039) → **17.82** (#040, −11.5%, the largest drift — §3.17 touched
   no foul constant at all) → 18.52 (#042) → **19.08** (#043) → measured 19.015 and
@@ -309,7 +321,7 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
 ### Where a value came from — knob → `#NNN` index
 
 ⚠ **The VALUES are not repeated here, deliberately.** They live authoritatively in
-`application-baseline.properties` (64 tunables) and `SimConfig` (30 statics) since **#035**
+`application-baseline.properties` (65 tunables) and `SimConfig` (30 statics) since **#035**
 — read them there, where they cannot go stale. **This index answers the other question:
 *why* is a value what it is.** Follow the number to `decisions.md`.
 
@@ -327,7 +339,8 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   `BENCH_DISCOUNT_PER_SLOT`, `MIN_ROSTER_FACTOR` → **#031**;
   `foul-trouble-keep-probabilities` → **#047**; `CLOSING_WINDOW_FRACTION` → **#051**
 - **Sub cadence** — `energy-drain/recovery-per-possession`, `sub-reentry-energy-threshold`
-  → **#051**; who comes in (position groups, no knob) → **#052**
+  → **#051**; who comes in (position groups, no knob) → **#052**;
+  `fatigue-check-interval`, `base-sub-energy-threshold` → **#053**
 - **Technicals** — `TECHNICAL_FOULS_PER_TEAM_GAME` → **#032**; **Flagrants** —
   `FLAGRANT_FOULS_PER_TEAM_GAME`, `FLAGRANT_EJECTION_LIMIT` → **#034**
 - **Shot bases and mix** — `base-drive/post/perimeter` (⚠ `base-three` deliberately

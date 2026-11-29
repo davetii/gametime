@@ -48,7 +48,7 @@ public class SimConfig {
       public static final       a RULE of basketball or the SHAPE of the model.
                                 Not a knob. 30 of them.
       private final + accessor  a tunable knob, bound by Spring from
-                                application-baseline.properties. 64 of them.
+                                application-baseline.properties. 65 of them.
 
     The instance fields take NO INITIALIZERS: the values exist only in the
     properties file, and a missing key fails the context at startup. Adding a
@@ -512,6 +512,8 @@ public class SimConfig {
      * (foul-out) subs regardless of this.
      */
     private final int baseRotationDepth;
+    /** Fatigue subs are checked every this many rotation steps, counted across the game (#053 A). */
+    private final int fatigueCheckInterval;
 
     // --- Foul trouble ---
     /**
@@ -1167,6 +1169,7 @@ public class SimConfig {
             @DecimalMin("0.0") double starterSubThresholdBonus,
             @DecimalMin("0.0") @DecimalMax("100.0") double subReentryEnergyThreshold,
             @Positive int baseRotationDepth,
+            @Positive int fatigueCheckInterval,
             @NotNull @Size(min = 7, max = 7, message = "sim.foul-trouble-sit-probabilities must have exactly 7 entries (foul counts 0-6)") double[] foulTroubleSitProbabilities,
             @DecimalMin("0.0") double foulTroubleStarterBonus,
             @DecimalMin("0.0") double foulTroubleBenchDiscountPerSlot,
@@ -1231,6 +1234,7 @@ public class SimConfig {
         this.starterSubThresholdBonus = starterSubThresholdBonus;
         this.subReentryEnergyThreshold = subReentryEnergyThreshold;
         this.baseRotationDepth = baseRotationDepth;
+        this.fatigueCheckInterval = fatigueCheckInterval;
         this.foulTroubleSitProbabilities = foulTroubleSitProbabilities;
         this.foulTroubleStarterBonus = foulTroubleStarterBonus;
         this.foulTroubleBenchDiscountPerSlot = foulTroubleBenchDiscountPerSlot;
@@ -1502,6 +1506,11 @@ public class SimConfig {
         return baseRotationDepth;
     }
 
+    /** sim.fatigue-check-interval */
+    public int fatigueCheckInterval() {
+        return fatigueCheckInterval;
+    }
+
     /** sim.foul-trouble-sit-probabilities */
     public double[] foulTroubleSitProbabilities() {
         return foulTroubleSitProbabilities;
@@ -1600,7 +1609,7 @@ public class SimConfig {
      * <p><b>It reads {@code application-baseline.properties} — the same file, through
      * the same Spring binder, that the application context binds from.</b> That is the
      * whole point: the values exist in exactly ONE place (#035 A), so a test using this
-     * factory and a running engine can never disagree. Hard-coding the 64 values here
+     * factory and a running engine can never disagree. Hard-coding the 65 values here
      * would reintroduce precisely the second source of truth this design eliminates,
      * and every test would still pass.
      *
@@ -1615,7 +1624,7 @@ public class SimConfig {
         } catch (IOException e) {
             throw new IllegalStateException(
                     "Could not read " + BASELINE_PROFILE_RESOURCE
-                            + " — it is the only copy of the 64 profilable constants", e);
+                            + " — it is the only copy of the 65 profilable constants", e);
         }
         StandardEnvironment env = new StandardEnvironment();
         env.getPropertySources().addFirst(new PropertiesPropertySource("baseline", props));
@@ -1625,6 +1634,6 @@ public class SimConfig {
                         "Could not bind sim.* from " + BASELINE_PROFILE_RESOURCE));
     }
 
-    /** The baseline profile file — the single copy of the 64 profilable values. */
+    /** The baseline profile file — the single copy of the 65 profilable values. */
     public static final String BASELINE_PROFILE_RESOURCE = "application-baseline.properties";
 }

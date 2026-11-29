@@ -4,184 +4,209 @@ Tactical task list for the **current phase only**. For the phased roadmap and wh
 shipped, see [roadmap.md](roadmap.md). Chores and parked ideas live in beads (`bd list`);
 deferred *gameplay* scope lives in roadmap.md's phase bullets.
 
-Current focus: **§3.26 — substitution selection, EXECUTED (2026-11).** The fourth sub-phase
-of the Phase 3 revisit, [decisions.md](decisions.md) **#052**. **Next session: the next design
-pass** (`gametime-adz` and `gametime-zii` are unblocked). This page is rewritten then.
+Current focus: **§3.27 — group substitutions, EXECUTED (2026-11).** The fifth sub-phase
+of the Phase 3 revisit, [decisions.md](decisions.md) **#053**. **Next session: the next design
+pass** (`gametime-zii` meets the check interval; `gametime-asb` re-measures slot 1 at 37.04).
+This page is rewritten then.
 
-**The problem, in one line:** the bench player who comes in is whoever is freshest, whatever
-his position, so a point guard can be replaced by a center (44% of swaps cross from a
-guards-only to a bigs-only position, or the reverse).
+**The problem, in one line:** fatigue subs are checked every possession and one at a time,
+so about 1.6% of subs come in groups, against a real 57% (about 20.9 sub moments per
+team-game against the engine's 30.9).
 
 ---
 
 ## Design pass — how each question resolved
 
-The reasoning behind #052's letters. Deleted when §3.26 closes; the letters are the record.
+The reasoning behind #053's letters. Deleted when §3.27 closes; the letters are the record.
 
 | Q | Question | Resolved as | In plain terms |
 |---|---|---|---|
-| 1 | One swap at a time, or a rule about the whole five (≥1 guard, ≥1 big)? | #052 A | One at a time: Dave's call. A lineup rule was judged too complex for what it adds |
-| 2 | Do foul-outs and ejections follow the rule? | #052 C, E | Yes: Dave's call. The fallback keeps #051 I true: a disqualified player is still replaced whenever anyone is eligible |
-| 3 | Does the group match look past the coach's `rotationDepth` window? | #052 D | No: Dave's call, "the coach's decisions". VAN's first four bench players (FC FC F F) hold no guard, so a tired guard there gets a big |
-| 4 | Among the matches, freshest or rotation order? | #052 B | Rotation order: Dave's call. Starters carry no `rotationOrder`, so it means squad order, which keeps rested starters returning first (#023 C) |
-| 5 | Does the "fresher than the tired player" check stay? | kept at execution | It cannot fail while the return threshold sits above the sub threshold; kept as a guard, it costs nothing |
-| 6 | What counts as success? | #052 G | Watch-only lines (fallback share, cross-group share, floors without a guard or a big): Dave's call. Nothing real says how often a coach should break position, so any target would be invented. The guard rails judge it |
-| 7 | When a player returns | out of scope | #051 owns it (#051 C), the return threshold included |
-| 8 | Players coming in together; late-game offense/defense swaps | out of scope | `gametime-adz`, `gametime-zii` |
+| 1 | Check interval and sub threshold? | #053 A, C | 7 and 68: Dave's call. The bead's 8 / 68 was measured on freshest-first selection; on top of #052, 68 at 8 lands 0.75 subs low, and 8 starves the closing window (Q3) |
+| 2 | Does the closing window keep the interval? | #053 A, G | Yes, as the bead proposed: checking every step there makes 1.68× the late moments, against a real ~1.0× |
+| 3 | Does the check count run across the game or restart each period? | #053 A, G | Across the game: Dave's call. A restart adds a check on each period's first step, +0.5–0.8 subs, and would need its own re-tune |
+| 4 | Is the grouped share a TARGET or a ballpark? | #053 F | Ballpark, and sub moments with it: Dave's call. One interval sets both, so a TARGET would invite re-tuning the interval to chase one of them. Subs stays the TARGET |
+| 5 | How do several players going out pair with incoming ones? | #053 B, H | Most tired first, each taking the first group match left: Dave's call, the one-at-a-time rule of #052 A. Ordering them to keep the most matches cuts fallbacks 16.5% → 12% and moves nothing else |
+| 6 | When is the pool read? | #053 B | Once per check, before anyone leaves. Rebuilding it between swaps lets a starter pulled at this check take a `rotationDepth` window slot and push a rested bench player out |
+| 7 | Forced subs and foul trouble | #053 D | Unchanged, every step (#051 D, I). Only the fatigue path waits for a check |
+| 8 | Late offense/defense swaps; slot 1 | out of scope | `gametime-zii`; `gametime-asb` re-measures after this lands |
 
 ### Prototype measurements (throwaway, reverted)
 
-Ten seeds, 1000–10000. Base = `main` at `49a00a9`. "Fallback" is the share of subs where
-nobody in the pool shared a group; "cross" is the share of subs between positions with no
-group in common; "no G / no B" is the share of possessions with no guard-group or no
-big-group player on the floor. ± is the standard error of the 10-seed mean.
+Ten seeds, 1000–10000, on `main` at `6d6d599` (§3.26 merged). Base = no change. Variants
+check fatigue subs every *i* steps with threshold *t*, no cap, one pool per check, most
+tired first. "Moments" = a team's rotation steps with at least one sub (any cause), per
+team-game. "Grouped" = subs made in a step with 2+ subs ÷ all subs. "Late" = moments per
+step in the closing window ÷ moments per step over the whole game. "Fallback" is #052's
+line. Standard errors: subs ±.02–.05, stints ±.01, grouped ±.1–.2, foul-outs ±.01–.02.
 
-| Variant | Subs | Stint (S / B) | Energy | Fallback | Cross | No G / no B | Foul-outs | Slot 1 / 9 / 10 | Pts | FG% | 3P% |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| base | 30.61 ±.03 | 6.75 (7.49 / 5.70) | 78.1 | — | 44.4% | 1.3% / 0.1% | 0.268 ±.013 | 37.29 / 15.4 / 5.3 | 115.7 | 46.90 | 36.73 ±.16 |
-| **#052** | **31.13 ±.04** | **6.66 (7.35 / 5.66)** | 77.9 | **19.8%** | **19.8%** | 1.1% / 0.1% | 0.297 ±.008 | 37.12 / 16.5 / 7.6 | 115.5 | 46.72 | 36.50 ±.18 |
-| built | 31.13 ±.04 | 6.66 (7.35 / 5.66) | 77.9 | 19.8% | 19.8% | 1.1% / 0.1% | 0.297 ±.008 | 37.12 / 16.5 / 7.5 | 115.5 | 46.72 | 36.50 ±.18 |
-| real (2025-26) | 31.1 | 6.91 (7.47 / 5.73) | | | | | 0.106 | 35.5 / — / — | 115.6 | 47.1 | 36.0 |
+| Variant | Subs | Stint (S / B) | Energy | Moments | Grouped | Late | Fallback | Foul-outs | Slot 1 | Pts | FG% | 3P% |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| base | 31.13 | 6.66 (7.35 / 5.66) | 77.9 | 30.9 | 1.6% | 1.07 | 19.8% | 0.297 | 37.12 | 115.5 | 46.72 | 36.50 |
+| i8 t62 | 26.49 | 7.63 (8.22 / 6.75) | 74.9 | 18.1 | 57.5% | | 17.3% | 0.270 | 37.08 | 115.5 | 46.69 | 36.42 |
+| i8 t68 | 30.35 | 6.80 (7.40 / 5.92) | 77.7 | 19.8 | 61.9% | | 16.4% | 0.260 | 36.95 | 115.3 | 46.74 | 36.44 |
+| i8 t69 | 30.98 | 6.68 (7.26 / 5.83) | 78.1 | 19.9 | 64.2% | 0.86 | 16.1% | 0.263 | 36.99 | 115.4 | 46.86 | 36.57 |
+| i8 t70 | 31.60 | 6.56 (7.15 / 5.71) | 78.4 | 20.1 | 64.6% | | 15.5% | 0.277 | 37.01 | 115.4 | 46.89 | 36.65 |
+| i7 t66 | 29.81 | 6.90 (7.51 / 6.03) | 77.2 | 20.1 | 57.6% | 1.08 | 16.3% | 0.244 | 36.77 | 115.7 | 46.73 | 36.55 |
+| **i7 t68 (#053)** | **31.25** | **6.63 (7.28 / 5.71)** | **78.0** | **21.0** | **59.1%** | **1.10** | **16.5%** | **0.265** | **37.04** | **115.7** | **46.75** | **36.50** |
+| i8 t68, every step late | 31.64 | 6.56 (7.16 / 5.70) | 78.1 | 21.8 | 55.7% | 1.68 | 17.2% | 0.283 | 36.90 | 115.2 | 46.68 | 36.36 |
+| i7 t68, most matches | 31.35 | 6.61 (7.28 / 5.67) | 78.1 | 21.2 | 58.4% | 1.11 | 12.1% | 0.276 | 36.94 | 115.6 | 46.85 | 36.47 |
+| i7 t68, restart per period | 31.78 | 6.54 (7.20 / 5.60) | 78.2 | 21.7 | 56.9% | 0.98 | 16.8% | 0.271 | 37.00 | 115.5 | 46.70 | 36.33 |
+| real (2025-26) | 31.1 | 6.91 (7.47 / 5.73) | | 20.9 | 57% | ~1.0 | | 0.106 | 35.5 | 115.6 | 47.1 | 36.0 |
 
-Read off it: every cross-group sub is now a fallback. Subs move toward target, slot 1 eases
-slightly, and the deep bench (slots 9–10) picks up minutes because squad order reaches past
-the freshest player. Foul-outs rise 0.03, about two standard errors: watch it at execution.
-Only one team (VAN) lacks a guard in its first four bench players, so the ~20% fallback comes
-from how few bench players are rested at once, not from rosters.
+Read off it: without the re-tune the interval starves subs (i8 t62: 26.5). The threshold
+then trades subs against stints exactly as `gametime-asb`'s table found, and slot 1 barely
+moves (37.0 ± 0.1 in every variant). At neutral pace a period is 50 steps and the closing
+window is Q4's last 20 (steps 180–199): a game-wide count at 8 checks at 184 and 192 only,
+at 7 at 182, 189 and 196. That is why 8's late ratio drops to 0.86. Foul-outs ease about
+0.03 in every variant. Real late subs run 1.15× the rest of the game (calibration.md);
+the bead's data puts the late moments at the same rate per minute, with bigger groups.
 
 ---
 
-## §3.26 execution plan (decisions.md #052 — resolved)
+## §3.27 execution plan (decisions.md #053 — resolved)
 
 **Build preamble.** JDK 25 (the default; no `JAVA_HOME` needed). The **JaCoCo gate is
 per-package and runs at `install`, not `test`**: invoke the `test-coverage` skill; a green
-`mvn test` does not prove it passes. Invoke `project-docs` before touching any doc. Steps 1–2
-touch `RotationState` and `PlayerGameState`, so run the sim tests **alone** afterwards
-(CLAUDE.md).
+`mvn test` does not prove it passes. Invoke `project-docs` before touching any doc. Steps 1–3
+touch `SimConfig` and `RotationState`, so run the sim tests **alone** afterwards (CLAUDE.md).
 
-**⚠ EXPECTED BLAST RADIUS: game outcomes change.** Every seeded game diverges from its first
-changed sub. Seeded tests re-baseline and that is expected; an **invariant** test failing
-(five on the floor, check-out/check-in pairing, the draw count, never-below-5) is a finding.
-Judge by **10-seed** means. Profile from the ENVIRONMENT; confirm `Profiles: local,baseline`
-and all four reconciliation lines `OK`:
+**⚠ EXPECTED BLAST RADIUS: game outcomes change.** Every seeded game diverges at its first
+delayed or grouped sub. Seeded tests re-baseline and that is expected; an **invariant** test
+failing (five on the floor, check-out/check-in pairing, the draw count, never-below-5) is a
+finding. Judge by **10-seed** means. Profile from the ENVIRONMENT; confirm
+`Profiles: local,baseline` and all four reconciliation lines `OK`:
 
 ```bash
 cd gametime-service && for s in 1000 2000 3000 4000 5000 6000 7000 8000 9000 10000; do SPRING_PROFILES_ACTIVE=local,baseline mvn -q -pl gametime-app test -Dtest=CalibrationHarness -Dcalibration=true -DcalibrationSeed=$s -DfailIfNoTests=false > /tmp/h-$s.txt; done
 ```
 
 **Step 0 — baseline**
-- [x] Run the ten seeds **before any change**; keep the output. Expect the *base* row above
+- [ ] Run the ten seeds **before any change**; keep the output. Expect the *base* row above
       to the decimal.
 
-**Step 1 — position groups (#052 A, F)**
-- [x] Each `PlayerGameState` knows its groups, derived once from `Player.position` at
-      construction: GUARDS `PG CG SG W SF` · FORWARDS `W SF F PF FC` · BIGS `PF F FC C`.
-      Shape is the builder's call (an enum set, a bitmask, a small `PositionGroup` enum).
-- [x] A null position occurs only in test fixtures (`TestPlayerFactory.createRotationPlayer`
-      sets none; every seed player has one). Suggested: it matches every group, so the
-      existing rotation tests keep their meaning.
-- [x] No `SimConfig` change: the groups are the model's shape, not a knob, and no tunable or
-      static is added. `docs/constants.md` does not need regenerating unless `SimConfig`'s
-      line numbers move.
+**Step 1 — the knobs (#053 A, C)**
+- [ ] New tunable `sim.fatigue-check-interval` = 7: `private final int` + accessor,
+      `@Positive`, no initializer; the value lives only in `application-baseline.properties`
+      beside `sim.base-rotation-depth`.
+- [ ] `sim.base-sub-energy-threshold` 62.0 → 68.0. `sim.starter-sub-threshold-bonus` stays 8.
+- [ ] The tunable count moves 64 → **65** in its four places: `SimConfig`'s header comment,
+      `baseline()`'s javadoc, its error message, `SimConfigProfileBindingTest.EXPECTED_TUNABLE`.
+- [ ] Regenerate `docs/constants.md` (`mvn -f gametime-service/pom.xml -pl gametime-tools
+      compile exec:java` from the repo root).
 
-**Step 2 — one selector for every path (#052 B, C, D, E)**
-- [x] Replace `freshestEligibleBench(pool)` at its three call sites (`replaceFouledOut`,
-      `runFoulTroubleSub`, `runFatigueSubs`) with one selector taking the player going out
-      and the path's pool, unchanged: `eligible(pool)` → those sharing a group with him →
-      the lowest squad index; **none → today's freshest eligible in the same pool**.
-- [x] The pools do not change: the `rotationDepth` window less the held (and rested to
-      `sim.sub-reentry-energy-threshold` for fatigue); the full bench for forced subs.
-- [x] ⚠ The three draws stay where they are, unconditional, every possession (#051 H).
+**Step 2 — the check (#053 A, D, E)**
+- [ ] `RotationState` counts its own steps: every `advancePossession` call advances the
+      count, and the fatigue path runs only when `count % fatigueCheckInterval == 0`, the
+      game's first step included. One count for the whole game: no reset at a period, the
+      closing window or overtime.
+- [ ] Forced subs (`replaceFouledOut`) and the foul-trouble decision run every step,
+      unchanged.
+- [ ] ⚠ The three draws stay where they are, unconditional, every step (#051 H). The check
+      reads a counter, never the RNG.
 
-**Step 3 — tests**
-- [x] New cases (`RotationStateTest`, players with explicit positions): a group match beats
-      a fresher cross-group player; among matches, a rested starter beats the first bench
-      player, and bench order beats energy; no match → the freshest eligible in the pool;
-      a forced sub takes a group match from beyond the window and, with only cross-group
-      players eligible, still replaces him; a foul-trouble sub follows the groups; a
-      VAN-shaped squad (no guard in the window) falls back; a W or SF matches both guards
-      and forwards; the draw count per call is unchanged.
-- [x] Re-check the cases built on freshest-first: `tiredStarterIsEventuallySubbedForFreshBench`
-      (~262), `restedPlayerBecomesEligibleToReturn` (~278),
-      `deeperRotationUsesMoreBenchPlayers` (~300), `forcedSubDrawsFromFullRosterBeyondRotationDepth`
-      (~372), `foulTroubleSubDrawsOnlyFromTheRotationDepthWindow` (~686),
-      `forcedSwapsInOneCallAreRecordedInFloorOrderWithTheirCauses` (~1312).
-- [x] Full suite, then the sim tests alone. Re-baseline every seeded assertion that moves and
-      list them in the commit message.
+**Step 3 — every tired player at a check (#053 B)**
+- [ ] `runFatigueSubs` takes every on-floor player below his threshold (today's
+      `mostTiredCandidate` test), sorted by energy ascending, ties by squad index.
+- [ ] Read the pool **once**, before the first swap: `softBench()` filtered to energy ≥
+      `sim.sub-reentry-energy-threshold`. For each tired player in order:
+      `replacementFor(him, what is left of the pool)`; swap only if the replacement is fresher
+      than him; remove the replacement from the pool. A player with nobody left stays on.
+- [ ] The swaps are recorded in the order made, so the check-outs and check-ins come out
+      most tired first (#050 E). Drop "One swap per call" from the javadoc.
 
-**Step 4 — report lines (#052 G)**
-- [x] One harness line, watch-only (`no target`), defined as the prototype measured it so
-      the #052 row compares: **fallback share** = subs where nobody in the pool shared a
-      group ÷ all subs made (every path, forced included); **cross-group share** = subs whose
-      two players share no group ÷ all subs made; **no guard / no big** = rotation steps
-      (per team, sampled after that step's subs) whose five hold no GUARDS-group / no
-      BIGS-group player ÷ all steps.
-- [x] The engine has to expose the counts. Follow on-floor energy's path: tallied in
-      `GameData`, handed out through `SimResult` by `GameSimulator` (~161). The prototype's
-      static counters are not the shape to ship.
+**Step 4 — tests**
+- [ ] New cases (`RotationStateTest`): two tired players go out at one check; the more
+      tired takes the first group match; with one rested player, only the most tired goes;
+      a tired player stays on between checks and goes at the next; a starter pulled at this
+      check does not take a window slot from a rested bench player (the pool is read once);
+      a forced sub and a foul-trouble sit happen off a check; the closing window keeps the
+      interval; a held player returns only at a check; the draw count per call is unchanged
+      on and off a check; an interval of 1 checks every step.
+- [ ] Re-check every case that steps more than once and expects a fatigue sub at a given
+      call: `tiredStarterIsEventuallySubbedForFreshBench` (~262),
+      `restedPlayerBecomesEligibleToReturn` (~278), `aFatigueReturnNeedsTheReentryThreshold`
+      (~747), `aTiredPlayerStaysOnWhenNobodyIsRestedEnough` (~766),
+      `theClosingWindowReleasesAHeldPlayer` (~789), `aFatigueSubIsRecordedOutThenInWithItsCause`
+      (~1275), `aSubstitutedInPlayerHasTakenTheFloorBeforeAnyPossessionIsDrained` (~140),
+      `aRestedStarterBeatsTheFirstBenchPlayer` (~1424). A test config with interval 1 keeps a
+      case's meaning where the cadence is not what it tests.
+- [ ] Full suite, then the sim tests alone. Re-baseline every seeded assertion that moves
+      and list them in the commit message.
 
-**Step 5 — measure (#052 H)**
-- [x] Ten seeds after; the bold **#052** row above is the expected landing (±noise). No
+**Step 5 — report lines (#053 F)**
+- [ ] Defined as the prototype measured them, so the #053 row compares: **sub moments** = a
+      team's rotation steps with at least one swap, any cause, per team-game; **grouped
+      share** = swaps made in a step with 2+ swaps ÷ all swaps; **late ratio** = closing-window
+      moments per step ÷ moments per step over the game.
+- [ ] Moments and grouped share print as ballparks with `(ballpark ~20.9)` / `(ballpark ~57%)`
+      and the ESPN pbp 2025-26 source; the late ratio prints `no target`.
+- [ ] The engine has to expose the counts. Follow `SubstitutionMix`'s path (tallied in
+      `GameData`, out through `SimResult`). One team-step is one `drainSwaps()` in
+      `PossessionEngine.emitSwaps`, and the loop knows `closing` there. No static counters.
+
+**Step 6 — measure (#053 G)**
+- [ ] Ten seeds after; the bold **#053** row above is the expected landing (±noise). No
       re-tune.
-- [x] Foul-outs landed +0.03 in the prototype. A 10-seed landing above ~0.32 is a finding:
-      stop and look before touching any foul constant.
-- [x] `mvn install` (the JaCoCo gate).
+- [ ] Subs outside about 30.9–31.6 is a finding: stop and look before touching a threshold.
+- [ ] `mvn install` (the JaCoCo gate).
 
-**Step 6 — docs**
-- [x] [game.md](game.md) *Rotation*: the fatigue-sub line (~177–183, "replaced by the
-      freshest bench player") and the forced and foul-trouble lines (~203, ~213) state the
-      group rule, squad order and the fallback. No `#NNN`, no history.
-- [x] [coach.md](coach.md) ~83 and [roster.md](roster.md) ~130–132 and ~145: who comes in
-      now reads position and `rotationOrder`; roster.md's "a lopsided roster is punished by
-      the game engine" becomes what is true (it falls back to another group within the
-      coach's window).
-- [x] [possession-flow-rotation.puml](possession-flow-rotation.puml) was drawn in the design
+**Step 7 — docs**
+- [ ] [game.md](game.md) *Rotation*: the fatigue-sub line (~184–190) says the check runs
+      every `sim.fatigue-check-interval` steps, and every tired player goes at once, most
+      tired first, from one pool. The draws line (~170) is unchanged. No `#NNN`, no history.
+- [ ] [coach.md](coach.md) ~40 and ~70: `substitutionAggressiveness` still scales the
+      threshold; say the check is a fixed interval that no coach attribute sets.
+- [ ] [possession-flow-rotation.puml](possession-flow-rotation.puml) was drawn in the design
       pass: confirm it matches what shipped, render it and look at the PNG.
-- [x] [calibration.md](calibration.md): re-measure the Current column for subs, stint length
-      and foul-outs at 5 seeds 1000–5000 and re-date it. No new row: the #052 G lines are
-      watch-only.
-- [x] [engine-traps.md](engine-traps.md): the fallback share is set by how few bench players
-      are rested at once, not by roster gaps; the floor's mix barely moves (#052 H).
-- [x] [roadmap.md](roadmap.md): flip §3.26 to `[x]` with a few-line landing note citing #052.
-- [x] [CLAUDE.md](../CLAUDE.md)'s *Current state* line still names §3.24: make it §3.26.
-- [x] Edit any #052 letter the build diverged from (H at least, with the 10-seed landing).
-      Close `gametime-a0f` after `grep -rn gametime-a0f docs/ CLAUDE.md`; `gametime-zii`
-      unblocks.
+- [ ] [possession-flow-model.md](possession-flow-model.md) §3.5 block (~65): a §3.27 line on
+      the counter, the one pool and the order, as §3.26's line does.
+- [ ] [calibration.md](calibration.md): two new `ballpark (sourced)` rows, sub moments 20.9
+      and grouped share 57%, with a line in *Sources* (same ESPN play-by-play as the
+      substitutions row); re-measure the Current column for subs, stints, foul-outs and the
+      new rows at 5 seeds 1000–5000 and re-date it. The substitutions row's rule names the
+      check interval with the energy rates.
+- [ ] [engine-traps.md](engine-traps.md): the closing window's check count depends on how
+      the interval lines up with the period (8: two checks, 7: three); and rebuilding the
+      pool between swaps lets a pulled starter take a window slot (#053 B, G).
+- [ ] [roadmap.md](roadmap.md): flip §3.27 to `[x]` with a few-line landing note citing #053.
+- [ ] [CLAUDE.md](../CLAUDE.md): *Current state* names §3.27; the tunable count reads
+      **65 tunables / 30 statics**.
+- [ ] Edit any #053 letter the build diverged from (G at least, with the 10-seed landing).
+      Close `gametime-adz` after `grep -rn gametime-adz docs/ CLAUDE.md`.
 
 ### Do NOT
 
-- **Widen a pool to find a match**: no reaching past `rotationDepth`, past the return
-  threshold or past a foul-trouble hold (#052 D; the coach's chart decides).
-- **Add a rule about what the five must hold** (#052 A).
+- **Check fatigue subs off the interval**, in the closing window or anywhere else (#053 A).
+- **Reset the count** at a period or at the closing window (#053 A).
+- **Rebuild the pool between swaps** at a check (#053 B).
+- **Reorder the outgoing players to find more matches** (#053 H).
+- **Delay a forced sub or a foul-trouble decision** to a check (#053 D).
 - **Draw RNG, move a draw, or make one conditional** (#051 H).
-- **Let the group rule keep a disqualified player on** when anyone is eligible (#052 E).
-- **Change when players leave or return**, or check subs less often: that is
-  `gametime-adz`, measured on its own after this lands.
-- **Re-tune anything toward slot 1 or 3P%**: both are accepted gaps (#051 K, `gametime-asb`).
+- **Re-tune toward grouped share or sub moments**: they are ballparks (#053 F). Slot 1 and
+  3P% stay accepted gaps (#051 K, `gametime-asb`).
 
-### Open at execution — how each resolved
+### Open at execution
 
-- The groups: a `PositionGroup` enum; each `PlayerGameState` holds its set. A null position
-  is in every group.
-- The "fresher than the tired player" check: kept.
-- The tallies: a `SubstitutionMix` record in `GameData`, handed out through `SimResult`;
-  `RotationState.Swap` carries the fallback flag.
+- Where the step count lives (a field in `RotationState` is the prototype's shape) and
+  whether `GameData` or `PossessionEngine` tallies moments: the builder's call, within
+  Step 5's definitions.
 
 ### Verified facts (design pass, against code and data)
 
-- `freshestEligibleBench(pool)` (`RotationState` ~445) is the only selector, called from
-  `replaceFouledOut` (full `bench()`), `runFoulTroubleSub` (`softBench()`) and
-  `runFatigueSubs` (`softBench()` filtered to energy ≥ the return threshold). Ties break by
-  squad index, so rested starters come first.
-- `bench()` is squad order: starters (unordered among themselves) then the bench by
-  `rotationOrder`. `benchWithinDepth()` takes its first `rotationDepth` entries, so a
-  benched starter takes a window slot. `sim.base-rotation-depth` is 4.
-- `PlayerGameState` reads `Player.position` once today, for `isCenter()` (the jump ball).
-  The generated enum is `PG CG SG W SF F PF FC C`; seed data spells the wing `WING`, mapped
-  to `W` by the entity enum.
-- Seed rosters: of 40 teams, only VAN has no guard-group player in its first four bench
-  slots (FC FC F F); every team has a big there.
-- `TestPlayerFactory.createRotationPlayer` sets no position; `createJumper` does.
+- `advancePossession` (`RotationState` ~171) drains and recovers energy, takes its three
+  draws, then runs `replaceFouledOut`, `runFoulTroubleSub` and `runFatigueSubs` in that order.
+  `PossessionEngine` (~89) calls it for home then away on every step, after `setClock`
+  (~85), and drains each team's swaps once per step in `emitSwaps` (~177).
+- `runFatigueSubs` (~361) makes at most one swap: `mostTiredCandidate` (~389) picks one
+  player, `replacementFor` (~449) picks from `softBench()` (~475) filtered to the re-entry
+  threshold.
+- `bench()` is squad order, starters first, so a starter just pulled sits at the front of
+  `benchWithinDepth()` (~468) and takes a window slot; `sim.base-rotation-depth` is 4.
+- Steps: `sim.default-possessions-per-period` 25 → 50 steps per period at neutral pace
+  (pace scales it); the closing window is `round(0.10 × paced × 2 × 4)` = 20 steps of Q4,
+  plus all overtime (`sim.ot-possessions-per-period` 5 → 10 steps).
+- Today 1.6% of subs are grouped, all from a forced or foul-trouble swap landing on the
+  same step as a fatigue swap.
 
 ---
 
@@ -190,10 +215,9 @@ cd gametime-service && for s in 1000 2000 3000 4000 5000 6000 7000 8000 9000 100
 Pointers only; the reasoning lives at the destination.
 
 - **Phase structure and seams** → [roadmap.md](roadmap.md), the Phase 3 revisit
-- **Group substitutions** (check every 8 possessions, no fatigue-sub cap) →
-  `gametime-adz`, after this phase; **late-game offense/defense swaps** → `gametime-zii`,
-  blocked by this phase; **top-minutes slot** → `gametime-asb`; **plus/minus** →
-  `gametime-qs7`
+- **Late-game offense/defense swaps** → `gametime-zii` (meets the check interval in the
+  closing window); **top-minutes slot** → `gametime-asb` (re-measure after this lands);
+  **plus/minus** → `gametime-qs7`
 - **Held balls** → `gametime-dcr`; **event time vs `game.played_at`** → `gametime-vpe`
 - **Historical summarization, retention and season-close rollups** → `gametime-1b1`
 - **Seed roster history gap** → `gametime-6x9`
@@ -205,7 +229,8 @@ Pointers only; the reasoning lives at the destination.
 - **Engine traps and measured elasticities** → [engine-traps.md](engine-traps.md)
 - **Open seams of a shipped engine sub-phase** → that entry's letters in
   [decisions.md](decisions.md): technicals **#032**, foul trouble and defender
-  over-dispersion **#031**, the foul handoff **#047**, sub cadence **#051**
+  over-dispersion **#031**, the foul handoff **#047**, sub cadence **#051**, who comes in
+  **#052**
 - **Chores and parked ideas** → beads (`bd ready`; `bd list --status deferred`)
 - **Live risks** → [risks.md](risks.md). Phase 5 must read "Skill sensitivity is ~10× too
   steep" first.
@@ -216,7 +241,7 @@ Pointers only; the reasoning lives at the destination.
   -DcalibrationSeed=NNNN` and judge the 5-seed mean. **Re-run after any `SimConfig`
   change.** The sim profile comes from the environment, `SPRING_PROFILES_ACTIVE=local,baseline`;
   the `-D` form does not reach the forked Surefire JVM. `baseline` must always be in the list
-  (it carries all 64 tunables), and **order is positional**: putting it last lets it win and
+  (it carries all 65 tunables), and **order is positional**: putting it last lets it win and
   silently neutralizes an era profile. The report's effective-config dump catches that.
 - **Do not touch `MAX_OFFENSIVE_RETENTIONS_PER_POSSESSION`'s baseline value** without its
   own recalibration pass (#034 B).

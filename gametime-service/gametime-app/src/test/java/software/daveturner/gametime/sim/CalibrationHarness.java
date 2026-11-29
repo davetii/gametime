@@ -1220,6 +1220,13 @@ class CalibrationHarness {
                     100.0 * mix.crossGroup() / Math.max(1, mix.subs()),
                     100.0 * mix.noGuardSteps() / Math.max(1, mix.steps()),
                     100.0 * mix.noBigSteps() / Math.max(1, mix.steps()));
+            System.out.printf("  Sub moments:             %.2f  (team-steps with a sub, any cause; ballpark ~20.9 — ESPN pbp 2025-26)%n",
+                    mix.moments() / tg);
+            System.out.printf("  Grouped share:           %.1f%%  (subs made in a step with 2+; ballpark ~57%% — ESPN pbp 2025-26)%n",
+                    100.0 * mix.groupedSubs() / Math.max(1, mix.subs()));
+            System.out.printf("  Late ratio:              %.2f  (closing-window moments per step ÷ the game's; no target)%n",
+                    (mix.closingMoments() / (double) Math.max(1, mix.closingSteps()))
+                            / (mix.moments() / (double) Math.max(1, mix.steps())));
 
             printEffectiveConfig(config, activeProfiles);
             System.out.println("========================================================");

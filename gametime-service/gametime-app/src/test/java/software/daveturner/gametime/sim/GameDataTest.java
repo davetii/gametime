@@ -27,12 +27,33 @@ class GameDataTest {
         PlayerGameState wing = positioned("w", software.daveturner.gametime.model.Player.PositionEnum.W);
         PlayerGameState big = positioned("c", software.daveturner.gametime.model.Player.PositionEnum.C);
         GameData data = new GameData();
-        data.addSwap(new RotationState.Swap(guard, wing, PossessionEngine.FATIGUE_OUTCOME, false));
-        data.addSwap(new RotationState.Swap(guard, big, PossessionEngine.FOULED_OUT_OUTCOME, true));
-        data.addLineup(java.util.List.of(guard, wing));
-        data.addLineup(java.util.List.of(big, big));
-        data.addLineup(java.util.List.of(wing, wing));
-        assertEquals(new SubstitutionMix(2, 1, 1, 3, 1, 2), data.getSubstitutionMix());
+        data.addSwaps(java.util.List.of(new RotationState.Swap(guard, wing, PossessionEngine.FATIGUE_OUTCOME, false)), false);
+        data.addSwaps(java.util.List.of(new RotationState.Swap(guard, big, PossessionEngine.FOULED_OUT_OUTCOME, true)), false);
+        data.addLineup(java.util.List.of(guard, wing), false);
+        data.addLineup(java.util.List.of(big, big), false);
+        data.addLineup(java.util.List.of(wing, wing), false);
+        assertEquals(new SubstitutionMix(2, 1, 1, 3, 1, 2, 2, 0, 0, 0), data.getSubstitutionMix());
+    }
+
+    @Test
+    void subMomentsCountTeamStepsWithASubAndGroupedSubsCountOnlyStepsWithTwoOrMore() {
+        PlayerGameState guard = positioned("g", software.daveturner.gametime.model.Player.PositionEnum.PG);
+        PlayerGameState wing = positioned("w", software.daveturner.gametime.model.Player.PositionEnum.W);
+        RotationState.Swap swap = new RotationState.Swap(guard, wing, PossessionEngine.FATIGUE_OUTCOME, false);
+        GameData data = new GameData();
+        data.addSwaps(java.util.List.of(), false);
+        data.addSwaps(java.util.List.of(swap), false);
+        data.addSwaps(java.util.List.of(swap, swap, swap), true);
+        data.addSwaps(java.util.List.of(), true);
+        data.addLineup(java.util.List.of(guard), true);
+        data.addLineup(java.util.List.of(guard), false);
+        SubstitutionMix mix = data.getSubstitutionMix();
+        assertEquals(4, mix.subs());
+        assertEquals(2, mix.moments(), "an empty step is not a moment");
+        assertEquals(3, mix.groupedSubs(), "only the three-sub step is grouped");
+        assertEquals(1, mix.closingMoments());
+        assertEquals(1, mix.closingSteps());
+        assertEquals(2, mix.steps());
     }
 
     private static PlayerGameState positioned(String id, software.daveturner.gametime.model.Player.PositionEnum position) {
