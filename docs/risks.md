@@ -73,8 +73,10 @@ tables, possibly JSON columns), behavior gaps could cause tests that pass and pr
 fails.
 **Mitigation**: `ddl-auto=validate` in the local and test profiles, so entity↔schema drift
 fails the boot on both databases instead of being patched by Hibernate. That covers the
-schema only; SQL and behavior gaps remain. Consider Testcontainers if the divergence bites
-(`gametime-5v2`). Keep Liquibase changesets simple.
+schema only. `PostgresSanityIT` (Testcontainers, `gametime-5v2`) boots on real Postgres at
+`install`: full changelog including the `dbms:postgresql` triggers, validate, seed load, the
+audit trigger. Query-level behavior gaps remain; H2 stays the main test database. Keep
+Liquibase changesets simple.
 
 ### Seed data realism
 **Severity**: Low
