@@ -92,7 +92,7 @@ constraints behind it.
 |---|---|---|---|
 | 0 | `RotationState.advancePossession()` — both teams | energy drain/recover, technical roll, forced removal of fouled-out or ejected players, foul-trouble sub, fatigue sub, defensive swap | technical: a `FOUL` + 1 `FREE_THROW`, emitted by `PossessionEngine` |
 | 1 | `ShotSelector` | the shooter, then the shot type | — |
-| 2 | `TurnoverResolver` | turnover, then one of nine causes | possession ends. A charge also emits a `FOUL` and charges a personal foul |
+| 2 | `TurnoverResolver` | turnover, then one of ten causes | possession ends. A charge also emits a `FOUL` and charges a personal foul |
 | 3 | `FoulResolver.isFoul` | a foul that stops the shot (no basket); then flagrant?; then non-shooting? | free throws and the possession ends — except a flagrant (2 FTs, offense **retains**) and a non-shooting foul (2 bonus FTs in the penalty, none outside it) |
 | 4 | `BlockResolver` | block | loose-ball recovery emits a `REBOUND` and credits a rebounder on the in-bounds outcomes |
 | 5 | `ShotResolver.isMade` | make / miss | — |
@@ -300,7 +300,7 @@ before his first possession registers). A player who never checked in has no row
 | `assists` | `SHOT` with `assist_player_id` = player |
 | `steals` | `TURNOVER` `STOLEN` with `opponent_player_id` = player |
 | `blocks` | `SHOT` `BLOCKED_*` with `opponent_player_id` = player (the shooter is primary) |
-| `turnovers` | every `TURNOVER`, all nine causes, the charge included |
+| `turnovers` | every `TURNOVER`, all ten causes, the charge included |
 | `fouls` | every `FOUL` except `TECHNICAL_FOUL` (primary is the committer). The charge's `FOUL` row counts; a flagrant is one row |
 | `technical_fouls` | `FOUL` `TECHNICAL_FOUL` |
 

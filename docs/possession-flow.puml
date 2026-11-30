@@ -49,7 +49,7 @@ repeat
 //→ possession-flow-shot-selection.puml//;
 
 if (**TurnoverResolver** — turnover?\n//→ possession-flow-turnover.puml//) then (yes)
-  :TURNOVER — one of nine causes
+  :TURNOVER — one of ten causes
   //a charge also emits a FOUL — two events, one occurrence//;
   :**possession over**;
   stop
@@ -108,7 +108,7 @@ legend bottom left
 
   possession-flow-rotation.puml        subs · fatigue · the technical
   possession-flow-shot-selection.puml  who shoots · what shot · the putback
-  possession-flow-turnover.puml        the gate · nine causes · the charge
+  possession-flow-turnover.puml        the gate · ten causes · the charge
   possession-flow-foul.puml            one foul, three labels · FTs · live board
   possession-flow-shot.puml            make/miss/block · recovery · assist · and-1
   possession-flow-rebound.puml         the rebounding foul · the four-way board

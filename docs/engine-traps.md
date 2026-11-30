@@ -364,7 +364,7 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   foul**, inside an already-conditional branch, so the stream forks only on the foul's own
   outcome, never on rotation state. → **#034 · #039**
 - **⚠ Hoist the DECLARATION, never the call.** `pickStealer` runs inside `if (cause ==
-  STOLEN)`; hoisting the *call* would consume a draw on all nine causes and move every
+  STOLEN)`; hoisting the *call* would consume a draw on all ten causes and move every
   number. The code carries a ⚠ comment because it is the one edit where a plausible
   simplification breaks the premise. → **#041**
 - **A retention is applied in ONE place: `resolvePossession`'s loop.** Each phase returns an
@@ -402,8 +402,10 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   ⚠ floor-free, elasticity ~0.55 — see the line above. → **#046**
 - **OOB** — `OOB_TOTAL_WEIGHT` and its defense/offense split, skill-independent by
   construction → **#026**
-- **Turnover causes** — the nine cause weights (STOLEN dominant), `TO_CAUSE_SENSITIVITY`,
-  leans floored → **#027**; `base-turnover` (floor-free via `turnoverProbability`) → **#042 · #048**
+- **Turnover causes** — the cause weights (STOLEN dominant), `TO_CAUSE_SENSITIVITY`,
+  leans floored → **#027**; `to-weight-double-dribble`, carved from `to-weight-travelling`
+  and declared after it → **#056**; `base-turnover` (floor-free via `turnoverProbability`)
+  → **#042 · #048**
 - **Rebound fouls** — `REBOUND_FOUL_BASE`, its defense/offense split,
   `BONUS_FOULS_PER_PERIOD` → **#028**
 - **And-1** — `AND_ONE_BASE`, `AND_ONE_SENSITIVITY`, `AND_ONE_FREE_THROWS` → **#029**

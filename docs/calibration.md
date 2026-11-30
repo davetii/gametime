@@ -78,7 +78,7 @@ in each row.
 | Off rebounds | TARGET (sourced) | 11.3 | 11.93 | **Residual (+0.63), reported not tuned.** See *Rebound pool* |
 | Def rebounds | TARGET (sourced) | 32.4 | 31.72 | **Residual (−0.68), reported not tuned.** The pool total itself is 43.65 vs 43.70. See *Rebound pool* |
 | Pace (poss/48) | TARGET (sourced) | 99.4 | ~100 nominal | |
-| Steals | observed | 8.4 | 8.36 | **Derived, not tuned**: turnovers × the `STOLEN` share. Do not chase 8.4; the nine `to-weight-*` are frozen and the share is not a lever |
+| Steals | observed | 8.4 | 8.36 | **Derived, not tuned**: turnovers × the `STOLEN` share. Do not chase 8.4; the ten `to-weight-*` are frozen and the share is not a lever |
 | Foul-outs | ballpark (sourced) | 0.106 | 0.150 | `sim.foul-trouble-keep-probabilities`. Also moves with every FGA re-landing on the foul lever. See *Foul-outs* |
 | Players at 4 / 5 / 6 fouls | ballpark (sourced) | 1.01 / 0.43 / 0.11 | 1.12 / 0.55 / 0.15 | The real diagnostic for foul-outs |
 | Technicals | ballpark (soft source) | ~0.31–0.34 | 0.367 | 5 seeds only. See *Technicals* |
@@ -91,7 +91,8 @@ in each row.
 | Fouls / team / period | observed | | 4.81 | The bonus threshold is 5, so the penalty rate is volatile |
 | Team-periods in bonus | observed | | 53.3% | A result, not a knob, but it **prices** the FTA share |
 | Out of bounds | observed | | 4.20 | |
-| Turnover cause mix | observed | `STOLEN` dominant | 56.3% | No per-cause target |
+| Turnover cause mix | observed | `STOLEN` dominant | 56.3% | No per-cause target but the row below |
+| Double-dribble share | TARGET (sourced) | 0.27% | 0.30% | Flat `sim.to-weight-double-dribble` over a total of 100, carved from `to-weight-travelling`. ~9 a seed: judge it pooled over 5 seeds |
 | Period-by-period FG% | observed | flat | flat | Correct fatigue behavior |
 | **Team-strength spread** (true sd, pts/g) | TARGET (sourced) | 5.87 | 5.92 | The parity round robin. Set by the contest sensitivities as a group, **not** by any base. Land this, not the factor spreads below. See *Team-strength spread* |
 | Team FG% · FGA · FTr differential (sd over teams) | ballpark (sourced) | 2.37 pp · 2.41 /g · 3.24 | 2.17 · 2.69 · 3.30 | The four factors. The engine's add coherently, so landing them on real overshoots the team spread |
@@ -133,6 +134,13 @@ the league average and the per-team mean are the same number.
   against 261 counted from box scores.
 - **A sourced ballpark is still a ballpark.** Promoting one to a `TARGET` commits the engine
   to being tuned toward it and is a separate decision.
+
+### Sources for the turnover rows
+
+- **Counted from the same ESPN play-by-play** as the substitution rows, by play type: 35,699
+  turnovers, 14.5 per team-game; steals read from the turnover play's text, 8.41 per
+  team-game. The double-dribble share is ESPN's `Double Dribble` type only (95), not
+  `Disc Dribble` (49).
 
 ### Sources for the parity rows
 

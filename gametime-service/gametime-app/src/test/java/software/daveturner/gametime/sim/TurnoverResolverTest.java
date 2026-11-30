@@ -106,7 +106,51 @@ class TurnoverResolverTest {
   }
 
   @Test
-  void pickCauseCoversAllNineCauses() {
+  void pickCauseDrawsDoubleDribbleAtItsWeightShare() {
+    PlayerGameState handler = TestPlayerFactory.create("h1", "A", 10.0);
+    int trials = 400_000;
+    int doubleDribbles = 0;
+    RandomGenerator r = rng(2027);
+    for (int i = 0; i < trials; i++) {
+      if (resolver.pickCause(handler, 10.0, NEUTRAL_PRESSURE, r) == TurnoverCause.DOUBLE_DRIBBLE) {
+        doubleDribbles++;
+      }
+    }
+    // Flat weight 0.27 over a raw total of 100 at average inputs (#056 B).
+    assertEquals(0.0027, (double) doubleDribbles / trials, 0.0004);
+  }
+
+  @Test
+  void doubleDribbleOnlyRelabelsTravelling() {
+    // #056 D: carved from TRAVELLING and declared after it, so every other cause keeps its roll.
+    SimConfig unsplit =
+        TestPlayerFactory.baselineWith(
+            java.util.Map.of(
+                "sim.to-weight-travelling", "6.0", "sim.to-weight-double-dribble", "0.0"));
+    TurnoverResolver unsplitResolver = new TurnoverResolver(unsplit);
+    RandomGenerator split = rng(31);
+    RandomGenerator whole = rng(31);
+    RandomGenerator inputs = rng(32);
+    int relabelled = 0;
+    for (int i = 0; i < 200_000; i++) {
+      double skill = 1.0 + inputs.nextDouble() * 19.0;
+      double teamOffense = 1.0 + inputs.nextDouble() * 19.0;
+      double pressure = 0.8 + inputs.nextDouble() * 0.4;
+      PlayerGameState handler = TestPlayerFactory.create("h", "A", skill);
+      TurnoverCause now = resolver.pickCause(handler, teamOffense, pressure, split);
+      TurnoverCause before = unsplitResolver.pickCause(handler, teamOffense, pressure, whole);
+      if (now == TurnoverCause.DOUBLE_DRIBBLE) {
+        assertEquals(TurnoverCause.TRAVELLING, before);
+        relabelled++;
+      } else {
+        assertEquals(before, now);
+      }
+    }
+    assertTrue(relabelled > 0, "some travels should relabel as DOUBLE_DRIBBLE");
+  }
+
+  @Test
+  void pickCauseCoversEveryCause() {
     PlayerGameState handler = TestPlayerFactory.create("h1", "A", 10.0);
     java.util.EnumSet<TurnoverCause> seen = java.util.EnumSet.noneOf(TurnoverCause.class);
     RandomGenerator r = rng(123);

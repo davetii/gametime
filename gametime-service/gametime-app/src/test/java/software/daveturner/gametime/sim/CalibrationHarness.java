@@ -906,7 +906,7 @@ class CalibrationHarness {
                   + " \u26a0 DERIVED, NOT TUNED (#042 I): steals = turnovers x STOLEN share."
                   + " \u00a73.20 landed TO on 14.5 and steals followed to 8.10, reproducing"
                   + " the prediction to 0.05 with the share untouched. Do NOT chase 8.4 by"
-                  + " moving to-weight-stolen \u2014 the nine cause weights are frozen, #027 A)",
+                  + " moving to-weight-stolen \u2014 the ten cause weights are frozen, #027 A)",
               steals / tg));
       lines.add(String.format("OOB / team / game:      %.1f   (§3.8, no target)", oob / tg));
       lines.add(
@@ -969,14 +969,17 @@ class CalibrationHarness {
 
       // §3.9 (decisions.md #027 E) per-cause turnover mix. The COUNT is free by
       // construction; this shows the new DISTRIBUTION so no share is absurd and
-      // STOLEN stays dominant (~55–60%). No per-cause target.
+      // STOLEN stays dominant (~55–60%). DOUBLE_DRIBBLE alone has a target (#056 B).
       long totalTO = turnoverCauses.values().stream().mapToLong(Long::longValue).sum();
-      System.out.println("--- Turnover cause mix (§3.9, share of turnovers, no target) ---");
+      System.out.println("--- Turnover cause mix (§3.9, share of turnovers) ---");
       for (TurnoverCause cause : TurnoverCause.values()) {
         long n = turnoverCauses.getOrDefault(cause.outcome(), 0L);
         System.out.printf(
-            "  %-30s %5.1f%%  (%d)%n",
-            cause.outcome(), totalTO == 0 ? 0.0 : 100.0 * n / totalTO, n);
+            "  %-30s %6.2f%%  (%d)%s%n",
+            cause.outcome(),
+            totalTO == 0 ? 0.0 : 100.0 * n / totalTO,
+            n,
+            cause == TurnoverCause.DOUBLE_DRIBBLE ? "  (target 0.27% — sourced 2025-26, #056 B)" : "");
       }
 
       // §3.10 (decisions.md #028 E) team fouls / bonus FTs. Unlike §3.8/§3.9

@@ -2,7 +2,7 @@
 
 Basketball simulation game — 40-team league with attribute-driven gameplay, season management, and a React frontend.
 
-_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.29 skill sensitivity has shipped (#055); the revisit's next design pass is up._
+_Last updated: 2026-11. **Next: the Phase 3 revisit**: §3.30 double dribble has shipped (#056); the revisit's next design pass is up._
 
 ## What Exists Today
 
@@ -133,6 +133,10 @@ confusion.
   43.4 → 6.06 against a real 5.87; a skill point is worth ~4.1 points a game, not 30. Every
   calibration row within noise of before; foul-outs 0.30 → 0.15. The harness gained a parity
   pass. Late close games stay below real (game noise, `gametime-iqs`).
+- [x] **§3.30 Double dribble** *(2026-11, [decisions.md](decisions.md) #056)*: a tenth
+  turnover cause, carved from travelling's weight and declared after it, so only labels
+  move. 0.30% pooled against a real 0.27%; every other harness line identical on the same
+  seeds. No seeded test re-baselined.
 - **Candidates** are the engine and calibration beads (`bd list --label engine`,
   `bd list --status deferred --label idea`). Its design pass picks which become sub-phases.
 - **Not a Phase 5 gate by default.** The design pass decides what must land before season

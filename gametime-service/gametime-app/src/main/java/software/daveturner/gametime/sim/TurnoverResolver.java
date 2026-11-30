@@ -78,6 +78,7 @@ public class TurnoverResolver {
       case BAD_PASS ->
           config.toWeightBadPass() * config.turnoverCauseLean(SimConfig.SCALE_AVG - teamOffense);
       case TRAVELLING -> config.toWeightTravelling();
+      case DOUBLE_DRIBBLE -> config.toWeightDoubleDribble();
       case LOST_BALL_OUT_OF_BOUNDS -> config.toWeightLostBallOob();
       case THREE_SECONDS_VIOLATION -> config.toWeightThreeSeconds();
       case EIGHT_SECONDS_BACKCOURT_VIOLATION -> config.toWeightEightSecondsBackcourt();
