@@ -7,6 +7,7 @@ import software.daveturner.gametime.model.RosterEntry;
 
 import java.math.BigDecimal;
 import java.util.Collections;
+import java.util.Objects;
 import java.util.Set;
 
 public class PlayerGameState {
@@ -128,7 +129,7 @@ public class PlayerGameState {
         this.playerId = playerId;
         this.teamId = teamId;
         this.config = config;
-        Player player = entry.getPlayer();
+        Player player = Objects.requireNonNull(entry.getPlayer());
         // A null lineupRole ⇒ not a starter (the correct default). In production
         // GameSimulator.buildRotation only ever passes STARTER entries or bench
         // entries with a rotationOrder, so the null path is test-only.
@@ -150,7 +151,7 @@ public class PlayerGameState {
         this.jumpWeight = size + attrToDouble(player.getAgility())
                 + attrToDouble(player.getVerticality()) + attrToDouble(player.getWingspan())
                 + attrToDouble(player.getStrength());
-        PlayerSkills skills = player.getSkills();
+        PlayerSkills skills = Objects.requireNonNull(player.getSkills());
         this.drive = toDouble(skills.getDrive());
         this.finishing = toDouble(skills.getFinishing());
         this.perimeter = toDouble(skills.getPerimeter());

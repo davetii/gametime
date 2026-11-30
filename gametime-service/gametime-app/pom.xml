@@ -18,6 +18,9 @@
         <!-- PMD 7.16.0+ parses Java 25; the plugin's bundled 7.17.0 is overridden. -->
         <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
         <pmd.version>7.30.0</pmd.version>
+        <!-- SpotBugs 4.10.5 ships ASM 9.11, which reads Java 25 classfiles (major 69; ASM 9.8+). -->
+        <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
+        <spotbugs.version>4.10.5</spotbugs.version>
     </properties>
 
     <dependencies>
@@ -203,6 +206,37 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <!-- SpotBugs bytecode analysis; every suppression lives in spotbugs-exclude.xml. -->
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>${spotbugs-maven-plugin.version}</version>
+                <configuration>
+                    <!-- Max: the most thorough analysis; on a codebase this size it costs seconds. -->
+                    <effort>Max</effort>
+                    <!-- Low: report every confidence level; a gate for quiet mistakes errs toward reporting. -->
+                    <threshold>Low</threshold>
+                    <excludeFilterFile>${project.basedir}/spotbugs-exclude.xml</excludeFilterFile>
+                    <!-- Main classes only, like PMD: the gate is for shipped code (gametime-1mj.2 note). -->
+                    <includeTests>false</includeTests>
+                    <xmlOutput>true</xmlOutput>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>spotbugs-check</id>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.github.spotbugs</groupId>
+                        <artifactId>spotbugs</artifactId>
+                        <version>${spotbugs.version}</version>
+                    </dependency>
+                </dependencies>
             </plugin>
             <!-- PMD static analysis; the ruleset and every threshold live in pmd-ruleset.xml. -->
             <plugin>

@@ -103,7 +103,7 @@ public class PossessionEngine {
                     tip = periodTip(period, home, away, rng);
                     if (tip == null) {
                         // The arrow (#049 B): the opening-tip loser starts Q2 and Q4, the winner Q3.
-                        homeStartsPeriod = homeWonOpeningTip == (period % 2 == 1);
+                        homeStartsPeriod = homeWonOpeningTip == (period % 2 != 0);
                     } else {
                         homeStartsPeriod = tip.homeWon();
                         homeWonOpeningTip = period == 1 ? tip.homeWon() : homeWonOpeningTip;
@@ -215,7 +215,7 @@ public class PossessionEngine {
             if (period == 1 || period > SimConfig.PERIODS) {
                 return null;
             }
-            return homeWonOpeningTip == (period % 2 == 1);
+            return homeWonOpeningTip == (period % 2 != 0);
         }
         boolean evenStep = step % 2 == 0;
         return evenStep == homeStartsPeriod;

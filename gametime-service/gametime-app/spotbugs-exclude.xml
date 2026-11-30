@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Gametime's SpotBugs exclude filter (gametime-1mj.2): the only place SpotBugs
+    findings are suppressed. Every Match carries a comment saying why.
+    Adding an entry needs Dave's sign-off.
+-->
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/4.10.5/spotbugs/etc/findbugsfilter.xsd">
+
+    <!-- Lombok-generated members of the @Data entities. Lombok stamps them @lombok.Generated.
+         Class scopes it to findings whose PRIMARY class is an entity: the Annotation matcher
+         also sees methods a finding merely calls, so unscoped it would hide bugs in
+         hand-written code that calls an entity getter. -->
+    <Match>
+        <Class name="~software\.daveturner\.gametime\.entity\..*"/>
+        <Annotation name="lombok.Generated"/>
+    </Match>
+
+    <!-- Unboxing a getter of the generated OpenAPI model (gametime-api). The spec leaves the
+         properties optional, so the generator marks every getter @Nullable; the app builds
+         these models fully. @Schema is on generated model getters only, so the Annotation
+         matcher here scopes the entry to calls into the generated model. (Dave, 2026-11-29) -->
+    <Match>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+        <Annotation name="io.swagger.v3.oas.annotations.media.Schema"/>
+    </Match>
+
+    <!-- MALICIOUS_CODE's model is untrusted code in the same JVM, which this service does not
+         have. It fires on Spring constructor injection, JPA relationship accessors and sim
+         objects that share mutable state by design (TeamContext holds the live RotationState).
+         (Dave, 2026-11-29) -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- Finalizer attacks need untrusted subclasses, and finalization is deprecated for removal
+         (JEP 421). The pattern fires on every constructor that validates its arguments.
+         (Dave, 2026-11-29) -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+
+    <!-- Baseline: homeAttacks is tri-state on purpose; null means a tip step, where the attacker
+         is not known before the draws (#054 C). The null flows into RotationState.setClock.
+         (Dave, 2026-11-29) -->
+    <Match>
+        <Class name="software.daveturner.gametime.sim.PossessionEngine"/>
+        <Method name="homeAttacks"/>
+        <Bug pattern="NP_BOOLEAN_RETURN_NULL"/>
+    </Match>
+
+    <!-- Baseline: leaders share a rank only when their values are exactly equal; == on doubles
+         is the intended tie rule. (Dave, 2026-11-29) -->
+    <Match>
+        <Class name="software.daveturner.gametime.service.StatsServiceImpl"/>
+        <Method name="getLeaders"/>
+        <Bug pattern="FE_FLOATING_POINT_EQUALITY"/>
+    </Match>
+</FindBugsFilter>
