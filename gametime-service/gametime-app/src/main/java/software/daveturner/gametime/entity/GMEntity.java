@@ -14,18 +14,17 @@ import lombok.Data;
 @Data
 public class GMEntity {
 
-    @Id
-    @Column(name = "id", nullable = false)
-    private String id;
+  @Id
+  @Column(name = "id", nullable = false)
+  private String id;
 
-    @Column(nullable = false)
-    private String firstName;
+  @Column(nullable = false)
+  private String firstName;
 
-    @Column(nullable = false)
-    private String lastName;
+  @Column(nullable = false)
+  private String lastName;
 
-    @JsonBackReference
-    @OneToOne(cascade = CascadeType.ALL, mappedBy = "gm")
-    private TeamEntity team;
-
+  @JsonBackReference
+  @OneToOne(cascade = CascadeType.ALL, mappedBy = "gm")
+  private TeamEntity team;
 }

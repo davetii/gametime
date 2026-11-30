@@ -5,27 +5,27 @@ import org.junit.jupiter.api.Test;
 
 public class RimProtectionSkillCalculatorTest extends SkillSetCalculatorUnitTest {
 
-    @BeforeEach
-    public void setup() {
-        calc = new RimProtectionSkillCalculator();
-        player = BASE_PLAYER();
-    }
+  @BeforeEach
+  public void setup() {
+    calc = new RimProtectionSkillCalculator();
+    player = BASE_PLAYER();
+  }
 
-    @Test
-    public void ensureAverageRimProtectionReturnsExpected() {
-        assertPlayer(AVERAGE_SKILLSET, calc);
-    }
+  @Test
+  public void ensureAverageRimProtectionReturnsExpected() {
+    assertPlayer(AVERAGE_SKILLSET, calc);
+  }
 
-    @Test
-    public void ensureTallExplosivePlayerProtectsRim() {
-        player.setVerticality(16);
-        player.setSize(16);
-        assertPlayer(15.6d, calc);
-    }
+  @Test
+  public void ensureTallExplosivePlayerProtectsRim() {
+    player.setVerticality(16);
+    player.setSize(16);
+    assertPlayer(15.6d, calc);
+  }
 
-    @Test
-    public void ensureSmallPlayerCannotProtectRim() {
-        player.setSize(5);
-        assertPlayer(6.6d, calc);
-    }
+  @Test
+  public void ensureSmallPlayerCannotProtectRim() {
+    player.setSize(5);
+    assertPlayer(6.6d, calc);
+  }
 }

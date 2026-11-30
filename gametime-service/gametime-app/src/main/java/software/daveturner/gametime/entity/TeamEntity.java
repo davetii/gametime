@@ -15,35 +15,37 @@ import lombok.Data;
 @Cacheable
 @Data
 public class TeamEntity {
-    @Column(nullable = false)
-    private String locale;
-    @Column(nullable = false)
-    private String name;
+  @Column(nullable = false)
+  private String locale;
 
-    @Id
-    @Column(name = "id", nullable = false)
-    private String id;
+  @Column(nullable = false)
+  private String name;
 
-    @Column(name = "conference", nullable = false)
-    private String conference;
+  @Id
+  @Column(name = "id", nullable = false)
+  private String id;
 
-    @OneToOne(cascade = CascadeType.ALL)
-    @JoinColumn(name = "coach_id", referencedColumnName = "id")
-    private CoachEntity coach;
+  @Column(name = "conference", nullable = false)
+  private String conference;
 
-    @OneToOne(cascade = CascadeType.ALL)
-    @JoinColumn(name = "gm_id", referencedColumnName = "id")
-    private GMEntity gm;
+  @OneToOne(cascade = CascadeType.ALL)
+  @JoinColumn(name = "coach_id", referencedColumnName = "id")
+  private CoachEntity coach;
 
-    public CoachEntity getCoach() {
-        return coach;
-    }
-    public void setCoach(CoachEntity coach) {
-        this.coach = coach;
-    }
+  @OneToOne(cascade = CascadeType.ALL)
+  @JoinColumn(name = "gm_id", referencedColumnName = "id")
+  private GMEntity gm;
 
-    // Roster is no longer a JPA association on the team. The player→team link
-    // lives in player_team; the service sources a team's roster via
-    // PlayerTeamRepo.findByTeamId and the EntityMapper composes it.
+  public CoachEntity getCoach() {
+    return coach;
+  }
+
+  public void setCoach(CoachEntity coach) {
+    this.coach = coach;
+  }
+
+  // Roster is no longer a JPA association on the team. The player→team link
+  // lives in player_team; the service sources a team's roster via
+  // PlayerTeamRepo.findByTeamId and the EntityMapper composes it.
 
 }

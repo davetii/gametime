@@ -13,23 +13,23 @@ import software.daveturner.gametime.exception.ResourceUnprocessableException;
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    protected ResponseEntity<Object> handleResourceNotFound(ResourceNotFoundException ex) {
-        return ResponseEntity.notFound().build();
-    }
+  @ExceptionHandler(ResourceNotFoundException.class)
+  protected ResponseEntity<Object> handleResourceNotFound(ResourceNotFoundException ex) {
+    return ResponseEntity.notFound().build();
+  }
 
-    @ExceptionHandler(ResourceConflictException.class)
-    protected ResponseEntity<Object> handleResourceConflict(ResourceConflictException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).build();
-    }
+  @ExceptionHandler(ResourceConflictException.class)
+  protected ResponseEntity<Object> handleResourceConflict(ResourceConflictException ex) {
+    return ResponseEntity.status(HttpStatus.CONFLICT).build();
+  }
 
-    @ExceptionHandler(ResourceBadRequestException.class)
-    protected ResponseEntity<Object> handleBadRequest(ResourceBadRequestException ex) {
-        return ResponseEntity.badRequest().build();
-    }
+  @ExceptionHandler(ResourceBadRequestException.class)
+  protected ResponseEntity<Object> handleBadRequest(ResourceBadRequestException ex) {
+    return ResponseEntity.badRequest().build();
+  }
 
-    @ExceptionHandler(ResourceUnprocessableException.class)
-    protected ResponseEntity<Object> handleUnprocessable(ResourceUnprocessableException ex) {
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).build();
-    }
+  @ExceptionHandler(ResourceUnprocessableException.class)
+  protected ResponseEntity<Object> handleUnprocessable(ResourceUnprocessableException ex) {
+    return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).build();
+  }
 }
