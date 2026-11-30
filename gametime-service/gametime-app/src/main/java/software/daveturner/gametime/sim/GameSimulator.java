@@ -64,9 +64,7 @@ public class GameSimulator {
     List<PlayerGameState> homeSquad = buildRotation(homeTeam);
     List<PlayerGameState> awaySquad = buildRotation(awayTeam);
 
-    // §3.4/§3.5: bundle each team's rotation (full squad + on-floor five) +
-    // coach modifiers into a TeamContext. The RotationState makes the on-floor
-    // five dynamic — substitutions mutate it between possessions (§3.5).
+    // #023: RotationState makes the on-floor five dynamic
     CoachModifiers homeMods = CoachModifiers.from(homeTeam.getCoach(), config);
     CoachModifiers awayMods = CoachModifiers.from(awayTeam.getCoach(), config);
     TeamContext home =
@@ -114,9 +112,7 @@ public class GameSimulator {
       event.setAssistPlayerId(e.assistPlayerId());
       // §3.10 (#028 D): who committed it — set on FOUL events, null elsewhere.
       event.setCommittingTeamId(e.committingTeamId());
-      // §3.18 (#041 A): the counterparty — the stealer on TURNOVER/STOLEN, the
-      // blocker on SHOT/BLOCKED_*, the fouled shooter on FOUL/SHOOTING_FOUL.
-      // Always on the opposite team from primaryPlayerId; null elsewhere.
+      // #041 A: the counterparty, always on the opposite team
       event.setOpponentPlayerId(e.opponentPlayerId());
       gameEventRepo.save(event);
     }
@@ -151,10 +147,7 @@ public class GameSimulator {
       bs.setTurnovers(line.turnovers());
       bs.setFouls(line.fouls());
       bs.setTechnicalFouls(line.technicalFouls());
-      // §3.5 (Decision A): minutes are a possession-share projection. The
-      // team is 5-on-the-floor every possession, so team on-floor possessions
-      // sum to 5 × (team possessions); a player's minutes are their share of
-      // that × the team's total minutes (5 × game minutes). No game clock.
+      // #023 A: a possession-share projection, no game clock
       int teamPossessions =
           appearance.teamId().equals(homeTeamId) ? homeOnFloorPossessions : awayOnFloorPossessions;
       int minutes =
@@ -191,13 +184,7 @@ public class GameSimulator {
         data.getSwapReversals());
   }
 
-  /**
-   * §3.5: build the full rotation for a team — the 5 STARTERs first, then every other roster entry
-   * that carries a {@code rotationOrder} (the bench queue, #014) in ascending order. Entries with a
-   * null rotationOrder that aren't starters (e.g. INACTIVE / MINORS) are excluded — they're not in
-   * the game-day rotation. The starters-first, bench-by-rotationOrder ordering is what {@link
-   * RotationState} uses for sub priority and rested-return.
-   */
+  // #014: starters first, then bench by rotationOrder; anyone else is not in the rotation
   List<PlayerGameState> buildRotation(Team team) {
     String teamId = team.getId().getValue();
     List<RosterEntry> starters = new ArrayList<>();

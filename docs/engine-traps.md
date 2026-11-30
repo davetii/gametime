@@ -82,6 +82,10 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   shots (elite NBA ~5–6%): on a thin base the *contest term* drives the rate. #055 scaled
   every sensitivity together, so the ratio between them still holds. → **#025 impl note ·
   #055**
+- **`SHOT_MIX_SENSITIVITY` is invisible in the aggregates by construction.** The shares are
+  normalized, so raising or lowering it moves *who* takes which shot, never the league mix.
+  The only honest check is per player: a high-`longRange` specialist should visibly
+  out-shoot a low-`longRange` big without either reaching a degenerate share. → **#040 C**
 
 ### ⚠ Emergent drifts — the configured number is not the observed one
 
@@ -115,6 +119,11 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   this; **it looks exactly like a double-count bug in a play-by-play and is not one.**
   The flagrant's 2 FTs *replace* the and-1's 1. #029 B's "never forks the possession" is
   superseded for this case only. → **#029 follow-up · #034 C**
+- **The `shot-share-*` keys are shares of DRAWS, not of charged attempts.** A stopped shot
+  charges no FGA, and a three is stopped far less often than a drive, so a three draw
+  converts to a charged attempt more often. The three *draw* share must sit **below** the
+  target share of attempts: setting the keys to the target percentages does not return
+  them. Tune against the measured 3PA line at 5 seeds. → **#040 E**
 
 ### ⚠ Saturated levers — more of the input moves nothing
 
@@ -189,6 +198,11 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   ⚠ **Re-measure it after any foul-rate or shot-mix move.** The drift is visible in the
   flagrants row *before* you look: at 17.82/20.15 flagrants ran 74% of ballpark.
   → **#034 G · #039 · #040 · #042 · #043 · #044**
+- **The `foul-mult-*` table lands TWICE on an and-1, so it is non-linear there.** One table
+  drives both foul rolls, and an and-1 must first survive the stopped-shot roll, so halving
+  `foul-mult-three` more than halves the three's and-1 rate. ⚠ Do not add a second, and-1
+  table to "fix" this: it would double-count a rarity the independent rolls already give.
+  → **#030 B**
 
 - **⚠ The harness is NOT "five identical skill-10 players"** — a premise several design
   passes rested on, and it is false. The seeded league has **422 distinct attribute rows**
@@ -228,6 +242,10 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   `shootingTeamId`); the helper could not tell. Latent since §3.10, exposed by §3.12's RNG
   shift, then again by §3.14b's — fixed the second time by generalizing to the actual rule
   ("the FTs score for whoever did NOT commit the foul"). → **#030 unplanned fix 2 · #034 (4)**
+- **The harness reads FT source straight off the `FreeThrowSource` suffix**, so a new
+  free-throw award site needs its **own** enum value. Reusing one silently inflates a real
+  source's share on the instrument that phase is judged by; an untagged outcome lands in
+  `UNKNOWN`. → **#029 D**
 - **Definition-of-done figures are 5-SEED MEANS, not what one seed prints.** Before/after
   **on the same seed** is the check that means something. → **#041**
 - **⚠ A new RNG draw reshuffles every seeded game, and the reshuffle alone moves the 10-seed
@@ -267,6 +285,13 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   number of misses (~49.9 vs ~49.2) but only 38.3 become a rebound — **~11.6 leak per
   team-game against reality's ~5.5**, from blocked shots and OOB. Mechanic, not rate.
   → **#042 D3 · #043**
+- **`FREE_THROW_REBOUND_LEAN` is set once and NOT iterated.** It was set from the real
+  ~0.19 offensive share with the realized share measured, never back-solved; the logistic
+  contest means the constant is not the share. Its whole plausible spread (0.14 → 0.262)
+  is worth 0.32 rebounds either way, smaller than the residual it would chase. → **#043 D**
+- **The foul-trouble rule's star-protection INVERSION is deliberate.** It benches the better
+  player sooner (`FOUL_TROUBLE_VALUE_SENSITIVITY` is positive on purpose), while the fatigue
+  rule rides him longer. Do not "fix" it. → **#031 B**
 - **`pickDefender`'s over-dispersion was NOT reduced** — it is where the 2.3× foul
   concentration actually lives, but touching it would delete correct realism and silently
   move calibrated blocks/steals/contests. → **#031 follow-up (2)** *(#047 measured that
@@ -335,6 +360,9 @@ Where two records disagree, the newer `#NNN` wins and the line below says so.
   outcome and makes the count state-dependent (#031, #032 divergence 2, which took the
   count 1 → 3). The load-bearing assertion is that **the count does not depend on rotation
   state**, not the count itself. → **#021 A · #023 C · #031 · #032**
+  The one sanctioned exception: `isFlagrant` and `isNonShootingFoul` draw **once per
+  foul**, inside an already-conditional branch, so the stream forks only on the foul's own
+  outcome, never on rotation state. → **#034 · #039**
 - **⚠ Hoist the DECLARATION, never the call.** `pickStealer` runs inside `if (cause ==
   STOLEN)`; hoisting the *call* would consume a draw on all nine causes and move every
   number. The code carries a ⚠ comment because it is the one edit where a plausible

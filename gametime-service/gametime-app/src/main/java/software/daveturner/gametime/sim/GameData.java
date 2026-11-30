@@ -9,15 +9,7 @@ import software.daveturner.gametime.entity.PlayType;
 
 public class GameData {
 
-  /**
-   * §3.14a (decisions.md #032 D/E): the {@code outcome} string for a technical foul, on the
-   * existing {@link PlayType#FOUL} — a technical is a KIND of foul, so no new {@code PlayType} (the
-   * #025 F / #026 E / #028 D reuse discipline).
-   *
-   * <p>⚠ It lives HERE rather than on {@link PossessionEngine} (which emits it) because this class
-   * is the one that must RECOGNISE it: it is the single outcome excluded from the penalty tally
-   * below, and a literal on both sides of that agreement is exactly how the two would drift apart.
-   */
+  // #032 D/E · lives here because isInBonus must recognise it
   public static final String TECHNICAL_FOUL_OUTCOME = "TECHNICAL_FOUL";
 
   private final List<EventRecord> events = new ArrayList<>();
@@ -75,10 +67,7 @@ public class GameData {
         null);
   }
 
-  /**
-   * §3.10 (decisions.md #028 D): the overload carrying {@code committingTeamId} — the team that
-   * COMMITTED the event (set on FOUL events only; see {@link EventRecord}).
-   */
+  // #028 D: committingTeamId, set on FOUL events only
   public void addEvent(
       String offTeamId,
       String defTeamId,
@@ -102,12 +91,7 @@ public class GameData {
         null);
   }
 
-  /**
-   * §3.18 (decisions.md #041 A): the full overload, carrying {@code opponentPlayerId} — the
-   * COUNTERPARTY, the player on the other side of the play from {@code primaryPlayerId} and
-   * therefore ALWAYS on the opposite team. A teammate never goes here; an assister rides {@code
-   * assistPlayerId} (#041 D). See {@link EventRecord} for the three sites that populate it.
-   */
+  // #041 A/D: opponentPlayerId is always on the opposite team, never a teammate
   public void addEvent(
       String offTeamId,
       String defTeamId,
@@ -158,11 +142,7 @@ public class GameData {
     }
   }
 
-  /**
-   * Adds one team-step's substitutions to the mix tally (#052 G), whether they made a sub moment
-   * (#053 F), and its reversals and game clock (#054 H): {@code clock} is the step's start in
-   * seconds of game clock, {@code stepSeconds} its length.
-   */
+  // A team-step's subs for the mix tally (#052 G), sub moments (#053 F), reversals, clock (#054 H)
   void addSwaps(
       String teamId,
       List<RotationState.Swap> swaps,
@@ -188,10 +168,7 @@ public class GameData {
                 closing ? moment : 0));
   }
 
-  /**
-   * Adds one team's five, after that step's subs, to the floor-mix tally (#052 G); counts
-   * closing-window steps (#053 F).
-   */
+  // A team's five after the step's subs, for the floor-mix tally (#052 G, #053 F)
   void addLineup(List<PlayerGameState> onFloor, boolean closing) {
     boolean guard = onFloor.stream().anyMatch(p -> p.isIn(PositionGroup.GUARDS));
     boolean big = onFloor.stream().anyMatch(p -> p.isIn(PositionGroup.BIGS));
@@ -267,36 +244,12 @@ public class GameData {
     return events;
   }
 
-  /**
-   * §3.10 (decisions.md #028 A1 — the crux): is {@code teamId} in the BONUS (penalty) for period
-   * {@code period}? Derived on demand from the FOUL event log, with <b>no stored teamFouls counter
-   * and no reset logic</b> — the events already hold the fact (#020), so a counter could only ever
-   * disagree with them (#023 F's derived-predicate discipline, at the team level).
-   *
-   * <p><b>⚠ EMIT-THEN-COUNT</b> (#028 A1): callers {@code addEvent} the current FOUL <i>first</i>,
-   * then ask — so the Nth foul, the one reaching the threshold, itself awards the bonus free
-   * throws. "In the bonus" means the count HAS reached the limit, not exceeded it.
-   *
-   * <p>All <b>personal</b> foul kinds count toward one unified tally (#028 A1), grouped by the
-   * {@code committingTeamId} they carry. The one exclusion is a {@link #TECHNICAL_FOUL_OUTCOME},
-   * which does not put a team in the bonus (#032 E).
-   *
-   * <p><b>⚠ EVERY NEW FOUL TYPE MUST CONSCIOUSLY DECIDE WHETHER IT COUNTS</b>, and say so in {@link
-   * #countsTowardBonus}. A flagrant, for instance, DOES count — it is a personal foul and also
-   * feeds the six-foul limit.
-   */
+  // #028 A1 · ⚠ emit-then-count; every new foul type must decide in countsTowardBonus
   public boolean isInBonus(String teamId, int period, SimConfig config) {
     return periodFoulCount(teamId, period) >= config.bonusFoulsPerPeriod();
   }
 
-  /**
-   * §3.10: how many fouls {@code teamId} has committed in {@code period}, read from the FOUL event
-   * log (the substrate behind {@link #isInBonus}). Exposed for the calibration harness's team-fouls
-   * line and for tests.
-   *
-   * <p>§3.14a (#032 E): counts PERSONAL fouls only — technicals are excluded, see {@link
-   * #isInBonus}.
-   */
+  // Personal fouls only (#032 E); the harness reads it too
   public int periodFoulCount(String teamId, int period) {
     int count = 0;
     for (EventRecord e : events) {
@@ -310,10 +263,7 @@ public class GameData {
     return count;
   }
 
-  /**
-   * §3.14a (#032 E): does this {@code FOUL} event count toward its team's period penalty tally?
-   * Everything does except a technical.
-   */
+  // #032 E: everything but a technical
   private static boolean countsTowardBonus(EventRecord e) {
     return !TECHNICAL_FOUL_OUTCOME.equals(e.outcome());
   }
@@ -350,20 +300,7 @@ public class GameData {
     this.awayTeamId = awayTeamId;
   }
 
-  /**
-   * One simulated event. {@code committingTeamId} (§3.10, #028 D) is the team that COMMITTED the
-   * event — populated on FOUL events only (uniformly for {@code SHOOTING_FOUL} = the defender's
-   * team and for the two-sided {@code REBOUNDING_FOUL_*}), null elsewhere. It exists because a
-   * rebounding foul can be committed by the offense, so the committer is not recoverable from the
-   * offense/defense orientation the way a shooting foul's is.
-   *
-   * <p>{@code opponentPlayerId} (§3.18, #041 A) is the COUNTERPARTY — the player on the other side
-   * of the play from {@code primaryPlayerId}, and therefore ALWAYS on the opposite team. Populated
-   * on {@code TURNOVER}/{@code STOLEN} (the stealer), {@code SHOT}/{@code BLOCKED_*} (the blocker)
-   * and {@code FOUL}/{@code SHOOTING_FOUL} (the fouled shooter); null elsewhere — including,
-   * deliberately, on {@code OFFENSIVE_FOUL}, whose drawer is not modelled. A teammate never goes
-   * here: an assister rides {@code assistPlayerId} (#041 D).
-   */
+  // #028 D · #041 A (game-events.md)
   public record EventRecord(
       String offTeamId,
       String defTeamId,

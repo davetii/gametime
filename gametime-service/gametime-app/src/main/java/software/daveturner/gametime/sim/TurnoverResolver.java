@@ -18,17 +18,13 @@ public class TurnoverResolver {
     return isTurnover(ballHandler, defenders, 1.0, rng);
   }
 
-  /**
-   * §3.4: {@code defensivePressure} (the defending coach's defensiveScheme modifier) scales the
-   * turnover rate — a more aggressive, gambling defense forces more turnovers (1.0 = neutral).
-   */
+  // defensivePressure: the defending coach's lean (#022); floor-free since #048
   public boolean isTurnover(
       PlayerGameState ballHandler,
       List<PlayerGameState> defenders,
       double defensivePressure,
       RandomGenerator rng) {
-    // §3.5: fatigue scales each contestant's skill — tired defenders force
-    // fewer turnovers, a tired ball handler protects the ball worse.
+    // Fatigue scales both sides (#023 B)
     double avgDefense =
         defenders.stream()
             .mapToDouble(
@@ -40,22 +36,7 @@ public class TurnoverResolver {
     return rng.nextDouble() < prob;
   }
 
-  /**
-   * §3.9 (decisions.md #027 A/C): given a turnover has ALREADY been declared by {@link
-   * #isTurnover}, pick which of the nine {@link TurnoverCause} values it was. ⚠ Runs ONLY after the
-   * unchanged gate fires, so it re-partitions existing turnovers — it shifts the mix but <b>never
-   * the count</b> (Decision A).
-   *
-   * <p>Each raw weight is a {@code SimConfig.TO_WEIGHT_*} tier base times a modest avg-10 lean on
-   * the four scaled causes (Decision C). ⚠ Weights are normalized on THIS turnover, so a lean moves
-   * only relative shares and can never change the turnover total.
-   *
-   * @param ballHandler the on-ball player who lost it (charged the turnover)
-   * @param teamOffense the offense's average {@code teamOffense} this possession (leans {@code
-   *     OFFENSIVE_FOUL}/{@code BAD_PASS})
-   * @param defensivePressure the defending coach's {@code defensiveScheme} multiplier (leans {@code
-   *     SHOT_CLOCK_VIOLATION})
-   */
+  // #027 A/C · ⚠ runs only after isTurnover fires: moves the mix, never the count
   public TurnoverCause pickCause(
       PlayerGameState ballHandler,
       double teamOffense,
@@ -80,24 +61,17 @@ public class TurnoverResolver {
     return causes[causes.length - 1];
   }
 
-  /**
-   * The raw (pre-normalization) weight of one cause: its {@code SimConfig} tier base, times a
-   * modest avg-10 lean on the four scaled causes (Decision C). The lean form is {@code 1 +
-   * TO_CAUSE_SENSITIVITY × deviation/10}, clamped ≥ a small floor so a lean can shrink but never
-   * zero-out a cause. All non-leaned causes return their flat tier base.
-   */
+  // #027 C · the flat tier base, times a floored lean on the leaned causes
   private double causeWeight(
       TurnoverCause cause, double acumen, double teamOffense, double defensivePressure) {
     return switch (cause) {
       case STOLEN -> config.toWeightStolen();
-      // ↑ as ball-handler acumen falls below 10 AND as the defending scheme
-      // pressures more (defensivePressure > 1.0 for an aggressive scheme).
+      // ↑ as ball-handler acumen falls and as the defending scheme pressures more
       case SHOT_CLOCK_VIOLATION ->
           config.toWeightShotClock()
               * config.turnoverCauseLean(SimConfig.SCALE_AVG - acumen)
               * defensivePressure;
-      // ↑ as the offense's teamOffense falls below 10 (a weaker, less
-      // coordinated offense charges / throws it away more).
+      // ↑ as the offense's teamOffense falls below 10
       case OFFENSIVE_FOUL ->
           config.toWeightOffensiveFoul()
               * config.turnoverCauseLean(SimConfig.SCALE_AVG - teamOffense);
