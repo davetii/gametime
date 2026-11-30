@@ -70,7 +70,9 @@ public class TurnoverResolver {
         double cumulative = 0;
         for (int i = 0; i < causes.length; i++) {
             cumulative += weights[i];
-            if (roll < cumulative) return causes[i];
+            if (roll < cumulative) {
+                return causes[i];
+            }
         }
         return causes[causes.length - 1];
     }
@@ -113,7 +115,9 @@ public class TurnoverResolver {
         double cumulative = 0;
         for (PlayerGameState d : defenders) {
             cumulative += d.getStealing();
-            if (roll < cumulative) return d;
+            if (roll < cumulative) {
+                return d;
+            }
         }
         return defenders.get(defenders.size() - 1);
     }

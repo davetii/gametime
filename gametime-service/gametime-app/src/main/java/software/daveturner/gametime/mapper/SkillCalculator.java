@@ -54,7 +54,7 @@ public interface SkillCalculator {
      * Centered at 20 (two average attributes), so two average attributes contribute 0.
      */
     default double comboAdj(int a, int b, double factor) {
-        return ((a + b) - (2 * SCALE_AVG)) * factor;
+        return (a + b - (2 * SCALE_AVG)) * factor;
     }
 
     /** Two-attribute combination using the default combo factor. */
@@ -67,12 +67,24 @@ public interface SkillCalculator {
      * Rookies are penalized, veterans rewarded, with diminishing returns at the top.
      */
     default double experienceAdj(int yearsPro) {
-        if (yearsPro <= 1) return -1.5d;
-        if (yearsPro == 2) return -1.0d;
-        if (yearsPro <= 4) return 0d;
-        if (yearsPro <= 6) return 0.5d;
-        if (yearsPro <= 9) return 1.0d;
-        if (yearsPro <= 12) return 1.5d;
+        if (yearsPro <= 1) {
+            return -1.5d;
+        }
+        if (yearsPro == 2) {
+            return -1.0d;
+        }
+        if (yearsPro <= 4) {
+            return 0d;
+        }
+        if (yearsPro <= 6) {
+            return 0.5d;
+        }
+        if (yearsPro <= 9) {
+            return 1.0d;
+        }
+        if (yearsPro <= 12) {
+            return 1.5d;
+        }
         return 1.0d; // very old: tenure helps IQ but age starts to bite
     }
 

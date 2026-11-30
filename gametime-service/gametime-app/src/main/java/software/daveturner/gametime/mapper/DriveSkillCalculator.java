@@ -27,9 +27,13 @@ public class DriveSkillCalculator implements SkillCalculator {
 
         // Drive is an athletic skill — it declines with age rather than benefiting
         // from veteran IQ, so apply a one-sided age penalty (not experienceAdj).
-        if (player.getYearsPro() > 14) value -= 2.5;
-        else if (player.getYearsPro() > 12) value -= 2;
-        else if (player.getYearsPro() > 10) value -= 1;
+        if (player.getYearsPro() > 14) {
+            value -= 2.5;
+        } else if (player.getYearsPro() > 12) {
+            value -= 2;
+        } else if (player.getYearsPro() > 10) {
+            value -= 1;
+        }
 
         return round(clamp(value));
     }

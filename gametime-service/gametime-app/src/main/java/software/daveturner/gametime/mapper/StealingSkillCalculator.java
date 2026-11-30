@@ -22,7 +22,9 @@ public class StealingSkillCalculator implements SkillCalculator {
         value += adj(player.getIntelligence(), COMBO_FACTOR);
 
         // Impatience (low composure) leads to reaching fouls, not steals.
-        if (player.getComposure() < 8) value -= (8 - player.getComposure()) * 0.15;
+        if (player.getComposure() < 8) {
+            value -= (8 - player.getComposure()) * 0.15;
+        }
 
         value += experienceAdj(player.getYearsPro());
         return round(clamp(value));

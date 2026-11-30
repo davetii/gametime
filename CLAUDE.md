@@ -105,6 +105,7 @@ Don't work around a red gate.
 |---|---|---|
 | JaCoCo line coverage ≥ 0.80, per package | `gametime-app/pom.xml` (`jacoco-check`) | `install` |
 | ArchUnit architecture rules | `gametime-app/src/test/java/software/daveturner/gametime/ArchitectureRulesTest.java` | `test` |
+| PMD 7: quickstart + method cyclomatic complexity < 15 (class total < 160), main sources only | `gametime-app/pmd-ruleset.xml` | `verify` |
 
 The ArchUnit rules: `sim` never depends on `GametimeService`/`GametimeServiceImp` (bean
 cycle; read teams through `TeamQueryService`); `entity` never depends on `service` or

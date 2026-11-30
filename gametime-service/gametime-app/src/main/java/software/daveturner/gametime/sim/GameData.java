@@ -146,7 +146,7 @@ public class GameData {
         recent.removeIf(t -> clock - t.clock() > REVERSAL_WINDOW_SECONDS + 1e-9);
         long reversals = 0;
         for (RotationState.Swap swap : swaps) {
-            if (recent.stream().anyMatch(t -> t.out() == swap.in() && t.in() == swap.out())) {
+            if (recent.stream().anyMatch(t -> Objects.equals(t.out(), swap.in()) && Objects.equals(t.in(), swap.out()))) {
                 reversals++;
             }
         }

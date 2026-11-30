@@ -200,7 +200,9 @@ public class RotationState {
                 resolveTechnicalFoul(technicalRoll, committerRoll);
         replaceFouledOut();
         runFoulTroubleSub(foulTroubleRoll);
-        if (steps++ % config.fatigueCheckInterval() == 0) {
+        boolean fatigueCheck = steps % config.fatigueCheckInterval() == 0;
+        steps++;
+        if (fatigueCheck) {
             runFatigueSubs();
         }
         runDefensiveSwap(swapRoll);
@@ -272,7 +274,9 @@ public class RotationState {
         double cumulative = 0;
         for (PlayerGameState p : onFloor) {
             cumulative += Math.max(0.0, p.getFoulProne());
-            if (roll < cumulative) return p;
+            if (roll < cumulative) {
+                return p;
+            }
         }
         return onFloor.get(onFloor.size() - 1);
     }
@@ -426,6 +430,16 @@ public class RotationState {
                 || roll >= config.defensiveSwapProbability() * modifiers.matchupAggressivenessFactor()) {
             return;
         }
+        Swap best = bestDefensiveSwap();
+        if (best == null) {
+            return;
+        }
+        swap(onFloor.indexOf(best.out()), new Replacement(best.in(), false), PossessionEngine.DEFENSIVE_SWAP_OUTCOME);
+        defensiveSwap = best;
+    }
+
+    /** The largest-gain better defender sharing a group with the player he replaces; null if none (#054 E). */
+    private Swap bestDefensiveSwap() {
         PlayerGameState out = null;
         PlayerGameState in = null;
         double bestGain = 0.0;
@@ -443,11 +457,7 @@ public class RotationState {
                 }
             }
         }
-        if (out == null) {
-            return;
-        }
-        swap(onFloor.indexOf(out), new Replacement(in, false), PossessionEngine.DEFENSIVE_SWAP_OUTCOME);
-        defensiveSwap = new Swap(out, in, PossessionEngine.DEFENSIVE_SWAP_OUTCOME, false);
+        return out == null ? null : new Swap(out, in, PossessionEngine.DEFENSIVE_SWAP_OUTCOME, false);
     }
 
     /** The defender still on, the player he replaced on the bench and eligible (#054 E). */

@@ -3,6 +3,7 @@ package software.daveturner.gametime.sim;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 @Component
@@ -58,7 +59,9 @@ public class ShotSelector {
         double cumulative = 0;
         for (PlayerGameState p : offensivePlayers) {
             cumulative += shooterWeight(p, rebounder);
-            if (roll < cumulative) return p;
+            if (roll < cumulative) {
+                return p;
+            }
         }
         return offensivePlayers.get(offensivePlayers.size() - 1);
     }
@@ -71,7 +74,7 @@ public class ShotSelector {
      */
     private double shooterWeight(PlayerGameState p, PlayerGameState rebounder) {
         double w = p.offensiveWeight();
-        return (p == rebounder) ? w * config.offensiveRebounderShotWeight() : w;
+        return Objects.equals(p, rebounder) ? w * config.offensiveRebounderShotWeight() : w;
     }
 
     public ShotType pickShotType(PlayerGameState shooter, RandomGenerator rng) {
@@ -110,7 +113,9 @@ public class ShotSelector {
         double cumulative = 0;
         for (ShotType t : types) {
             cumulative += leanedWeight(shooter, t, shotMixLean);
-            if (roll < cumulative) return t;
+            if (roll < cumulative) {
+                return t;
+            }
         }
         return types[types.length - 1];
     }
@@ -145,7 +150,9 @@ public class ShotSelector {
         double cumulative = 0;
         for (PlayerGameState d : defensivePlayers) {
             cumulative += d.getIndividualDefense();
-            if (roll < cumulative) return d;
+            if (roll < cumulative) {
+                return d;
+            }
         }
         return defensivePlayers.get(defensivePlayers.size() - 1);
     }

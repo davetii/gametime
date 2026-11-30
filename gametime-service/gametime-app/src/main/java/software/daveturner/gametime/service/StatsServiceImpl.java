@@ -36,6 +36,22 @@ public class StatsServiceImpl implements StatsService {
     private static final String IN_SCOPE =
             " from BoxScoreEntity b join GameEntity g on g.id = b.gameId where g.status = :status";
 
+    private static final Map<GameHighCategory, String> GAME_HIGH_EXPRESSIONS = Map.ofEntries(
+            Map.entry(GameHighCategory.POINTS, "b.points"),
+            Map.entry(GameHighCategory.REBOUNDS, "(b.offensiveRebounds + b.defensiveRebounds)"),
+            Map.entry(GameHighCategory.OFFENSIVE_REBOUNDS, "b.offensiveRebounds"),
+            Map.entry(GameHighCategory.DEFENSIVE_REBOUNDS, "b.defensiveRebounds"),
+            Map.entry(GameHighCategory.ASSISTS, "b.assists"),
+            Map.entry(GameHighCategory.STEALS, "b.steals"),
+            Map.entry(GameHighCategory.BLOCKS, "b.blocks"),
+            Map.entry(GameHighCategory.TURNOVERS, "b.turnovers"),
+            Map.entry(GameHighCategory.MINUTES, "b.minutes"),
+            Map.entry(GameHighCategory.FOULS, "b.fouls"),
+            Map.entry(GameHighCategory.TECHNICAL_FOULS, "b.technicalFouls"),
+            Map.entry(GameHighCategory.FIELD_GOALS_MADE, "b.fieldGoalsMade"),
+            Map.entry(GameHighCategory.THREE_POINTERS_MADE, "b.threePointersMade"),
+            Map.entry(GameHighCategory.FREE_THROWS_MADE, "b.freeThrowsMade"));
+
     private final EntityManager em;
     private final PlayerRepo playerRepo;
     private final TeamRepo teamRepo;
@@ -43,6 +59,7 @@ public class StatsServiceImpl implements StatsService {
     private final StatsConfig.Leaders leaders;
     private final Clock clock;
     private final StatsScope scope = StatsScope.allFinalGames();
+    private final Map<LeaderCategory, LeaderRule> rules;
 
     public StatsServiceImpl(EntityManager em, PlayerRepo playerRepo, TeamRepo teamRepo,
                             EntityMapper mapper, StatsConfig config, Clock clock) {
@@ -51,6 +68,7 @@ public class StatsServiceImpl implements StatsService {
         this.teamRepo = teamRepo;
         this.mapper = mapper;
         this.leaders = config.leaders();
+        this.rules = leaderRules(leaders);
         this.clock = clock;
     }
 
@@ -167,31 +185,35 @@ public class StatsServiceImpl implements StatsService {
         }
     }
 
+    private static Map<LeaderCategory, LeaderRule> leaderRules(StatsConfig.Leaders leaders) {
+        return Map.ofEntries(
+                Map.entry(LeaderCategory.POINTS, LeaderRule.perGame(Sums::points)),
+                Map.entry(LeaderCategory.REBOUNDS, LeaderRule.perGame(Sums::rebounds)),
+                Map.entry(LeaderCategory.OFFENSIVE_REBOUNDS, LeaderRule.perGame(Sums::offensiveRebounds)),
+                Map.entry(LeaderCategory.DEFENSIVE_REBOUNDS, LeaderRule.perGame(Sums::defensiveRebounds)),
+                Map.entry(LeaderCategory.ASSISTS, LeaderRule.perGame(Sums::assists)),
+                Map.entry(LeaderCategory.STEALS, LeaderRule.perGame(Sums::steals)),
+                Map.entry(LeaderCategory.BLOCKS, LeaderRule.perGame(Sums::blocks)),
+                Map.entry(LeaderCategory.TURNOVERS, LeaderRule.perGame(Sums::turnovers)),
+                Map.entry(LeaderCategory.MINUTES, LeaderRule.perGame(Sums::minutes)),
+                Map.entry(LeaderCategory.FOULS, LeaderRule.perGame(Sums::fouls)),
+                Map.entry(LeaderCategory.TECHNICAL_FOULS, new LeaderRule(LeaderBoard.BasisEnum.TOTAL,
+                        s -> (double) s.technicalFouls(), null, 0)),
+                Map.entry(LeaderCategory.FIELD_GOAL_PCT, LeaderRule.percentage(StatsMath::fieldGoalPct,
+                        Sums::fieldGoalsMade, leaders.minFgmPerGame())),
+                Map.entry(LeaderCategory.THREE_POINT_PCT, LeaderRule.percentage(StatsMath::threePointPct,
+                        Sums::threePointersMade, leaders.min3pmPerGame())),
+                Map.entry(LeaderCategory.FREE_THROW_PCT, LeaderRule.percentage(StatsMath::freeThrowPct,
+                        Sums::freeThrowsMade, leaders.minFtmPerGame())),
+                Map.entry(LeaderCategory.TRUE_SHOOTING_PCT, LeaderRule.percentage(StatsMath::trueShootingPct,
+                        Sums::fieldGoalsMade, leaders.minFgmPerGame())),
+                Map.entry(LeaderCategory.EFFECTIVE_FIELD_GOAL_PCT,
+                        LeaderRule.percentage(StatsMath::effectiveFieldGoalPct,
+                                Sums::fieldGoalsMade, leaders.minFgmPerGame())));
+    }
+
     private LeaderRule rule(LeaderCategory category) {
-        return switch (category) {
-            case POINTS -> LeaderRule.perGame(Sums::points);
-            case REBOUNDS -> LeaderRule.perGame(Sums::rebounds);
-            case OFFENSIVE_REBOUNDS -> LeaderRule.perGame(Sums::offensiveRebounds);
-            case DEFENSIVE_REBOUNDS -> LeaderRule.perGame(Sums::defensiveRebounds);
-            case ASSISTS -> LeaderRule.perGame(Sums::assists);
-            case STEALS -> LeaderRule.perGame(Sums::steals);
-            case BLOCKS -> LeaderRule.perGame(Sums::blocks);
-            case TURNOVERS -> LeaderRule.perGame(Sums::turnovers);
-            case MINUTES -> LeaderRule.perGame(Sums::minutes);
-            case FOULS -> LeaderRule.perGame(Sums::fouls);
-            case TECHNICAL_FOULS -> new LeaderRule(LeaderBoard.BasisEnum.TOTAL,
-                    s -> (double) s.technicalFouls(), null, 0);
-            case FIELD_GOAL_PCT -> LeaderRule.percentage(StatsMath::fieldGoalPct,
-                    Sums::fieldGoalsMade, leaders.minFgmPerGame());
-            case THREE_POINT_PCT -> LeaderRule.percentage(StatsMath::threePointPct,
-                    Sums::threePointersMade, leaders.min3pmPerGame());
-            case FREE_THROW_PCT -> LeaderRule.percentage(StatsMath::freeThrowPct,
-                    Sums::freeThrowsMade, leaders.minFtmPerGame());
-            case TRUE_SHOOTING_PCT -> LeaderRule.percentage(StatsMath::trueShootingPct,
-                    Sums::fieldGoalsMade, leaders.minFgmPerGame());
-            case EFFECTIVE_FIELD_GOAL_PCT -> LeaderRule.percentage(StatsMath::effectiveFieldGoalPct,
-                    Sums::fieldGoalsMade, leaders.minFgmPerGame());
-        };
+        return rules.get(category);
     }
 
     private record Ranked(String playerId, Sums sums, double value) {
@@ -266,22 +288,7 @@ public class StatsServiceImpl implements StatsService {
     @Override
     public GameHighs getGameHighs(GameHighCategory category, Integer limit) {
         int n = limit(limit);
-        String expr = switch (category) {
-            case POINTS -> "b.points";
-            case REBOUNDS -> "(b.offensiveRebounds + b.defensiveRebounds)";
-            case OFFENSIVE_REBOUNDS -> "b.offensiveRebounds";
-            case DEFENSIVE_REBOUNDS -> "b.defensiveRebounds";
-            case ASSISTS -> "b.assists";
-            case STEALS -> "b.steals";
-            case BLOCKS -> "b.blocks";
-            case TURNOVERS -> "b.turnovers";
-            case MINUTES -> "b.minutes";
-            case FOULS -> "b.fouls";
-            case TECHNICAL_FOULS -> "b.technicalFouls";
-            case FIELD_GOALS_MADE -> "b.fieldGoalsMade";
-            case THREE_POINTERS_MADE -> "b.threePointersMade";
-            case FREE_THROWS_MADE -> "b.freeThrowsMade";
-        };
+        String expr = GAME_HIGH_EXPRESSIONS.get(category);
         List<Object[]> rows = em.createQuery("select b, g, " + expr + IN_SCOPE
                         + " and " + expr + " is not null"
                         + " order by " + expr + " desc, g.playedAt, g.id, b.playerId", Object[].class)

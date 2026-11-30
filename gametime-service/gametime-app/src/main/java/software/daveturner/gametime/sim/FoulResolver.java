@@ -270,7 +270,9 @@ public class FoulResolver {
         double cumulative = 0;
         for (PlayerGameState p : players) {
             cumulative += p.getFoulProne() * p.foulKeepProbability();
-            if (roll < cumulative) return p;
+            if (roll < cumulative) {
+                return p;
+            }
         }
         return players.get(players.size() - 1);
     }

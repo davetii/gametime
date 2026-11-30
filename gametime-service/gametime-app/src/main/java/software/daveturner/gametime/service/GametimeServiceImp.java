@@ -3,6 +3,7 @@ package software.daveturner.gametime.service;
 import org.springframework.stereotype.*;
 import org.springframework.transaction.annotation.*;
 import software.daveturner.gametime.entity.*;
+import software.daveturner.gametime.entity.LineupRole;
 import software.daveturner.gametime.exception.*;
 import software.daveturner.gametime.mapper.*;
 import software.daveturner.gametime.model.*;
@@ -116,7 +117,7 @@ public class GametimeServiceImp implements GametimeService {
         // A signed free agent lands on the active roster (INACTIVE = on roster,
         // not yet in the playing rotation), so the active-roster cap applies.
         long active = playerTeamRepo.findByTeamId(teamId).stream()
-                .filter(pt -> pt.getLineupRole() != software.daveturner.gametime.entity.LineupRole.MINORS)
+                .filter(pt -> pt.getLineupRole() != LineupRole.MINORS)
                 .count();
         if (active >= MAX_ACTIVE_ROSTER) {
             throw new ResourceConflictException(
@@ -151,26 +152,33 @@ public class GametimeServiceImp implements GametimeService {
         // Resulting role per roster player: start from current, override with the
         // request. Players omitted from the request keep their existing role, so the
         // size caps below reflect the full post-update roster, not just the request.
-        Map<String, software.daveturner.gametime.entity.LineupRole> resultingRoles = new HashMap<>();
+        Map<String, LineupRole> resultingRoles = new HashMap<>();
         current.forEach((pid, pt) -> resultingRoles.put(pid, pt.getLineupRole()));
 
+        validateLineupEntries(entries, current, resultingRoles);
+        validateRosterCaps(resultingRoles);
+
+        // all valid — apply
+        for (LineupEntry e : entries) {
+            PlayerTeamEntity pt = current.get(e.getPlayerId());
+            pt.setLineupRole(toEntityRole(e.getLineupRole()));
+            pt.setRotationOrder(e.getRotationOrder());
+            playerTeamRepo.save(pt);
+        }
+        return teamQueryService.toTeamWithRoster(team);
+    }
+
+    /** Validate every entry in request order, recording each requested role in resultingRoles. */
+    private void validateLineupEntries(List<LineupEntry> entries,
+                                       Map<String, PlayerTeamEntity> current,
+                                       Map<String, LineupRole> resultingRoles) {
         Set<String> seen = new HashSet<>();
         Set<Integer> rotationOrders = new HashSet<>();
         int starters = 0;
         for (LineupEntry e : entries) {
-            String playerId = e.getPlayerId();
-            if (playerId == null || !seen.add(playerId)) {
-                throw new ResourceBadRequestException("Duplicate or missing player in lineup");
-            }
-            if (!current.containsKey(playerId)) {
-                throw new ResourceNotFoundException(); // player not on this team
-            }
-            if (e.getLineupRole() == null) {
-                throw new ResourceBadRequestException("Missing lineup role");
-            }
-            software.daveturner.gametime.entity.LineupRole role = toEntityRole(e.getLineupRole());
-            resultingRoles.put(playerId, role);
-            if (role == software.daveturner.gametime.entity.LineupRole.STARTER) {
+            LineupRole role = validateLineupEntry(e, current, seen);
+            resultingRoles.put(e.getPlayerId(), role);
+            if (role == LineupRole.STARTER) {
                 starters++;
                 // starters are an unordered set of 5 — they carry no rotation order
                 if (e.getRotationOrder() != null) {
@@ -186,11 +194,28 @@ public class GametimeServiceImp implements GametimeService {
         if (starters != 5) {
             throw new ResourceBadRequestException("Lineup must have exactly 5 starters");
         }
+    }
 
-        // Size caps over the resulting roster — also enforced here so role shuffles
-        // can't grow the active roster past what the sign endpoint allows.
+    private LineupRole validateLineupEntry(LineupEntry e, Map<String, PlayerTeamEntity> current,
+                                           Set<String> seen) {
+        String playerId = e.getPlayerId();
+        if (playerId == null || !seen.add(playerId)) {
+            throw new ResourceBadRequestException("Duplicate or missing player in lineup");
+        }
+        if (!current.containsKey(playerId)) {
+            throw new ResourceNotFoundException(); // player not on this team
+        }
+        if (e.getLineupRole() == null) {
+            throw new ResourceBadRequestException("Missing lineup role");
+        }
+        return toEntityRole(e.getLineupRole());
+    }
+
+    // Size caps over the resulting roster — also enforced here so role shuffles
+    // can't grow the active roster past what the sign endpoint allows.
+    private void validateRosterCaps(Map<String, LineupRole> resultingRoles) {
         long minors = resultingRoles.values().stream()
-                .filter(r -> r == software.daveturner.gametime.entity.LineupRole.MINORS)
+                .filter(r -> r == LineupRole.MINORS)
                 .count();
         long active = resultingRoles.size() - minors;
         if (active > MAX_ACTIVE_ROSTER) {
@@ -201,15 +226,6 @@ public class GametimeServiceImp implements GametimeService {
             throw new ResourceBadRequestException(
                     "Minors exceeds max " + MAX_MINORS);
         }
-
-        // all valid — apply
-        for (LineupEntry e : entries) {
-            PlayerTeamEntity pt = current.get(e.getPlayerId());
-            pt.setLineupRole(toEntityRole(e.getLineupRole()));
-            pt.setRotationOrder(e.getRotationOrder());
-            playerTeamRepo.save(pt);
-        }
-        return teamQueryService.toTeamWithRoster(team);
     }
 
     @Override
@@ -267,9 +283,9 @@ public class GametimeServiceImp implements GametimeService {
     }
 
     /** Convert the generated API LineupRole model enum to the entity enum. */
-    private software.daveturner.gametime.entity.LineupRole toEntityRole(
+    private LineupRole toEntityRole(
             software.daveturner.gametime.model.LineupRole role) {
-        return software.daveturner.gametime.entity.LineupRole.valueOf(role.getValue());
+        return LineupRole.valueOf(role.getValue());
     }
 
     /** Set the current assignment and append a history row. */
@@ -283,7 +299,7 @@ public class GametimeServiceImp implements GametimeService {
         current.setAssignedDate(now);
         // Default bucket: on the active roster, not yet slotted into the lineup.
         // Set the lineup PUT to promote into STARTER/ROTATION/BENCH or demote to MINORS.
-        current.setLineupRole(software.daveturner.gametime.entity.LineupRole.INACTIVE);
+        current.setLineupRole(LineupRole.INACTIVE);
         playerTeamRepo.save(current);
 
         PlayerTeamHistEntity hist = new PlayerTeamHistEntity();

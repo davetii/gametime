@@ -22,7 +22,9 @@ public class RimProtectionSkillCalculator implements SkillCalculator {
         value += adj(player.getWingspan(), COMBO_FACTOR);
 
         // Genuinely small players can't protect the rim, beyond the size term above.
-        if (player.getSize() < 8) value -= (8 - player.getSize()) * 0.4;
+        if (player.getSize() < 8) {
+            value -= (8 - player.getSize()) * 0.4;
+        }
 
         return round(clamp(value));
     }

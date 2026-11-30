@@ -21,8 +21,12 @@ public class BallSecuritySkillCalculator implements SkillCalculator {
         value += adj(player.getComposure());
 
         // Reckless play: very high energy or ego costs a little ball control.
-        if (player.getEnergy() > 14) value -= 1;
-        if (player.getEgo() > 14) value -= 1;
+        if (player.getEnergy() > 14) {
+            value -= 1;
+        }
+        if (player.getEgo() > 14) {
+            value -= 1;
+        }
 
         return round(clamp(value));
     }

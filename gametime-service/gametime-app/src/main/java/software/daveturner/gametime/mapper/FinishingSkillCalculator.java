@@ -25,8 +25,11 @@ public class FinishingSkillCalculator implements SkillCalculator {
         value += comboAdj(player.getSize(), player.getStrength(), COMBO_FACTOR);
 
         // Athletic skill — declines with age.
-        if (player.getYearsPro() > 12) value -= 2;
-        else if (player.getYearsPro() > 10) value -= 1;
+        if (player.getYearsPro() > 12) {
+            value -= 2;
+        } else if (player.getYearsPro() > 10) {
+            value -= 1;
+        }
 
         return round(clamp(value));
     }

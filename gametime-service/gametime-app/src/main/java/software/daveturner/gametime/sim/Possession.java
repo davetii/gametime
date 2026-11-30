@@ -70,25 +70,29 @@ final class Possession {
     }
 
     void emit(PlayType playType, String outcome, String primaryPlayerId) {
-        data.addEvent(offTeamId, defTeamId, period, sequence++, playType, outcome,
+        data.addEvent(offTeamId, defTeamId, period, sequence, playType, outcome,
                 primaryPlayerId);
+        sequence++;
     }
 
     void emit(PlayType playType, String outcome, String primaryPlayerId,
               String assistPlayerId) {
-        data.addEvent(offTeamId, defTeamId, period, sequence++, playType, outcome,
+        data.addEvent(offTeamId, defTeamId, period, sequence, playType, outcome,
                 primaryPlayerId, assistPlayerId);
+        sequence++;
     }
 
     void emit(PlayType playType, String outcome, String primaryPlayerId,
               String assistPlayerId, String committingTeamId) {
-        data.addEvent(offTeamId, defTeamId, period, sequence++, playType, outcome,
+        data.addEvent(offTeamId, defTeamId, period, sequence, playType, outcome,
                 primaryPlayerId, assistPlayerId, committingTeamId);
+        sequence++;
     }
 
     void emit(PlayType playType, String outcome, String primaryPlayerId,
               String assistPlayerId, String committingTeamId, String opponentPlayerId) {
-        data.addEvent(offTeamId, defTeamId, period, sequence++, playType, outcome,
+        data.addEvent(offTeamId, defTeamId, period, sequence, playType, outcome,
                 primaryPlayerId, assistPlayerId, committingTeamId, opponentPlayerId);
+        sequence++;
     }
 }

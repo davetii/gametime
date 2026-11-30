@@ -16,7 +16,7 @@ public class DefenseReboundSkillCalculator implements SkillCalculator {
     public BigDecimal calc(Player player) {
         double value = ((player.getDetermination() * 3) + player.getEnergy()
                 + player.getIntelligence() + (player.getSize() * 2)
-                + (player.getStrength() * 2) + (player.getHealth())) / 10d;
+                + (player.getStrength() * 2) + player.getHealth()) / 10d;
 
         value += adj(player.getSize());
         value += adj(player.getStrength());

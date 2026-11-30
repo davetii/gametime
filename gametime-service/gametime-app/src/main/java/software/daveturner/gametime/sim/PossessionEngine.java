@@ -78,12 +78,9 @@ public class PossessionEngine {
         boolean homeWonOpeningTip = false;
         double periodStart = 0.0;
         while (true) {
-            int possessionsThisPeriod = (period <= SimConfig.PERIODS)
-                    ? pacedPossessions
-                    : config.otPossessionsPerPeriod();
+            int possessionsThisPeriod = possessionsInPeriod(period, pacedPossessions);
             boolean homeStartsPeriod = false;
-            double periodSeconds = 60.0 * (period <= SimConfig.PERIODS
-                    ? SimConfig.MINUTES_PER_PERIOD : SimConfig.OT_MINUTES);
+            double periodSeconds = periodSeconds(period);
             double stepSeconds = periodSeconds / (possessionsThisPeriod * 2);
 
             for (int poss = 0; poss < possessionsThisPeriod * 2; poss++) {
@@ -91,12 +88,7 @@ public class PossessionEngine {
                 double clock = periodStart + poss * stepSeconds;
                 // Who attacks and the margin, before any draw: the tip's roll does not move (#054 C).
                 Boolean homeAttacks = homeAttacks(period, poss, homeStartsPeriod, homeWonOpeningTip);
-                int homeMargin = data.getHomeScore() - data.getAwayScore();
-                if (closing) {
-                    data.addClosingMargin(homeMargin);
-                }
-                home.rotation().setClock(period, closing, homeAttacks, homeMargin);
-                away.rotation().setClock(period, closing, homeAttacks == null ? null : !homeAttacks, -homeMargin);
+                setClocks(data, home, away, period, closing, homeAttacks);
                 // Subs, fatigue and the technical roll, between possessions (#023, #031, #032).
                 // ⚠ Home, away, the tip, then the possession: fixed so the seeded RNG stream reproduces.
                 PlayerGameState homeTechnical = home.rotation().advancePossession(rng);
@@ -108,19 +100,17 @@ public class PossessionEngine {
 
                 JumpBall tip = null;
                 if (poss == 0) {
-                    if (period == 1 || period > SimConfig.PERIODS) {
-                        tip = jumpBall(home.rotation().jumper(), away.rotation().jumper(),
-                                rng.nextDouble());
-                        homeStartsPeriod = tip.homeWon();
-                        if (period == 1) {
-                            homeWonOpeningTip = tip.homeWon();
-                        }
-                    } else {
+                    tip = periodTip(period, home, away, rng);
+                    if (tip == null) {
                         // The arrow (#049 B): the opening-tip loser starts Q2 and Q4, the winner Q3.
                         homeStartsPeriod = homeWonOpeningTip == (period % 2 == 1);
+                    } else {
+                        homeStartsPeriod = tip.homeWon();
+                        homeWonOpeningTip = period == 1 ? tip.homeWon() : homeWonOpeningTip;
                     }
                 }
-                boolean homeOnOffense = (poss % 2 == 0) == homeStartsPeriod;
+                boolean evenPossession = poss % 2 == 0;
+                boolean homeOnOffense = evenPossession == homeStartsPeriod;
                 TeamContext offense = homeOnOffense ? home : away;
                 TeamContext defense = homeOnOffense ? away : home;
                 Possession possession = Possession.of(data, offense, defense,
@@ -131,27 +121,11 @@ public class PossessionEngine {
                     emitStarters(possession, home.teamId(), homeStarters);
                     emitStarters(possession, away.teamId(), awayStarters);
                 }
-                if (homeTechnical != null) {
-                    emitTechnicalFoul(possession, homeTechnical, home);
-                }
-                if (awayTechnical != null) {
-                    emitTechnicalFoul(possession, awayTechnical, away);
-                }
+                emitTechnicalFouls(possession, home, homeTechnical, away, awayTechnical);
                 emitSwaps(possession, home, closing, clock, stepSeconds);
                 emitSwaps(possession, away, closing, clock, stepSeconds);
-
-                if (tip != null) {
-                    possession.emit(PlayType.JUMP_BALL,
-                            period == 1 ? OPENING_TIP_OUTCOME : OVERTIME_TIP_OUTCOME,
-                            tip.winner().getPlayerId(), null, null, tip.loser().getPlayerId());
-                }
-
-                if (homeTechnical != null) {
-                    awardTechnicalFreeThrow(possession, away);
-                }
-                if (awayTechnical != null) {
-                    awardTechnicalFreeThrow(possession, home);
-                }
+                emitTip(possession, tip, period);
+                awardTechnicalFreeThrows(possession, home, homeTechnical, away, awayTechnical);
 
                 data.addPossession(offense.teamId());
                 resolvePossession(possession, offense.modifiers(), defense.modifiers());
@@ -167,6 +141,61 @@ public class PossessionEngine {
 
         data.setPeriods(period);
         return data;
+    }
+
+    private int possessionsInPeriod(int period, int pacedPossessions) {
+        return (period <= SimConfig.PERIODS) ? pacedPossessions : config.otPossessionsPerPeriod();
+    }
+
+    private static double periodSeconds(int period) {
+        return 60.0 * (period <= SimConfig.PERIODS ? SimConfig.MINUTES_PER_PERIOD : SimConfig.OT_MINUTES);
+    }
+
+    private static void setClocks(GameData data, TeamContext home, TeamContext away, int period,
+                                  boolean closing, Boolean homeAttacks) {
+        int homeMargin = data.getHomeScore() - data.getAwayScore();
+        if (closing) {
+            data.addClosingMargin(homeMargin);
+        }
+        home.rotation().setClock(period, closing, homeAttacks, homeMargin);
+        away.rotation().setClock(period, closing, homeAttacks == null ? null : !homeAttacks, -homeMargin);
+    }
+
+    /** Q1 and every overtime open on a tip; null for Q2–Q4, which go by the arrow (#049 B). */
+    private static JumpBall periodTip(int period, TeamContext home, TeamContext away, RandomGenerator rng) {
+        if (period == 1 || period > SimConfig.PERIODS) {
+            return jumpBall(home.rotation().jumper(), away.rotation().jumper(), rng.nextDouble());
+        }
+        return null;
+    }
+
+    private void emitTechnicalFouls(Possession p, TeamContext home, PlayerGameState homeTechnical,
+                                    TeamContext away, PlayerGameState awayTechnical) {
+        if (homeTechnical != null) {
+            emitTechnicalFoul(p, homeTechnical, home);
+        }
+        if (awayTechnical != null) {
+            emitTechnicalFoul(p, awayTechnical, away);
+        }
+    }
+
+    private static void emitTip(Possession p, JumpBall tip, int period) {
+        if (tip != null) {
+            p.emit(PlayType.JUMP_BALL,
+                    period == 1 ? OPENING_TIP_OUTCOME : OVERTIME_TIP_OUTCOME,
+                    tip.winner().getPlayerId(), null, null, tip.loser().getPlayerId());
+        }
+    }
+
+    // A technical's free throw goes to the other team.
+    private void awardTechnicalFreeThrows(Possession p, TeamContext home, PlayerGameState homeTechnical,
+                                          TeamContext away, PlayerGameState awayTechnical) {
+        if (homeTechnical != null) {
+            awardTechnicalFreeThrow(p, away);
+        }
+        if (awayTechnical != null) {
+            awardTechnicalFreeThrow(p, home);
+        }
     }
 
     /** How many steps of the last regulation period make up the closing window (#051 F). */
@@ -188,7 +217,8 @@ public class PossessionEngine {
             }
             return homeWonOpeningTip == (period % 2 == 1);
         }
-        return (step % 2 == 0) == homeStartsPeriod;
+        boolean evenStep = step % 2 == 0;
+        return evenStep == homeStartsPeriod;
     }
 
     private static void emitStarters(Possession p, String teamId, List<PlayerGameState> starters) {
@@ -282,7 +312,7 @@ public class PossessionEngine {
                 chemistryMultiplier, rng);
         if (made) {
             return resolveMadeShot(p, matchup, shooter, defender, shotType,
-                    shooter == rebounder, capReached);
+                    Objects.equals(shooter, rebounder), capReached);
         }
         return resolveMissedShot(p, matchup, shooter, shotType, capReached);
     }
@@ -538,7 +568,9 @@ public class PossessionEngine {
         double cumulative = 0;
         for (PlayerGameState p : players) {
             cumulative += p.getFoulDrawing();
-            if (roll < cumulative) return p;
+            if (roll < cumulative) {
+                return p;
+            }
         }
         return players.get(players.size() - 1);
     }
@@ -671,7 +703,7 @@ public class PossessionEngine {
         List<PlayerGameState> supportingCast = new ArrayList<>();
         double passingSum = 0;
         for (PlayerGameState p : offense) {
-            if (p != shooter) {
+            if (!Objects.equals(p, shooter)) {
                 supportingCast.add(p);
                 passingSum += p.getPassing();
             }
@@ -691,7 +723,9 @@ public class PossessionEngine {
         double cumulative = 0;
         for (PlayerGameState p : supportingCast) {
             cumulative += p.getPassing();
-            if (roll < cumulative) return p;
+            if (roll < cumulative) {
+                return p;
+            }
         }
         return supportingCast.get(supportingCast.size() - 1);
     }

@@ -84,7 +84,9 @@ public class ReboundResolver {
         double cumulative = 0;
         for (PlayerGameState p : players) {
             cumulative += weight.applyAsDouble(p);
-            if (roll < cumulative) return p;
+            if (roll < cumulative) {
+                return p;
+            }
         }
         return players.get(players.size() - 1);
     }

@@ -1,7 +1,5 @@
 package software.daveturner.gametime.sim;
 
-import software.daveturner.gametime.entity.PlayType;
-
 import java.util.*;
 import java.util.function.ToIntFunction;
 

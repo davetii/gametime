@@ -11,8 +11,6 @@ import lombok.*;
 @Data
 public class CoachEntity {
 
-    public CoachEntity() { }
-
     @Column(nullable = false)
     private String firstName;
 
