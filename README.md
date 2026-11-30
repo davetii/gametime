@@ -21,11 +21,12 @@ gametime/
 
 ## Quick start
 
-Requires **JDK 25**.
+Requires **JDK 25** and, for `install`/`verify`, a running **Docker**.
 
 ```bash
 cd gametime-service
-./mvnw clean install        # build + run tests (H2 in-memory, no Docker needed)
+./mvnw clean test           # unit tests (H2 in-memory, no Docker needed)
+./mvnw clean install        # + a Postgres sanity check in a throwaway Testcontainers container
 ```
 
 Run the service locally (starts Postgres via Docker, then the app on port 8080):

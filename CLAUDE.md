@@ -234,10 +234,10 @@ this section: useful defaults, not mandates.
 ## Build
 
 ```bash
-# compile · test (H2, no Docker) · integration tests
+# compile · test (H2, no Docker) · integration tests (Docker: PostgresSanityIT on Testcontainers)
 mvn clean compile
 mvn clean test
-mvn verify -Ptest
+mvn verify
 
 # local run — Postgres on 8080, Swagger at /swagger-ui.html
 cd gametime-service && docker compose up -d     # add `down -v` first for a fresh DB
@@ -246,7 +246,8 @@ mvn spring-boot:run -pl gametime-app
 
 ## Database
 
-- **Local dev**: Postgres in Docker (port 5432). **Tests**: H2 in-memory, no Docker.
+- **Local dev**: Postgres in Docker (port 5432). **Tests**: H2 in-memory, no Docker — except
+  `PostgresSanityIT` (failsafe, `verify`/`install`), a Testcontainers Postgres that fails without Docker.
 - All app tables live in the `gametime` schema. Liquibase changelog at
   `src/main/resources/db/changelog.yml`; Postgres-only features gated with `dbms:postgresql`.
 - ⚠ **Never edit a changeset that has already run — append a new one.** Liquibase fixes a
