@@ -1,11 +1,32 @@
 package software.daveturner.gametime.mapper;
 
-import org.springframework.stereotype.*;
-import software.daveturner.gametime.entity.*;
-import software.daveturner.gametime.model.*;
+import org.springframework.stereotype.Component;
+import software.daveturner.gametime.entity.BoxScoreEntity;
+import software.daveturner.gametime.entity.CoachEntity;
+import software.daveturner.gametime.entity.GMEntity;
+import software.daveturner.gametime.entity.GameEntity;
+import software.daveturner.gametime.entity.GameEventEntity;
+import software.daveturner.gametime.entity.PlayerEntity;
+import software.daveturner.gametime.entity.PlayerTeamEntity;
+import software.daveturner.gametime.entity.PlayerTeamHistEntity;
+import software.daveturner.gametime.entity.Position;
+import software.daveturner.gametime.entity.Status;
+import software.daveturner.gametime.entity.TeamEntity;
+import software.daveturner.gametime.model.BoxScore;
+import software.daveturner.gametime.model.Coach;
+import software.daveturner.gametime.model.GM;
+import software.daveturner.gametime.model.Game;
+import software.daveturner.gametime.model.GameEvent;
+import software.daveturner.gametime.model.GameResult;
+import software.daveturner.gametime.model.Player;
+import software.daveturner.gametime.model.PlayerTransaction;
+import software.daveturner.gametime.model.RosterEntry;
+import software.daveturner.gametime.model.Team;
 
-import java.time.*;
-import java.util.*;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 @Component
 public class EntityMapper {

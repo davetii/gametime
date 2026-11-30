@@ -1,6 +1,11 @@
 package software.daveturner.gametime.sim;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.ToIntFunction;
 
 /** Builds each player's box-score line from a game's event log (decisions.md #045 A). */

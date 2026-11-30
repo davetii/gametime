@@ -2,16 +2,27 @@ package software.daveturner.gametime.sim;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import software.daveturner.gametime.entity.*;
+import software.daveturner.gametime.entity.BoxScoreEntity;
+import software.daveturner.gametime.entity.GameEntity;
+import software.daveturner.gametime.entity.GameEventEntity;
+import software.daveturner.gametime.entity.GameStatus;
 import software.daveturner.gametime.exception.ResourceNotFoundException;
 import software.daveturner.gametime.model.RosterEntry;
 import software.daveturner.gametime.model.Team;
-import software.daveturner.gametime.repo.*;
+import software.daveturner.gametime.repo.BoxScoreRepo;
+import software.daveturner.gametime.repo.GameEventRepo;
+import software.daveturner.gametime.repo.GameRepo;
 import software.daveturner.gametime.service.TeamQueryService;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 

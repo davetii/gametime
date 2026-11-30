@@ -1,19 +1,51 @@
 package software.daveturner.gametime.service;
 
-import org.springframework.stereotype.*;
-import org.springframework.transaction.annotation.*;
-import software.daveturner.gametime.entity.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import software.daveturner.gametime.entity.BoxScoreEntity;
+import software.daveturner.gametime.entity.GameEntity;
 import software.daveturner.gametime.entity.LineupRole;
-import software.daveturner.gametime.exception.*;
-import software.daveturner.gametime.mapper.*;
-import software.daveturner.gametime.model.*;
-import software.daveturner.gametime.repo.*;
-import software.daveturner.gametime.sim.*;
+import software.daveturner.gametime.entity.PlayerEntity;
+import software.daveturner.gametime.entity.PlayerTeamEntity;
+import software.daveturner.gametime.entity.PlayerTeamHistEntity;
+import software.daveturner.gametime.entity.TeamEntity;
+import software.daveturner.gametime.entity.TransactionType;
+import software.daveturner.gametime.exception.ResourceBadRequestException;
+import software.daveturner.gametime.exception.ResourceConflictException;
+import software.daveturner.gametime.exception.ResourceNotFoundException;
+import software.daveturner.gametime.exception.ResourceUnprocessableException;
+import software.daveturner.gametime.mapper.EntityMapper;
+import software.daveturner.gametime.model.GameEvent;
+import software.daveturner.gametime.model.GameResult;
+import software.daveturner.gametime.model.LineupEntry;
+import software.daveturner.gametime.model.LineupRequest;
+import software.daveturner.gametime.model.Player;
+import software.daveturner.gametime.model.PlayerTransaction;
+import software.daveturner.gametime.model.Team;
+import software.daveturner.gametime.repo.BoxScoreRepo;
+import software.daveturner.gametime.repo.GameEventRepo;
+import software.daveturner.gametime.repo.GameRepo;
+import software.daveturner.gametime.repo.PlayerRepo;
+import software.daveturner.gametime.repo.PlayerTeamHistRepo;
+import software.daveturner.gametime.repo.PlayerTeamRepo;
+import software.daveturner.gametime.repo.TeamRepo;
+import software.daveturner.gametime.sim.GameSimulator;
+import software.daveturner.gametime.sim.SimConfig;
+import software.daveturner.gametime.sim.SimResult;
 
 import java.security.SecureRandom;
-import java.time.*;
-import java.util.*;
-import java.util.stream.*;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 @Service
 @Transactional

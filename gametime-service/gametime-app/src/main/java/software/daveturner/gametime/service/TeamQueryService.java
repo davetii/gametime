@@ -1,13 +1,19 @@
 package software.daveturner.gametime.service;
 
-import org.springframework.stereotype.*;
-import software.daveturner.gametime.entity.*;
-import software.daveturner.gametime.mapper.*;
-import software.daveturner.gametime.model.*;
-import software.daveturner.gametime.repo.*;
+import org.springframework.stereotype.Component;
+import software.daveturner.gametime.entity.PlayerEntity;
+import software.daveturner.gametime.entity.PlayerTeamEntity;
+import software.daveturner.gametime.entity.TeamEntity;
+import software.daveturner.gametime.mapper.EntityMapper;
+import software.daveturner.gametime.model.Team;
+import software.daveturner.gametime.repo.PlayerRepo;
+import software.daveturner.gametime.repo.PlayerTeamRepo;
+import software.daveturner.gametime.repo.TeamRepo;
 
-import java.util.*;
-import java.util.stream.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Loads a team together with its current roster (player_team assignments +

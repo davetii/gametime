@@ -1,8 +1,14 @@
 package software.daveturner.gametime.service;
 
-import software.daveturner.gametime.model.*;
+import software.daveturner.gametime.model.GameEvent;
+import software.daveturner.gametime.model.GameResult;
+import software.daveturner.gametime.model.LineupRequest;
+import software.daveturner.gametime.model.Player;
+import software.daveturner.gametime.model.PlayerTransaction;
+import software.daveturner.gametime.model.Team;
 
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
 
 public interface GametimeService {
     List<Team> getLeague();

@@ -1,7 +1,7 @@
 package software.daveturner.gametime.mapper;
 
-import org.springframework.beans.factory.annotation.*;
-import org.springframework.stereotype.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import software.daveturner.gametime.model.Player;
 import software.daveturner.gametime.model.PlayerSkills;
 
