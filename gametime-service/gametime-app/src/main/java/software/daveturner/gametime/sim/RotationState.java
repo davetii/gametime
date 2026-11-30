@@ -51,7 +51,10 @@ public class RotationState {
     /** The live defensive swap: out is the player taken off, in the defender (#054 E). */
     private Swap defensiveSwap;
 
-    /** One substitution: who left, who came in, why (#050 B), and whether nobody in the pool shared a group (#052 C). */
+    /**
+     * One substitution: who left, who came in, why (#050 B), and whether nobody in the pool
+     * shared a group (#052 C).
+     */
     record Swap(PlayerGameState out, PlayerGameState in, String cause, boolean fallback) { }
 
     /** A chosen replacement, and whether it came from the no-match fallback (#052 C). */
@@ -353,7 +356,8 @@ public class RotationState {
      * The <b>hard/forced</b> tier: force off every on-floor player who has fouled out
      * (§3.5 Decision F), been ejected on two technicals (§3.14a, #032 F) or — since
      * §3.14b (#034 F) — been ejected on a flagrant-2, replacing each from the
-     * <b>full</b> bench (not just the rotationDepth window) by {@link #replacementFor}. If no eligible replacement exists, the disqualified player stays on —
+     * <b>full</b> bench (not just the rotationDepth window) by {@link #replacementFor}. If no
+     * eligible replacement exists, the disqualified player stays on —
      * the never-below-5 last resort (#023 F), which ejections do not weaken.
      *
      * <p>The method keeps its name: an ejection is the same forced removal under a
@@ -558,7 +562,10 @@ public class RotationState {
         return new ArrayList<>(bench.subList(0, limit));
     }
 
-    /** The soft subs' pool: the rotationDepth window less anyone held for fouls (#051 E); forced subs ignore it (#051 I). */
+    /**
+     * The soft subs' pool: the rotationDepth window less anyone held for fouls (#051 E);
+     * forced subs ignore it (#051 I).
+     */
     private List<PlayerGameState> softBench() {
         List<PlayerGameState> pool = benchWithinDepth();
         pool.removeIf(p -> !closingWindow && p.isHeldIn(period));

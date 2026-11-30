@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+    Gametime's Checkstyle ruleset (gametime-1mj.4). Lint only: it reports and fails the build,
+    it never rewrites code. Written to match today's conventions (4-space indentation), not
+    copied from google_checks.xml or sun_checks.xml; gametime-1mj.5 replaces it with google_checks.
+    The only place Checkstyle modules, thresholds and suppressions live. Lowering a threshold,
+    dropping or tuning a module, or adding a suppression needs Dave's sign-off.
+
+    No inline suppression: SuppressionCommentFilter, SuppressWithNearbyCommentFilter,
+    SuppressWarningsFilter and SuppressWarningsHolder are deliberately absent, so
+    // CHECKSTYLE:OFF and @SuppressWarnings("checkstyle:...") do nothing.
+
+    Wildcard imports are ALLOWED (AvoidStarImport is absent; Dave, 2026-11-29): 31 of 94 files
+    use them today and this ruleset matches today's code without a mass edit. gametime-1mj.5 bans them.
+
+    Not here because PMD quickstart already enforces them (one owner per rule; Dave, 2026-11-29):
+    NeedBraces, UnusedImports, RedundantImport, MultipleVariableDeclarations, RedundantModifier,
+    EmptyStatement, EmptyBlock, EmptyCatchBlock, EqualsHashCode, StringLiteralEquality,
+    SimplifyBooleanReturn, InnerAssignment, FallThrough, DefaultComesLast, MissingSwitchDefault,
+    HideUtilityClassConstructor, UnnecessaryParentheses, TypeName, MethodName, ParameterName,
+    LambdaParameterName, LocalVariableName, LocalFinalVariableName, ClassTypeParameterName,
+    MethodTypeParameterName. No rule here requires Javadoc or any other comment.
+-->
+<module name="Checker">
+    <property name="severity" value="error"/>
+    <property name="charset" value="UTF-8"/>
+    <property name="fileExtensions" value="java"/>
+
+    <!-- ===== whole-file ===== -->
+    <!-- Files end with a newline, so diffs never show "No newline at end of file". -->
+    <module name="NewlineAtEndOfFile"/>
+    <!-- Spaces only: a tab renders at a different width in every viewer. -->
+    <module name="FileTabCharacter">
+        <property name="eachLine" value="true"/>
+    </module>
+    <!-- Trailing whitespace is invisible churn in diffs. -->
+    <module name="RegexpSingleline">
+        <property name="format" value="\s+$"/>
+        <property name="message" value="Line has trailing whitespace."/>
+    </module>
+    <!-- 120: today's code tops out at 118 apart from 13 outliers, which were wrapped (gametime-1mj.4). -->
+    <module name="LineLength">
+        <property name="max" value="120"/>
+    </module>
+
+    <module name="TreeWalker">
+        <!-- ===== imports ===== -->
+        <!-- No sun.* imports: internal JDK API that can vanish between releases. -->
+        <module name="IllegalImport"/>
+        <!-- Today's order: third-party imports A-Z, a blank line, then java/javax A-Z. -->
+        <module name="CustomImportOrder">
+            <property name="customImportOrderRules" value="THIRD_PARTY_PACKAGE###STANDARD_JAVA_PACKAGE"/>
+            <property name="separateLineBetweenGroups" value="true"/>
+            <property name="sortImportsInGroupAlphabetically" value="true"/>
+        </module>
+
+        <!-- ===== layout ===== -->
+        <!-- 4-space blocks, case labels and continuation lines, as the code is written today. -->
+        <module name="Indentation">
+            <property name="basicOffset" value="4"/>
+            <property name="braceAdjustment" value="0"/>
+            <property name="caseIndent" value="4"/>
+            <property name="throwsIndent" value="4"/>
+            <property name="arrayInitIndent" value="4"/>
+            <property name="lineWrappingIndentation" value="4"/>
+        </module>
+        <!-- Opening brace at end of line; METHOD_DEF and CTOR_DEF are left out so one-line accessors
+             like "int pts() { return pts; }" stay legal (104 of them today; Dave, 2026-11-29). -->
+        <module name="LeftCurly">
+            <property name="tokens" value="ANNOTATION_DEF, CLASS_DEF, ENUM_CONSTANT_DEF, ENUM_DEF,
+                INTERFACE_DEF, LAMBDA, LITERAL_CASE, LITERAL_CATCH, LITERAL_DEFAULT, LITERAL_DO,
+                LITERAL_ELSE, LITERAL_FINALLY, LITERAL_FOR, LITERAL_IF, LITERAL_SWITCH,
+                LITERAL_SYNCHRONIZED, LITERAL_TRY, LITERAL_WHILE, OBJBLOCK, STATIC_INIT, RECORD_DEF,
+                COMPACT_CTOR_DEF, SWITCH_RULE"/>
+        </module>
+        <!-- Closing brace shares a line with else/catch/finally, or ends a one-line block. -->
+        <module name="RightCurly"/>
+        <!-- One statement per line keeps diffs and stack-trace line numbers precise. -->
+        <module name="OneStatementPerLine"/>
+        <!-- A file is named after its top-level type. -->
+        <module name="OuterTypeFilename"/>
+        <!-- One top-level type per file, so a type is found by its file name. -->
+        <module name="OneTopLevelClass"/>
+        <!-- Blank line between members and no double blank lines; METHOD_DEF is left out so grouped
+             one-line methods and interface declarations stay together (96 today; Dave, 2026-11-29). -->
+        <module name="EmptyLineSeparator">
+            <property name="tokens" value="PACKAGE_DEF, IMPORT, STATIC_IMPORT, MODULE_IMPORT, CLASS_DEF,
+                INTERFACE_DEF, ENUM_DEF, ENUM_CONSTANT_DEF, STATIC_INIT, INSTANCE_INIT, CTOR_DEF,
+                VARIABLE_DEF, RECORD_DEF, COMPACT_CTOR_DEF"/>
+            <property name="allowNoEmptyLineBetweenFields" value="true"/>
+            <property name="allowMultipleEmptyLines" value="false"/>
+            <property name="allowMultipleEmptyLinesInsideClassMembers" value="false"/>
+        </module>
+        <!-- Form check on existing comments: a comment is indented like the code it describes. -->
+        <module name="CommentsIndentation"/>
+        <!-- Form check on existing Javadoc: it sits where javadoc reads it, not floating mid-body. -->
+        <module name="InvalidJavadocPosition"/>
+        <!-- Java-style arrays (String[] args), never C-style (String args[]). -->
+        <module name="ArrayTypeStyle"/>
+        <!-- 1L, never 1l, which reads as 11. -->
+        <module name="UpperEll"/>
+        <!-- JLS modifier order (public static final), so declarations read the same everywhere. -->
+        <module name="ModifierOrder"/>
+        <!-- No bare nested { } blocks; extract a method instead. -->
+        <module name="AvoidNestedBlocks"/>
+
+        <!-- ===== whitespace ===== -->
+        <!-- Spaces around operators, keywords and braces; empty bodies like "{ }" stay legal. -->
+        <module name="WhitespaceAround">
+            <property name="allowEmptyConstructors" value="true"/>
+            <property name="allowEmptyLambdas" value="true"/>
+            <property name="allowEmptyMethods" value="true"/>
+            <property name="allowEmptyTypes" value="true"/>
+            <property name="allowEmptyLoops" value="true"/>
+            <property name="allowEmptySwitchBlockStatements" value="true"/>
+        </module>
+        <!-- A space after commas, semicolons, casts and keywords such as if/for/while. -->
+        <module name="WhitespaceAfter"/>
+        <!-- No space before a semicolon, comma, postfix increment/decrement or trailing dot. -->
+        <module name="NoWhitespaceBefore"/>
+        <!-- No space after unary operators, array brackets or a leading dot. -->
+        <module name="NoWhitespaceAfter"/>
+        <!-- No space between a method name and its "(". -->
+        <module name="MethodParamPad"/>
+        <!-- No padding just inside parentheses. -->
+        <module name="ParenPad"/>
+        <!-- No padding inside a cast's parentheses. -->
+        <module name="TypecastParenPad"/>
+        <!-- Generics written List<String>, Map<K, V>, never List < String >. -->
+        <module name="GenericWhitespace"/>
+        <!-- One space between tokens, so no hand-aligned columns that drift on every rename. -->
+        <module name="SingleSpaceSeparator"/>
+        <!-- A wrapped expression puts its operator at the start of the new line, as today. -->
+        <module name="OperatorWrap"/>
+        <!-- A wrapped method chain starts the new line with the dot. -->
+        <module name="SeparatorWrap">
+            <property name="id" value="SeparatorWrapDot"/>
+            <property name="tokens" value="DOT"/>
+            <property name="option" value="nl"/>
+        </module>
+        <!-- A wrapped argument list ends the line with the comma. -->
+        <module name="SeparatorWrap">
+            <property name="id" value="SeparatorWrapComma"/>
+            <property name="tokens" value="COMMA"/>
+            <property name="option" value="eol"/>
+        </module>
+
+        <!-- ===== naming (the ones PMD quickstart does not already check) ===== -->
+        <!-- Lower-case dotted package names; PMD's PackageCase checks case only. -->
+        <module name="PackageName"/>
+        <!-- camelCase instance fields (PMD's FieldNamingConventions is not in quickstart). -->
+        <module name="MemberName"/>
+        <!-- camelCase non-final static fields. -->
+        <module name="StaticVariableName"/>
+        <!-- UPPER_SNAKE static final constants. -->
+        <module name="ConstantName"/>
+        <!-- camelCase catch parameters. -->
+        <module name="CatchParameterName"/>
+        <!-- camelCase record components. -->
+        <module name="RecordComponentName"/>
+        <!-- camelCase pattern variables. -->
+        <module name="PatternVariableName"/>
+
+        <!-- ===== coding (no PMD quickstart equivalent) ===== -->
+        <!-- equals(Foo) that fails to override equals(Object); PMD only catches misspelled names. -->
+        <module name="CovariantEquals"/>
+        <!-- b == true, !false and similar; PMD's SimplifyBooleanExpressions is not in quickstart. -->
+        <module name="SimplifyBooleanExpression"/>
+        <!-- A for-loop's control variable is not reassigned in its body. -->
+        <module name="ModifiedControlVariable"/>
+        <!-- No finalize(): deprecated for removal (JEP 421). -->
+        <module name="NoFinalizer"/>
+    </module>
+</module>

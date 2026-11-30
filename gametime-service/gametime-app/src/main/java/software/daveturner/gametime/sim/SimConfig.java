@@ -8,9 +8,9 @@ import jakarta.validation.constraints.Size;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.core.env.PropertiesPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.env.PropertiesPropertySource;
 import org.springframework.validation.annotation.Validated;
 
 import java.io.IOException;
@@ -504,7 +504,10 @@ public class SimConfig {
     private final int baseRotationDepth;
     /** Fatigue subs are checked every this many rotation steps, counted across the game (#053 A). */
     private final int fatigueCheckInterval;
-    /** The chance per closing-window defensive step that a coach swaps in a better defender, × the coach factor (#054 B). */
+    /**
+     * The chance per closing-window defensive step that a coach swaps in a better defender,
+     * × the coach factor (#054 B).
+     */
     private final double defensiveSwapProbability;
 
     // --- Foul trouble ---
@@ -1175,7 +1178,9 @@ public class SimConfig {
             @Positive int baseRotationDepth,
             @Positive int fatigueCheckInterval,
             @DecimalMin("0.0") @DecimalMax("1.0") double defensiveSwapProbability,
-            @NotNull @Size(min = 7, max = 7, message = "sim.foul-trouble-sit-probabilities must have exactly 7 entries (foul counts 0-6)") double[] foulTroubleSitProbabilities,
+            @NotNull @Size(min = 7, max = 7,
+                    message = "sim.foul-trouble-sit-probabilities must have exactly 7 entries (foul counts 0-6)")
+            double[] foulTroubleSitProbabilities,
             @DecimalMin("0.0") double foulTroubleStarterBonus,
             @DecimalMin("0.0") double foulTroubleBenchDiscountPerSlot,
             @DecimalMin("0.0") double foulTroubleMinRosterFactor,
@@ -1183,7 +1188,9 @@ public class SimConfig {
             @DecimalMin("0.0") double flagrantFoulsPerTeamGame,
             @DecimalMin("0.0") @DecimalMax("1.0") double flagrantTwoShare,
             @DecimalMin("0.0") @DecimalMax("1.0") double nonShootingFoulShare,
-            @NotNull @Size(min = 7, max = 7, message = "sim.foul-trouble-keep-probabilities must have exactly 7 entries (foul counts 0-6)") double[] foulTroubleKeepProbabilities,
+            @NotNull @Size(min = 7, max = 7,
+                    message = "sim.foul-trouble-keep-probabilities must have exactly 7 entries (foul counts 0-6)")
+            double[] foulTroubleKeepProbabilities,
             @DecimalMin("0.0") double shotShareDrive,
             @DecimalMin("0.0") double shotSharePerimeter,
             @DecimalMin("0.0") double shotSharePost,

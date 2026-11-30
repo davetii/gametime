@@ -121,7 +121,10 @@ public class GameData {
                 moment, swaps.size() >= 2 ? swaps.size() : 0, 0, closing ? moment : 0));
     }
 
-    /** Adds one team's five, after that step's subs, to the floor-mix tally (#052 G); counts closing-window steps (#053 F). */
+    /**
+     * Adds one team's five, after that step's subs, to the floor-mix tally (#052 G); counts
+     * closing-window steps (#053 F).
+     */
     void addLineup(List<PlayerGameState> onFloor, boolean closing) {
         boolean guard = onFloor.stream().anyMatch(p -> p.isIn(PositionGroup.GUARDS));
         boolean big = onFloor.stream().anyMatch(p -> p.isIn(PositionGroup.BIGS));
@@ -146,7 +149,8 @@ public class GameData {
         recent.removeIf(t -> clock - t.clock() > REVERSAL_WINDOW_SECONDS + 1e-9);
         long reversals = 0;
         for (RotationState.Swap swap : swaps) {
-            if (recent.stream().anyMatch(t -> Objects.equals(t.out(), swap.in()) && Objects.equals(t.in(), swap.out()))) {
+            if (recent.stream().anyMatch(t -> Objects.equals(t.out(), swap.in())
+                    && Objects.equals(t.in(), swap.out()))) {
                 reversals++;
             }
         }

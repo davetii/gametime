@@ -55,6 +55,20 @@ class SimConfigSourceTest {
     }
 
     @Test
+    void readsBoundsOfAParameterWrappedOverSeveralLines() {
+        String wrapped = FIXTURE.replace(
+                "@NotNull @Size(min = 7, max = 7, message = \"must have (7) entries\") double[] sitProbabilities) {",
+                "@NotNull @Size(min = 7, max = 7,\n"
+                        + "                    message = \"must have (7) entries\")\n"
+                        + "            double[] sitProbabilities) {");
+
+        SimConfigSource source = SimConfigSource.parse(wrapped);
+
+        assertThat(source.tunables().get("sitProbabilities").bounds()).isEqualTo("exactly 7 entries");
+        assertThat(source.tunables().get("baseThree").bounds()).isEqualTo("[0.0, 1.0]");
+    }
+
+    @Test
     void failsWhenFieldsAndConstructorDisagree() {
         String broken = FIXTURE.replace("private final double baseThree;", "");
 

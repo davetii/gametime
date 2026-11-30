@@ -19,11 +19,14 @@ public final class BoxScoreSummarizer {
     /** Each derived column paired with the counter it must equal (#045 B). */
     public enum Column {
         POINTS("points", Line::points, PlayerGameState::getPoints),
-        FIELD_GOALS_ATTEMPTED("field_goals_attempted", Line::fieldGoalsAttempted, PlayerGameState::getFieldGoalsAttempted),
+        FIELD_GOALS_ATTEMPTED("field_goals_attempted", Line::fieldGoalsAttempted,
+                PlayerGameState::getFieldGoalsAttempted),
         FIELD_GOALS_MADE("field_goals_made", Line::fieldGoalsMade, PlayerGameState::getFieldGoalsMade),
-        THREE_POINTERS_ATTEMPTED("three_pointers_attempted", Line::threePointersAttempted, PlayerGameState::getThreePointersAttempted),
+        THREE_POINTERS_ATTEMPTED("three_pointers_attempted", Line::threePointersAttempted,
+                PlayerGameState::getThreePointersAttempted),
         THREE_POINTERS_MADE("three_pointers_made", Line::threePointersMade, PlayerGameState::getThreePointersMade),
-        FREE_THROWS_ATTEMPTED("free_throws_attempted", Line::freeThrowsAttempted, PlayerGameState::getFreeThrowsAttempted),
+        FREE_THROWS_ATTEMPTED("free_throws_attempted", Line::freeThrowsAttempted,
+                PlayerGameState::getFreeThrowsAttempted),
         FREE_THROWS_MADE("free_throws_made", Line::freeThrowsMade, PlayerGameState::getFreeThrowsMade),
         OFFENSIVE_REBOUNDS("offensive_rebounds", Line::offensiveRebounds, PlayerGameState::getOffensiveRebounds),
         DEFENSIVE_REBOUNDS("defensive_rebounds", Line::defensiveRebounds, PlayerGameState::getDefensiveRebounds),

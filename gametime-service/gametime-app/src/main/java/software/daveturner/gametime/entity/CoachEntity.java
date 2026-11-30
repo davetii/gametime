@@ -2,9 +2,9 @@ package software.daveturner.gametime.entity;
 
 import com.fasterxml.jackson.annotation.*;
 import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import lombok.*;
 
 @Entity
 @Table(name = "coach", schema = "gametime")

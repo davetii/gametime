@@ -12,10 +12,10 @@ public enum Position {
     FC("FC", "Forward Center", 8),
     C("C", "Center", 9);
 
-
     public final String id;
     public final String name;
     public final int sort;
+
     Position(String id, String name, int sort) {
         this.id = id;
         this.name = name;

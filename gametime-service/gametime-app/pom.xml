@@ -21,6 +21,9 @@
         <!-- SpotBugs 4.10.5 ships ASM 9.11, which reads Java 25 classfiles (major 69; ASM 9.8+). -->
         <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
         <spotbugs.version>4.10.5</spotbugs.version>
+        <!-- Checkstyle 14.x parses all Java 25 syntax (needs JRE 21+); the plugin's bundled 9.3 is overridden. -->
+        <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
     </properties>
 
     <dependencies>
@@ -206,6 +209,40 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <!-- Checkstyle lint, never rewrites code; every module, threshold and suppression lives in checkstyle.xml. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>${maven-checkstyle-plugin.version}</version>
+                <configuration>
+                    <configLocation>${project.basedir}/checkstyle.xml</configLocation>
+                    <!-- Main sources only: src/main/java, so target/ (generated-sources included) is never read. -->
+                    <sourceDirectories>
+                        <sourceDirectory>${project.build.sourceDirectory}</sourceDirectory>
+                    </sourceDirectories>
+                    <includeTestSourceDirectory>false</includeTestSourceDirectory>
+                    <includeResources>false</includeResources>
+                    <includeTestResources>false</includeTestResources>
+                    <consoleOutput>true</consoleOutput>
+                    <failOnViolation>true</failOnViolation>
+                    <linkXRef>false</linkXRef>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>checkstyle-check</id>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>${checkstyle.version}</version>
+                    </dependency>
+                </dependencies>
             </plugin>
             <!-- SpotBugs bytecode analysis; every suppression lives in spotbugs-exclude.xml. -->
             <plugin>

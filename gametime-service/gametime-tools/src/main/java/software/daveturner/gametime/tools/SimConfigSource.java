@@ -37,6 +37,7 @@ record SimConfigSource(List<Static> statics, Map<String, Tunable> tunables) {
         String section = "";
         boolean inBlockComment = false;
         boolean inConstructor = false;
+        String wrapped = "";
 
         String[] lines = source.split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
@@ -62,8 +63,12 @@ record SimConfigSource(List<Static> statics, Map<String, Tunable> tunables) {
             } else if (CTOR_START.matcher(line).matches()) {
                 inConstructor = true;
             } else if (inConstructor && (m = PARAM.matcher(line)).find()) {
-                bounds.put(m.group(2), bounds(line.substring(0, m.start())));
+                bounds.put(m.group(2), bounds(wrapped + line.substring(0, m.start())));
+                wrapped = "";
                 inConstructor = m.group(3).equals(",");
+            } else if (inConstructor) {
+                // A parameter wrapped over several lines: its annotations come before the line naming it.
+                wrapped += line.strip() + " ";
             }
         }
 

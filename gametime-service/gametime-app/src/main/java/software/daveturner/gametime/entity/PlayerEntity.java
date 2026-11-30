@@ -1,9 +1,9 @@
 package software.daveturner.gametime.entity;
 
 import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import lombok.*;
 
 @Entity
 @Table(name = "player", schema = "gametime")
@@ -21,7 +21,6 @@ public class PlayerEntity {
 
     @Enumerated(EnumType.STRING)
     private Status status;
-
 
     private String height;
     // VARCHAR column; the API's weight is an integer and EntityMapper converts.

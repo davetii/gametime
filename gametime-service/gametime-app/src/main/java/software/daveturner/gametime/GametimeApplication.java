@@ -12,13 +12,13 @@ import java.time.Clock;
 @ConfigurationPropertiesScan
 public class GametimeApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(GametimeApplication.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(GametimeApplication.class, args);
+    }
 
-	@Bean
-	Clock clock() {
-		return Clock.systemDefaultZone();
-	}
+    @Bean
+    Clock clock() {
+        return Clock.systemDefaultZone();
+    }
 
 }

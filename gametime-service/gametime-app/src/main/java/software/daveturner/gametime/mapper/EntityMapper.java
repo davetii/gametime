@@ -24,13 +24,15 @@ public class EntityMapper {
      */
     public Team entityToTeam(TeamEntity entity, List<PlayerTeamEntity> assignments,
                              Map<String, PlayerEntity> players) {
-        if(entity == null) { return new Team(); }
+        if (entity == null) {
+            return new Team();
+        }
         Team team = new Team();
-        if(entity.getCoach() != null) {
+        if (entity.getCoach() != null) {
             team.setCoach(entityToCoach(entity.getCoach()));
         }
 
-        if(entity.getGm() != null) {
+        if (entity.getGm() != null) {
             team.setGm(entityToGm(entity.getGm()));
         }
         team.setLocale(entity.getLocale());
@@ -270,7 +272,9 @@ public class EntityMapper {
     }
 
     protected GM entityToGm(GMEntity gmEntity) {
-        if(gmEntity == null) { return new GM();}
+        if (gmEntity == null) {
+            return new GM();
+        }
         GM gm = new GM();
         gm.setLastName(gmEntity.getLastName());
         gm.setFirstName(gmEntity.getFirstName());
@@ -278,7 +282,9 @@ public class EntityMapper {
     }
 
     protected Coach entityToCoach(CoachEntity coachEntity) {
-        if(coachEntity == null) { return new Coach();}
+        if (coachEntity == null) {
+            return new Coach();
+        }
         Coach coach = new Coach();
         coach.setLastName(coachEntity.getLastName());
         coach.setFirstName(coachEntity.getFirstName());

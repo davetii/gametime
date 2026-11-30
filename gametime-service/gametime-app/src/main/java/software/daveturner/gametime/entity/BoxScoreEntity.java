@@ -1,9 +1,9 @@
 package software.daveturner.gametime.entity;
 
 import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import lombok.*;
 
 /**
  * Per-player stat line for a single game, one row per (game, player). Built from

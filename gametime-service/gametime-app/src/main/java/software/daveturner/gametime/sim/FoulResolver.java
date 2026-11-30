@@ -176,7 +176,8 @@ public class FoulResolver {
      * foul is a side inbound and the offense keeps the ball, but every returning variant
      * re-enters the loop at {@code ShotSelector} for a live attempt worth ~0.76 FGA where
      * the stopped shot charged none — against under one attempt of FGA headroom (88.4
-     * vs 89.1 real when this was designed; see calibration.md for the current reading). That caps a retaining variant near a ~6% share, moving FTA by less than one
+     * vs 89.1 real when this was designed; see calibration.md for the current reading).
+     * That caps a retaining variant near a ~6% share, moving FTA by less than one
      * attempt. FGA wins because it is sourced and already correct. The caller owns the
      * fork — see {@code PossessionEngine}'s foul block.
      *

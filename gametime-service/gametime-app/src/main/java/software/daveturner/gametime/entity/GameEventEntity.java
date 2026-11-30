@@ -1,9 +1,9 @@
 package software.daveturner.gametime.entity;
 
 import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import lombok.*;
 
 /**
  * One possession-by-possession event in a game's log. Every event is persisted

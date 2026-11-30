@@ -209,7 +209,10 @@ public class PossessionEngine {
                 || (period == SimConfig.PERIODS && step >= stepsThisPeriod - windowSteps);
     }
 
-    /** Whether home attacks this step, known before its draws; null on a tip step, Q1's first or an overtime's (#054 C). */
+    /**
+     * Whether home attacks this step, known before its draws; null on a tip step, Q1's first
+     * or an overtime's (#054 C).
+     */
     static Boolean homeAttacks(int period, int step, boolean homeStartsPeriod, boolean homeWonOpeningTip) {
         if (step == 0) {
             if (period == 1 || period > SimConfig.PERIODS) {

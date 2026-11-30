@@ -107,8 +107,13 @@ Don't work around a red gate.
 | ArchUnit architecture rules | `gametime-app/src/test/java/software/daveturner/gametime/ArchitectureRulesTest.java` | `test` |
 | PMD 7: quickstart + method cyclomatic complexity < 15 (class total < 160), main sources only | `gametime-app/pmd-ruleset.xml` | `verify` |
 | SpotBugs 4.10.5: effort Max, threshold Low, any finding fails, main classes only | effort/threshold: `gametime-app/pom.xml` (`spotbugs-check`); every exclusion: `gametime-app/spotbugs-exclude.xml` | `verify` |
+| Checkstyle 14.5.0: project ruleset matching today's style (4-space indent, 120 columns, wildcard imports allowed), main sources only | `gametime-app/checkstyle.xml` (every module, threshold and suppression) | `verify` |
 
-SpotBugs is declared before PMD and JaCoCo, so its findings report first. Lombok-generated
+**Checkstyle is lint only**: it reports and fails, it never rewrites code. No inline suppression
+works (`// CHECKSTYLE:OFF` and `@SuppressWarnings("checkstyle:…")` have no filter behind them).
+**All four gates cover main sources only**; test sources are out of scope (Dave, 2026-11-29).
+Checkstyle is declared first at `verify`, then SpotBugs, PMD, JaCoCo, so lint reports first.
+SpotBugs is declared before PMD and JaCoCo, so its findings report before theirs. Lombok-generated
 entity members are excluded through the filter (they carry `@lombok.Generated`), so there
 is no `lombok.config` and no `spotbugs-annotations` dependency.
 

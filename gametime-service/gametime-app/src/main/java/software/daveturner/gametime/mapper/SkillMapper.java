@@ -8,7 +8,7 @@ import software.daveturner.gametime.model.PlayerSkills;
 @Component
 public class SkillMapper {
 
-	@Autowired
+    @Autowired
     private AcumenSkillCalculator acumenSkillCalculator;
 
     @Autowired

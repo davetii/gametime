@@ -535,11 +535,17 @@ public class PlayerGameState {
     public int getAssists() { return assists; }
 
     public void recordFieldGoalAttempt() { fieldGoalsAttempted++; }
-    public void recordFieldGoalMade(int pts) { fieldGoalsMade++; points += pts; }
+    public void recordFieldGoalMade(int pts) {
+        fieldGoalsMade++;
+        points += pts;
+    }
     public void recordThreePointAttempt() { threePointersAttempted++; }
     public void recordThreePointMade() { threePointersMade++; }
     public void recordFreeThrowAttempt() { freeThrowsAttempted++; }
-    public void recordFreeThrowMade() { freeThrowsMade++; points += 1; }
+    public void recordFreeThrowMade() {
+        freeThrowsMade++;
+        points += 1;
+    }
     public void recordTurnover() { turnovers++; }
     public void recordSteal() { steals++; }
     // §3.7 (decisions.md #025 F2): the blocker's credit, mirroring recordSteal().
