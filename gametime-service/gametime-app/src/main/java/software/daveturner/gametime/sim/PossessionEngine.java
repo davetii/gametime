@@ -89,14 +89,14 @@ public class PossessionEngine {
 
       for (int poss = 0; poss < possessionsThisPeriod * 2; poss++) {
         boolean closing = inClosingWindow(period, poss, possessionsThisPeriod * 2, windowSteps);
-        double clock = periodStart + poss * stepSeconds;
+        final double clock = periodStart + poss * stepSeconds;
         // Who attacks and the margin, before any draw: the tip's roll does not move (#054 C).
         Boolean homeAttacks = homeAttacks(period, poss, homeStartsPeriod, homeWonOpeningTip);
         setClocks(data, home, away, period, closing, homeAttacks);
         // Subs, fatigue and the technical roll, between possessions (#023, #031, #032).
         // ⚠ Home, away, the tip, then the possession: fixed so the seeded RNG stream reproduces.
-        PlayerGameState homeTechnical = home.rotation().advancePossession(rng);
-        PlayerGameState awayTechnical = away.rotation().advancePossession(rng);
+        final PlayerGameState homeTechnical = home.rotation().advancePossession(rng);
+        final PlayerGameState awayTechnical = away.rotation().advancePossession(rng);
         data.addOnFloorEnergy(home.onFloor());
         data.addOnFloorEnergy(away.onFloor());
         data.addLineup(home.onFloor(), closing);

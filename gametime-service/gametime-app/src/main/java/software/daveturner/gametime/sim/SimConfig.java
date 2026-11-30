@@ -34,33 +34,33 @@ import org.springframework.validation.annotation.Validated;
  *       call per letter, not the full argument).
  * </ul>
  *
- * Per-constant notes below carry what is operative for that field; they are the warnings that must
- * stay next to the thing they protect.
+ * <p>Per-constant notes below carry what is operative for that field; they are the warnings that
+ * must stay next to the thing they protect.
  */
 @ConfigurationProperties(prefix = "sim")
 @Validated
 public class SimConfig {
 
   /*
-  Two kinds of constant live here, and the declaration form tells them apart:
-
-    public static final       a RULE of basketball or the SHAPE of the model.
-                              Not a knob. 32 of them.
-    private final + accessor  a tunable knob, bound by Spring from
-                              application-baseline.properties. 66 of them.
-
-  The instance fields take NO INITIALIZERS: the values exist only in the
-  properties file, and a missing key fails the context at startup. Adding a
-  default back here would create a second source of truth (javac rejects it
-  outright, since the fields are final and constructor-assigned).
-
-  Never add a public static final alias for a tunable constant: javac inlines
-  constant variables into each caller at that caller's compile time, so an
-  alias becomes a stale second value with no link to the real one.
-
-  SCALE_AVG and MAX_ENERGY are scale DEFINITIONS, not knobs - each is the
-  denominator that gives its family meaning.
-  */
+   * Two kinds of constant live here, and the declaration form tells them apart:
+   *
+   *   public static final       a RULE of basketball or the SHAPE of the model.
+   *                             Not a knob. 32 of them.
+   *   private final + accessor  a tunable knob, bound by Spring from
+   *                             application-baseline.properties. 66 of them.
+   *
+   * The instance fields take NO INITIALIZERS: the values exist only in the
+   * properties file, and a missing key fails the context at startup. Adding a
+   * default back here would create a second source of truth (javac rejects it
+   * outright, since the fields are final and constructor-assigned).
+   *
+   * Never add a public static final alias for a tunable constant: javac inlines
+   * constant variables into each caller at that caller's compile time, so an
+   * alias becomes a stale second value with no link to the real one.
+   *
+   * SCALE_AVG and MAX_ENERGY are scale DEFINITIONS, not knobs - each is the
+   * denominator that gives its family meaning.
+   */
 
   // --- Possession count (Decision B) ---
   private final int defaultPossessionsPerPeriod;
@@ -783,16 +783,16 @@ public class SimConfig {
 
   // --- Coach effects on shot-making and efficiency ---
   /**
-   * acumen → a small shot-make-probability bonus (better shot selection ⇒ higher-quality looks).
-   * Modest thumb on the scale, not a shot-type reweight. Scaled with every contest to real
+   * {@code acumen} → a small shot-make-probability bonus (better shot selection ⇒ higher-quality
+   * looks). Modest thumb on the scale, not a shot-type reweight. Scaled with every contest to real
    * basketball's skill slope (#055 A).
    */
   public static final double ACUMEN_SENSITIVITY = 0.00365;
 
   /**
-   * teamOffense/teamDefense → a single possession-level efficiency multiplier on the shot make rate
-   * (offense lifts, defense suppresses). Scaled with every contest to real basketball's skill slope
-   * (#055 A).
+   * {@code teamOffense}/{@code teamDefense} → a single possession-level efficiency multiplier on
+   * the shot make rate (offense lifts, defense suppresses). Scaled with every contest to real
+   * basketball's skill slope (#055 A).
    */
   public static final double TEAM_EFFICIENCY_SENSITIVITY = 0.00584;
 
@@ -1055,15 +1055,15 @@ public class SimConfig {
     return contestProbability(base, offenseSkill, defenseSkill, SENSITIVITY);
   }
 
-  /** The make contest, at {@link #SHOT_SENSITIVITY} (#055 A). */
-  public double shotContestProbability(double base, double offenseSkill, double defenseSkill) {
-    return contestProbability(base, offenseSkill, defenseSkill, SHOT_SENSITIVITY);
-  }
-
   private double contestProbability(
       double base, double offenseSkill, double defenseSkill, double sensitivity) {
     double p = base + sensitivity * (offenseSkill - defenseSkill) / SCALE_AVG;
     return clampProbability(p);
+  }
+
+  /** The make contest, at {@link #SHOT_SENSITIVITY} (#055 A). */
+  public double shotContestProbability(double base, double offenseSkill, double defenseSkill) {
+    return contestProbability(base, offenseSkill, defenseSkill, SHOT_SENSITIVITY);
   }
 
   /**
@@ -1249,312 +1249,312 @@ public class SimConfig {
     this.baseAssist = baseAssist;
   }
 
-  /** sim.default-possessions-per-period */
+  /** Property {@code sim.default-possessions-per-period}. */
   public int defaultPossessionsPerPeriod() {
     return defaultPossessionsPerPeriod;
   }
 
-  /** sim.ot-possessions-per-period */
+  /** Property {@code sim.ot-possessions-per-period}. */
   public int otPossessionsPerPeriod() {
     return otPossessionsPerPeriod;
   }
 
-  /** sim.base-drive */
+  /** Property {@code sim.base-drive}. */
   public double baseDrive() {
     return baseDrive;
   }
 
-  /** sim.base-perimeter */
+  /** Property {@code sim.base-perimeter}. */
   public double basePerimeter() {
     return basePerimeter;
   }
 
-  /** sim.base-three */
+  /** Property {@code sim.base-three}. */
   public double baseThree() {
     return baseThree;
   }
 
-  /** sim.base-post */
+  /** Property {@code sim.base-post}. */
   public double basePost() {
     return basePost;
   }
 
-  /** sim.base-turnover */
+  /** Property {@code sim.base-turnover}. */
   public double baseTurnover() {
     return baseTurnover;
   }
 
-  /** sim.base-no-basket-foul */
+  /** Property {@code sim.base-no-basket-foul}. */
   public double baseNoBasketFoul() {
     return baseNoBasketFoul;
   }
 
-  /** sim.foul-mult-drive */
+  /** Property {@code sim.foul-mult-drive}. */
   public double foulMultDrive() {
     return foulMultDrive;
   }
 
-  /** sim.foul-mult-post */
+  /** Property {@code sim.foul-mult-post}. */
   public double foulMultPost() {
     return foulMultPost;
   }
 
-  /** sim.foul-mult-perimeter */
+  /** Property {@code sim.foul-mult-perimeter}. */
   public double foulMultPerimeter() {
     return foulMultPerimeter;
   }
 
-  /** sim.foul-mult-three */
+  /** Property {@code sim.foul-mult-three}. */
   public double foulMultThree() {
     return foulMultThree;
   }
 
-  /** sim.ft-base */
+  /** Property {@code sim.ft-base}. */
   public double ftBase() {
     return ftBase;
   }
 
-  /** sim.base-offensive-rebound */
+  /** Property {@code sim.base-offensive-rebound}. */
   public double baseOffensiveRebound() {
     return baseOffensiveRebound;
   }
 
   /**
-   * sim.offensive-rebounder-shot-weight — §3.22 (#044 A/B): the multiplier on the offensive
-   * rebounder's {@code offensiveWeight()} for the NEXT {@code pickShooter} draw only. See the
-   * field's javadoc: the realized share is what this produces, not what it sets, and it must not be
-   * back-solved from one.
+   * Property {@code sim.offensive-rebounder-shot-weight} — §3.22 (#044 A/B): the multiplier on the
+   * offensive rebounder's {@code offensiveWeight()} for the NEXT {@code pickShooter} draw only. See
+   * the field's javadoc: the realized share is what this produces, not what it sets, and it must
+   * not be back-solved from one.
    */
   public double offensiveRebounderShotWeight() {
     return offensiveRebounderShotWeight;
   }
 
-  /** sim.max-offensive-retentions-per-possession */
+  /** Property {@code sim.max-offensive-retentions-per-possession}. */
   public int maxOffensiveRetentionsPerPossession() {
     return maxOffensiveRetentionsPerPossession;
   }
 
-  /** sim.oob-total-weight */
+  /** Property {@code sim.oob-total-weight}. */
   public double oobTotalWeight() {
     return oobTotalWeight;
   }
 
-  /** sim.oob-defense-weight */
+  /** Property {@code sim.oob-defense-weight}. */
   public double oobDefenseWeight() {
     return oobDefenseWeight;
   }
 
-  /** sim.oob-offense-weight */
+  /** Property {@code sim.oob-offense-weight}. */
   public double oobOffenseWeight() {
     return oobOffenseWeight;
   }
 
-  /** sim.base-block-drive */
+  /** Property {@code sim.base-block-drive}. */
   public double baseBlockDrive() {
     return baseBlockDrive;
   }
 
-  /** sim.base-block-post */
+  /** Property {@code sim.base-block-post}. */
   public double baseBlockPost() {
     return baseBlockPost;
   }
 
-  /** sim.base-block-perimeter */
+  /** Property {@code sim.base-block-perimeter}. */
   public double baseBlockPerimeter() {
     return baseBlockPerimeter;
   }
 
-  /** sim.base-block-three */
+  /** Property {@code sim.base-block-three}. */
   public double baseBlockThree() {
     return baseBlockThree;
   }
 
-  /** sim.block-recovered-defense */
+  /** Property {@code sim.block-recovered-defense}. */
   public double blockRecoveredDefense() {
     return blockRecoveredDefense;
   }
 
-  /** sim.block-recovered-offense */
+  /** Property {@code sim.block-recovered-offense}. */
   public double blockRecoveredOffense() {
     return blockRecoveredOffense;
   }
 
-  /** sim.block-oob-defense */
+  /** Property {@code sim.block-oob-defense}. */
   public double blockOobDefense() {
     return blockOobDefense;
   }
 
-  /** sim.block-oob-offense */
+  /** Property {@code sim.block-oob-offense}. */
   public double blockOobOffense() {
     return blockOobOffense;
   }
 
-  /** sim.to-weight-stolen */
+  /** Property {@code sim.to-weight-stolen}. */
   public double toWeightStolen() {
     return toWeightStolen;
   }
 
-  /** sim.to-weight-shot-clock */
+  /** Property {@code sim.to-weight-shot-clock}. */
   public double toWeightShotClock() {
     return toWeightShotClock;
   }
 
-  /** sim.to-weight-offensive-foul */
+  /** Property {@code sim.to-weight-offensive-foul}. */
   public double toWeightOffensiveFoul() {
     return toWeightOffensiveFoul;
   }
 
-  /** sim.to-weight-bad-pass */
+  /** Property {@code sim.to-weight-bad-pass}. */
   public double toWeightBadPass() {
     return toWeightBadPass;
   }
 
-  /** sim.to-weight-travelling */
+  /** Property {@code sim.to-weight-travelling}. */
   public double toWeightTravelling() {
     return toWeightTravelling;
   }
 
-  /** sim.to-weight-lost-ball-oob */
+  /** Property {@code sim.to-weight-lost-ball-oob}. */
   public double toWeightLostBallOob() {
     return toWeightLostBallOob;
   }
 
-  /** sim.to-weight-three-seconds */
+  /** Property {@code sim.to-weight-three-seconds}. */
   public double toWeightThreeSeconds() {
     return toWeightThreeSeconds;
   }
 
-  /** sim.to-weight-eight-seconds-backcourt */
+  /** Property {@code sim.to-weight-eight-seconds-backcourt}. */
   public double toWeightEightSecondsBackcourt() {
     return toWeightEightSecondsBackcourt;
   }
 
-  /** sim.to-weight-over-and-back */
+  /** Property {@code sim.to-weight-over-and-back}. */
   public double toWeightOverAndBack() {
     return toWeightOverAndBack;
   }
 
-  /** sim.rebound-foul-base */
+  /** Property {@code sim.rebound-foul-base}. */
   public double reboundFoulBase() {
     return reboundFoulBase;
   }
 
-  /** sim.rebound-foul-defense-weight */
+  /** Property {@code sim.rebound-foul-defense-weight}. */
   public double reboundFoulDefenseWeight() {
     return reboundFoulDefenseWeight;
   }
 
-  /** sim.rebound-foul-offense-weight */
+  /** Property {@code sim.rebound-foul-offense-weight}. */
   public double reboundFoulOffenseWeight() {
     return reboundFoulOffenseWeight;
   }
 
-  /** sim.bonus-fouls-per-period */
+  /** Property {@code sim.bonus-fouls-per-period}. */
   public int bonusFoulsPerPeriod() {
     return bonusFoulsPerPeriod;
   }
 
-  /** sim.and-one-base */
+  /** Property {@code sim.and-one-base}. */
   public double andOneBase() {
     return andOneBase;
   }
 
-  /** sim.foul-out-limit */
+  /** Property {@code sim.foul-out-limit}. */
   public int foulOutLimit() {
     return foulOutLimit;
   }
 
-  /** sim.energy-drain-per-possession */
+  /** Property {@code sim.energy-drain-per-possession}. */
   public double energyDrainPerPossession() {
     return energyDrainPerPossession;
   }
 
-  /** sim.min-drain-scale */
+  /** Property {@code sim.min-drain-scale}. */
   public double minDrainScale() {
     return minDrainScale;
   }
 
-  /** sim.energy-recovery-per-possession */
+  /** Property {@code sim.energy-recovery-per-possession}. */
   public double energyRecoveryPerPossession() {
     return energyRecoveryPerPossession;
   }
 
-  /** sim.fatigue-max-penalty */
+  /** Property {@code sim.fatigue-max-penalty}. */
   public double fatigueMaxPenalty() {
     return fatigueMaxPenalty;
   }
 
-  /** sim.base-sub-energy-threshold */
+  /** Property {@code sim.base-sub-energy-threshold}. */
   public double baseSubEnergyThreshold() {
     return baseSubEnergyThreshold;
   }
 
-  /** sim.starter-sub-threshold-bonus */
+  /** Property {@code sim.starter-sub-threshold-bonus}. */
   public double starterSubThresholdBonus() {
     return starterSubThresholdBonus;
   }
 
-  /** sim.sub-reentry-energy-threshold */
+  /** Property {@code sim.sub-reentry-energy-threshold}. */
   public double subReentryEnergyThreshold() {
     return subReentryEnergyThreshold;
   }
 
-  /** sim.base-rotation-depth */
+  /** Property {@code sim.base-rotation-depth}. */
   public int baseRotationDepth() {
     return baseRotationDepth;
   }
 
-  /** sim.fatigue-check-interval */
+  /** Property {@code sim.fatigue-check-interval}. */
   public int fatigueCheckInterval() {
     return fatigueCheckInterval;
   }
 
-  /** sim.defensive-swap-probability */
+  /** Property {@code sim.defensive-swap-probability}. */
   public double defensiveSwapProbability() {
     return defensiveSwapProbability;
   }
 
-  /** sim.foul-trouble-sit-probabilities */
+  /** Property {@code sim.foul-trouble-sit-probabilities}. */
   public double[] foulTroubleSitProbabilities() {
     return foulTroubleSitProbabilities;
   }
 
-  /** sim.foul-trouble-starter-bonus */
+  /** Property {@code sim.foul-trouble-starter-bonus}. */
   public double foulTroubleStarterBonus() {
     return foulTroubleStarterBonus;
   }
 
-  /** sim.foul-trouble-bench-discount-per-slot */
+  /** Property {@code sim.foul-trouble-bench-discount-per-slot}. */
   public double foulTroubleBenchDiscountPerSlot() {
     return foulTroubleBenchDiscountPerSlot;
   }
 
-  /** sim.foul-trouble-min-roster-factor */
+  /** Property {@code sim.foul-trouble-min-roster-factor}. */
   public double foulTroubleMinRosterFactor() {
     return foulTroubleMinRosterFactor;
   }
 
-  /** sim.technical-fouls-per-team-game */
+  /** Property {@code sim.technical-fouls-per-team-game}. */
   public double technicalFoulsPerTeamGame() {
     return technicalFoulsPerTeamGame;
   }
 
-  /** sim.flagrant-fouls-per-team-game */
+  /** Property {@code sim.flagrant-fouls-per-team-game}. */
   public double flagrantFoulsPerTeamGame() {
     return flagrantFoulsPerTeamGame;
   }
 
-  /** sim.flagrant-two-share */
+  /** Property {@code sim.flagrant-two-share}. */
   public double flagrantTwoShare() {
     return flagrantTwoShare;
   }
 
-  /** sim.non-shooting-foul-share */
+  /** Property {@code sim.non-shooting-foul-share}. */
   public double nonShootingFoulShare() {
     return nonShootingFoulShare;
   }
 
-  /** sim.foul-trouble-keep-probabilities */
+  /** Property {@code sim.foul-trouble-keep-probabilities}. */
   public double[] foulTroubleKeepProbabilities() {
     return foulTroubleKeepProbabilities;
   }
@@ -1568,22 +1568,34 @@ public class SimConfig {
     return foulTroubleKeepProbabilities[i];
   }
 
-  /** sim.shot-share-drive — §3.17 (#040 C). A RAW WEIGHT, normalized at the call site. */
+  /**
+   * Property {@code sim.shot-share-drive} — §3.17 (#040 C). A RAW WEIGHT, normalized at the call
+   * site.
+   */
   public double shotShareDrive() {
     return shotShareDrive;
   }
 
-  /** sim.shot-share-perimeter — §3.17 (#040 C). A RAW WEIGHT, normalized at the call site. */
+  /**
+   * Property {@code sim.shot-share-perimeter} — §3.17 (#040 C). A RAW WEIGHT, normalized at the
+   * call site.
+   */
   public double shotSharePerimeter() {
     return shotSharePerimeter;
   }
 
-  /** sim.shot-share-post — §3.17 (#040 C). A RAW WEIGHT, normalized at the call site. */
+  /**
+   * Property {@code sim.shot-share-post} — §3.17 (#040 C). A RAW WEIGHT, normalized at the call
+   * site.
+   */
   public double shotSharePost() {
     return shotSharePost;
   }
 
-  /** sim.shot-share-three — §3.17 (#040 C). A RAW WEIGHT, normalized at the call site. */
+  /**
+   * Property {@code sim.shot-share-three} — §3.17 (#040 C). A RAW WEIGHT, normalized at the call
+   * site.
+   */
   public double shotShareThree() {
     return shotShareThree;
   }
@@ -1602,7 +1614,7 @@ public class SimConfig {
     };
   }
 
-  /** sim.base-assist */
+  /** Property {@code sim.base-assist}. */
   public double baseAssist() {
     return baseAssist;
   }

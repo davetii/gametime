@@ -74,6 +74,8 @@ public class RotationState {
   private record Replacement(PlayerGameState player, boolean fallback) {}
 
   /**
+   * Creates one team's rotation.
+   *
    * @param squad the full rotation, ordered starters-first then bench ascending by rotationOrder
    *     (built by {@code GameSimulator.buildRotation}). Must contain at least 5 players.
    */
@@ -168,8 +170,8 @@ public class RotationState {
    *   <li><b>defensive swap</b> — {@link #runDefensiveSwap}, closing window only (#054)
    * </ol>
    *
-   * §3.14a's ejections extend tier 1, not a fourth path (#031 H) — an ejected player is filtered by
-   * {@link #eligible} exactly as a fouled-out one is, and {@link #replaceFouledOut()} forces him
+   * <p>§3.14a's ejections extend tier 1, not a fourth path (#031 H) — an ejected player is filtered
+   * by {@link #eligible} exactly as a fouled-out one is, and {@link #replaceFouledOut()} forces him
    * off.
    *
    * <p><b>§3.14a (decisions.md #032 B) added a second responsibility: the technical foul roll.</b>
@@ -217,8 +219,8 @@ public class RotationState {
     double foulTroubleRoll = rng.nextDouble();
     double technicalRoll = rng.nextDouble();
     double committerRoll = rng.nextDouble();
-    double swapRoll = rng.nextDouble();
-    PlayerGameState technicalCommitter = resolveTechnicalFoul(technicalRoll, committerRoll);
+    final double swapRoll = rng.nextDouble();
+    final PlayerGameState technicalCommitter = resolveTechnicalFoul(technicalRoll, committerRoll);
     replaceFouledOut();
     runFoulTroubleSub(foulTroubleRoll);
     boolean fatigueCheck = steps % config.fatigueCheckInterval() == 0;

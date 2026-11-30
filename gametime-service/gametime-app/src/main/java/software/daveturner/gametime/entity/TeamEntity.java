@@ -34,7 +34,7 @@ public class TeamEntity {
 
   @OneToOne(cascade = CascadeType.ALL)
   @JoinColumn(name = "gm_id", referencedColumnName = "id")
-  private GMEntity gm;
+  private GmEntity gm;
 
   public CoachEntity getCoach() {
     return coach;

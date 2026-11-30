@@ -43,7 +43,7 @@ class EntityMapperTest {
   public void entityToTeamInfoReturnsExpected() {
     TeamEntity entity = testTeamEntity();
     entity.setCoach(testCoachEntity());
-    entity.setGm(testGMEntity());
+    entity.setGm(testGmEntity());
     PlayerEntity player = testPLayerEntity();
     PlayerTeamEntity assignment = new PlayerTeamEntity();
     assignment.setPlayerId(player.getId());
@@ -93,7 +93,7 @@ class EntityMapperTest {
 
   @Test
   public void ensureEntityToGMReturnsExpected() {
-    GMEntity e = new GMEntity();
+    GmEntity e = new GmEntity();
     e.setFirstName(PLAYERFIRSTNAME);
     e.setLastName(PLAYERLASTNAME);
     GM gm = mapper.entityToGm(e);
@@ -117,12 +117,12 @@ class EntityMapperTest {
   @Test
   public void ensureEntityToTeamReturnsExpectedWithNullCoach() {
     TeamEntity entity = testTeamEntity();
-    entity.setGm(testGMEntity());
+    entity.setGm(testGmEntity());
     Team team = mapper.entityToTeam(entity, List.of(), Map.of());
     assertEquals(TEAMNAME, team.getName());
     assertEquals(TEAMID, team.getId().toString());
-    assertEquals(mapper.entityToGm(testGMEntity()).getFirstName(), team.getGm().getFirstName());
-    assertEquals(mapper.entityToGm(testGMEntity()).getLastName(), team.getGm().getLastName());
+    assertEquals(mapper.entityToGm(testGmEntity()).getFirstName(), team.getGm().getFirstName());
+    assertEquals(mapper.entityToGm(testGmEntity()).getLastName(), team.getGm().getLastName());
   }
 
   @Test
@@ -229,8 +229,8 @@ class EntityMapperTest {
     return entity;
   }
 
-  private GMEntity testGMEntity() {
-    GMEntity entity = new GMEntity();
+  private GmEntity testGmEntity() {
+    GmEntity entity = new GmEntity();
     entity.setFirstName(GMFIRSTNAME);
     entity.setLastName(GMLASTNAME);
     return entity;

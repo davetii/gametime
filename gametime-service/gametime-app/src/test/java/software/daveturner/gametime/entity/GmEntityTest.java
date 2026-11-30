@@ -4,14 +4,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.*;
 
-class GMEntityTest {
+class GmEntityTest {
 
-  GMEntity p1 = createGm("1");
+  GmEntity p1 = createGm("1");
 
-  GMEntity p2 = createGm("1");
-  GMEntity p3 = createGm("2");
+  GmEntity p2 = createGm("1");
+  GmEntity p3 = createGm("2");
 
-  GMEntity empty_gm = new GMEntity();
+  GmEntity empty_gm = new GmEntity();
 
   @Test
   void assertEquals() {
@@ -27,8 +27,8 @@ class GMEntityTest {
     Assertions.assertTrue(p1.toString().contains("id=1"));
   }
 
-  private GMEntity createGm(String id) {
-    GMEntity p = new GMEntity();
+  private GmEntity createGm(String id) {
+    GmEntity p = new GmEntity();
     p.setId(id);
     return p;
   }

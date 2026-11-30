@@ -175,7 +175,7 @@ public class GametimeServiceImp implements GametimeService {
 
   @Override
   public Team setLineup(String teamId, LineupRequest request) {
-    TeamEntity team = teamRepo.findById(teamId).orElseThrow(ResourceNotFoundException::new);
+    final TeamEntity team = teamRepo.findById(teamId).orElseThrow(ResourceNotFoundException::new);
     List<LineupEntry> entries = request == null ? null : request.getEntries();
     if (entries == null || entries.isEmpty()) {
       throw new ResourceBadRequestException("Lineup is empty");

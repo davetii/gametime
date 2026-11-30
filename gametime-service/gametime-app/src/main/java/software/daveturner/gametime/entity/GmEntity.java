@@ -12,7 +12,7 @@ import lombok.Data;
 @Entity
 @Table(name = "gm", schema = "gametime")
 @Data
-public class GMEntity {
+public class GmEntity {
 
   @Id
   @Column(name = "id", nullable = false)

@@ -18,24 +18,6 @@ public class ShotResolver {
   }
 
   /**
-   * §3.7 (decisions.md #025 A1, B2): does the defender block the shot? Rolled BEFORE the make/miss
-   * contest — {@code P(BLOCK)} is carved off the top of the shot outcome (Decision A1), and the
-   * make contest then runs on the remainder. A defender-vs-finisher contest ({@link
-   * SimConfig#blockProbability}): the defender's block skill ({@code rimProtection} at the rim /
-   * {@code shotContest} on jumpers) against the shooter's {@code finishing}, per-shot-type base
-   * rate, each side scaled by fatigue (a tired defender contests worse, a tired shooter finishes
-   * worse — same thumb-on-scale discipline as {@link #isMade}). Full energy ⇒ ×1.0.
-   */
-  public boolean isBlocked(
-      ShotType shotType, PlayerGameState shooter, PlayerGameState defender, RandomGenerator rng) {
-    double defenderSkill = defenderBlockSkillForShot(shotType, defender) * defender.fatigueFactor();
-    double shooterFinishing = shooter.getFinishing() * shooter.fatigueFactor();
-    double base = baseBlockProbability(shotType);
-    double prob = config.blockProbability(base, defenderSkill, shooterFinishing);
-    return rng.nextDouble() < prob;
-  }
-
-  /**
    * §3.4 (Decision C): {@code chemistryMultiplier} bends the contested make probability — the
    * shooter's {@code acumen} (shot-quality nudge) and the team-efficiency edge ({@code teamOffense}
    * − opponent {@code teamDefense}), combined in {@link SimConfig#chemistryMakeMultiplier}. 1.0 =
@@ -57,6 +39,24 @@ public class ShotResolver {
     double prob =
         config.clampProbability(
             chemistryMultiplier * config.shotContestProbability(base, offense, defense));
+    return rng.nextDouble() < prob;
+  }
+
+  /**
+   * §3.7 (decisions.md #025 A1, B2): does the defender block the shot? Rolled BEFORE the make/miss
+   * contest — {@code P(BLOCK)} is carved off the top of the shot outcome (Decision A1), and the
+   * make contest then runs on the remainder. A defender-vs-finisher contest ({@link
+   * SimConfig#blockProbability}): the defender's block skill ({@code rimProtection} at the rim /
+   * {@code shotContest} on jumpers) against the shooter's {@code finishing}, per-shot-type base
+   * rate, each side scaled by fatigue (a tired defender contests worse, a tired shooter finishes
+   * worse — same thumb-on-scale discipline as {@link #isMade}). Full energy ⇒ ×1.0.
+   */
+  public boolean isBlocked(
+      ShotType shotType, PlayerGameState shooter, PlayerGameState defender, RandomGenerator rng) {
+    double defenderSkill = defenderBlockSkillForShot(shotType, defender) * defender.fatigueFactor();
+    double shooterFinishing = shooter.getFinishing() * shooter.fatigueFactor();
+    double base = baseBlockProbability(shotType);
+    double prob = config.blockProbability(base, defenderSkill, shooterFinishing);
     return rng.nextDouble() < prob;
   }
 

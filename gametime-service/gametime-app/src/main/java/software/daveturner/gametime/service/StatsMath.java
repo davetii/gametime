@@ -57,29 +57,29 @@ public final class StatsMath {
       for (BoxScoreEntity b : rows) {
         v[0]++;
         v[1] += Boolean.TRUE.equals(b.getStarted()) ? 1 : 0;
-        v[2] += n(b.getPoints());
-        v[3] += n(b.getOffensiveRebounds());
-        v[4] += n(b.getDefensiveRebounds());
-        v[5] += n(b.getAssists());
-        v[6] += n(b.getSteals());
-        v[7] += n(b.getBlocks());
-        v[8] += n(b.getTurnovers());
-        v[9] += n(b.getFouls());
-        v[10] += n(b.getTechnicalFouls());
-        v[11] += n(b.getMinutes());
-        v[12] += n(b.getFieldGoalsAttempted());
-        v[13] += n(b.getFieldGoalsMade());
-        v[14] += n(b.getThreePointersAttempted());
-        v[15] += n(b.getThreePointersMade());
-        v[16] += n(b.getFreeThrowsAttempted());
-        v[17] += n(b.getFreeThrowsMade());
+        v[2] += orZero(b.getPoints());
+        v[3] += orZero(b.getOffensiveRebounds());
+        v[4] += orZero(b.getDefensiveRebounds());
+        v[5] += orZero(b.getAssists());
+        v[6] += orZero(b.getSteals());
+        v[7] += orZero(b.getBlocks());
+        v[8] += orZero(b.getTurnovers());
+        v[9] += orZero(b.getFouls());
+        v[10] += orZero(b.getTechnicalFouls());
+        v[11] += orZero(b.getMinutes());
+        v[12] += orZero(b.getFieldGoalsAttempted());
+        v[13] += orZero(b.getFieldGoalsMade());
+        v[14] += orZero(b.getThreePointersAttempted());
+        v[15] += orZero(b.getThreePointersMade());
+        v[16] += orZero(b.getFreeThrowsAttempted());
+        v[17] += orZero(b.getFreeThrowsMade());
       }
       return new Sums(
           v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[13],
           v[14], v[15], v[16], v[17]);
     }
 
-    private static int n(Integer i) {
+    private static int orZero(Integer i) {
       return i == null ? 0 : i;
     }
   }

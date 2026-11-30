@@ -28,7 +28,7 @@ record SimConfigSource(List<Static> statics, Map<String, Tunable> tunables) {
     private static final Pattern DECIMAL_MAX = Pattern.compile("@DecimalMax\\(\"([^\"]*)\"\\)");
     private static final Pattern MIN = Pattern.compile("@Min\\((?:value\\s*=\\s*)?(-?\\d+)L?\\)");
     private static final Pattern POSITIVE = Pattern.compile("@Positive\\b");
-    private static final Pattern SIZE = Pattern.compile("@Size\\(min\\s*=\\s*(\\d+),\\s*max\\s*=\\s*(\\d+)");
+    private static final Pattern SIZE = Pattern.compile("@Size\\(\\s*min\\s*=\\s*(\\d+),\\s*max\\s*=\\s*(\\d+)");
 
     static SimConfigSource parse(String source) {
         List<Static> statics = new ArrayList<>();

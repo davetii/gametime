@@ -7,9 +7,9 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 import software.daveturner.gametime.entity.BoxScoreEntity;
 import software.daveturner.gametime.entity.CoachEntity;
-import software.daveturner.gametime.entity.GMEntity;
 import software.daveturner.gametime.entity.GameEntity;
 import software.daveturner.gametime.entity.GameEventEntity;
+import software.daveturner.gametime.entity.GmEntity;
 import software.daveturner.gametime.entity.PlayerEntity;
 import software.daveturner.gametime.entity.PlayerTeamEntity;
 import software.daveturner.gametime.entity.PlayerTeamHistEntity;
@@ -289,7 +289,7 @@ public class EntityMapper {
     }
   }
 
-  protected GM entityToGm(GMEntity gmEntity) {
+  protected GM entityToGm(GmEntity gmEntity) {
     if (gmEntity == null) {
       return new GM();
     }
