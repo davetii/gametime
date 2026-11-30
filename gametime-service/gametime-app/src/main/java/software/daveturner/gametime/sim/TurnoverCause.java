@@ -11,6 +11,7 @@ package software.daveturner.gametime.sim;
  * team-level violations ({@link #SHOT_CLOCK_VIOLATION}, {@link #EIGHT_SECONDS_BACKCOURT_VIOLATION},
  * {@link #OVER_AND_BACK}) are team failures in reality but are charged to the on-ball player
  * anyway, rather than fabricating a separate "who caused the team violation" picker.
+ * {@link #DOUBLE_DRIBBLE} is unforced and charged like {@link #TRAVELLING}.
  *
  * <p>⚠ <b>{@link #LOST_BALL_OUT_OF_BOUNDS} is NOT §3.8's {@code OUT_OF_BOUNDS_*}</b> — this is a
  * live-ball handling turnover on {@code TURNOVER}; those are a missed shot leaving the court, on
@@ -29,6 +30,8 @@ public enum TurnoverCause {
   BAD_PASS("BAD_PASS"),
   /** A travelling violation. */
   TRAVELLING("TRAVELLING"),
+  /** A dribble violation. ⚠ Declared right after TRAVELLING, whose weight it splits (#056 D). */
+  DOUBLE_DRIBBLE("DOUBLE_DRIBBLE"),
   /** Lost the handle / stripped, ball out of bounds off the offense (live ball). */
   LOST_BALL_OUT_OF_BOUNDS("LOST_BALL_OUT_OF_BOUNDS"),
   /** Offensive three-seconds-in-the-lane violation. */

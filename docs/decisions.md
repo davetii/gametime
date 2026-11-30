@@ -561,3 +561,13 @@ Roster membership stays DERIVED from `player_team` (no row = free agent), never 
 - **G** — built, 10 seeds, every R3 figure to the decimal: team spread 43.4 → 6.06, ladder 29.8 → 4.1, late within 10 12.9% → 43.3%, foul-outs 0.30 → 0.15, every calibration row within noise. Personal fouls unmoved (19.20): the flagrant divisor stays. ⚠ Turnover elasticity 0.35 → 0.94 (nothing clamps).
 - **H** — ⚠ **game noise caps the close-game share**: zero skill effect gives only 26% / 47% within 5 / 10. The rest of the gap (residual sd ~17 vs ~14) is accepted (user call) → `gametime-iqs`. §3.28's swaps triple as a by-product, not re-tuned.
 - **I** — **gates Phase 5** (user call). Out: per-player shot-location spread (FG% sd 2.9 vs 6.0, `gametime-9up`), slot 1 (`gametime-asb`).
+
+### 056 — Double dribble (§3.30, `gametime-1hg`)
+
+**Date**: 2026-11
+
+- **A** — **`DOUBLE_DRIBBLE`, a tenth `TurnoverCause`**, outcome `DOUBLE_DRIBBLE`: an unforced cause like `TRAVELLING` (charged to the ball-handler, no counterparty, no draw, no second event). A dead-ball violation, not a live-ball turnover as the bead had it.
+- **B** — **flat weight `sim.to-weight-double-dribble` = 0.27** (user call), no lean: `ballSecurity` already decides whether the turnover happens. **TARGET (sourced): 0.27% of turnovers**, ESPN's `Double Dribble` label only, not `Disc Dribble` (user call; 2025-26 play-by-play, 95 of 35,699).
+- **C** — **the 0.27 comes out of `TRAVELLING`, 6.0 → 5.73** (user call): the weights still total 100, so the `STOLEN` share and steals do not move. Steals are on target (8.36 against a real 8.41). ⚠ Adding it on top dilutes `STOLEN` and moves steals.
+- **D** — **declared directly after `TRAVELLING`**: every other cause keeps its interval of the roll, so only some former `TRAVELLING` turnovers relabel and the RNG stream is unchanged. ⚠ Declared before `OFFENSIVE_FOUL`, it would move charges, and with them fouls, the bonus and the stream. 67 tunables / 32 statics.
+- **E** — **landed, 5 seeds: identical on the same seeds but for the cause mix** (`TRAVELLING` 947 → 901 + `DOUBLE_DRIBBLE` 46, 0.30%); no seeded test re-baselined. Out: re-weighting the other causes against the same data (the rare violations run 2–14× real, `gametime-3aw`) and `gametime-8yi`, which lands on its own (user call).

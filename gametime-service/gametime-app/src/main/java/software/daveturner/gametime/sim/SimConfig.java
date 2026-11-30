@@ -21,7 +21,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public class SimConfig {
 
-  // 32 public static final = a rule or the model's shape. 66 private final = a tunable, valued
+  // 32 public static final = a rule or the model's shape. 67 private final = a tunable, valued
   // only in application-baseline.properties (#035). ⚠ No initializers, no static aliases.
 
   // --- Possession count (Decision B) ---
@@ -122,6 +122,7 @@ public class SimConfig {
   private final double toWeightOffensiveFoul;
   private final double toWeightBadPass;
   private final double toWeightTravelling;
+  private final double toWeightDoubleDribble;
   private final double toWeightLostBallOob;
   private final double toWeightThreeSeconds;
   private final double toWeightEightSecondsBackcourt;
@@ -467,6 +468,7 @@ public class SimConfig {
       @DecimalMin("0.0") double toWeightOffensiveFoul,
       @DecimalMin("0.0") double toWeightBadPass,
       @DecimalMin("0.0") double toWeightTravelling,
+      @DecimalMin("0.0") double toWeightDoubleDribble,
       @DecimalMin("0.0") double toWeightLostBallOob,
       @DecimalMin("0.0") double toWeightThreeSeconds,
       @DecimalMin("0.0") double toWeightEightSecondsBackcourt,
@@ -547,6 +549,7 @@ public class SimConfig {
     this.toWeightOffensiveFoul = toWeightOffensiveFoul;
     this.toWeightBadPass = toWeightBadPass;
     this.toWeightTravelling = toWeightTravelling;
+    this.toWeightDoubleDribble = toWeightDoubleDribble;
     this.toWeightLostBallOob = toWeightLostBallOob;
     this.toWeightThreeSeconds = toWeightThreeSeconds;
     this.toWeightEightSecondsBackcourt = toWeightEightSecondsBackcourt;
@@ -743,6 +746,11 @@ public class SimConfig {
     return toWeightTravelling;
   }
 
+  /** Property {@code sim.to-weight-double-dribble}. */
+  public double toWeightDoubleDribble() {
+    return toWeightDoubleDribble;
+  }
+
   /** Property {@code sim.to-weight-lost-ball-oob}. */
   public double toWeightLostBallOob() {
     return toWeightLostBallOob;
@@ -929,7 +937,7 @@ public class SimConfig {
     return baseAssist;
   }
 
-  /** #035 E: the baseline profile, bound from the 66 tunables' only copy. */
+  /** #035 E: the baseline profile, bound from the 67 tunables' only copy. */
   public static SimConfig baseline() {
     Properties props = new Properties();
     try (InputStream in = new ClassPathResource(BASELINE_PROFILE_RESOURCE).getInputStream()) {
@@ -938,7 +946,7 @@ public class SimConfig {
       throw new IllegalStateException(
           "Could not read "
               + BASELINE_PROFILE_RESOURCE
-              + " — it is the only copy of the 66 profilable constants",
+              + " — it is the only copy of the 67 profilable constants",
           e);
     }
     StandardEnvironment env = new StandardEnvironment();
@@ -949,6 +957,6 @@ public class SimConfig {
             new IllegalStateException("Could not bind sim.* from " + BASELINE_PROFILE_RESOURCE));
   }
 
-  /** The baseline profile file — the single copy of the 66 profilable values. */
+  /** The baseline profile file — the single copy of the 67 profilable values. */
   public static final String BASELINE_PROFILE_RESOURCE = "application-baseline.properties";
 }

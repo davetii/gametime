@@ -28,7 +28,7 @@ Most of this file is derivable from three rules. Read them first.
 > **SECOND PARTICIPANT → A COLUMN. SECOND ACCOUNTING → AN EVENT. NEITHER → NOTHING.**
 
 This describes the engine as it stands, and it settles the recurring question
-("shouldn't a steal be its own event?"). It explains all nine turnover causes at once:
+("shouldn't a steal be its own event?"). It explains all ten turnover causes at once:
 
 - **`STOLEN`** has a second *participant* — a defender acted. → **a column**
   (`opponent_player_id`).
@@ -36,7 +36,7 @@ This describes the engine as it stands, and it settles the recurring question
   foul: `recordFoul()`, the bonus tally via `GameData.isInBonus`, the six-foul limit.
   Accounting cannot ride a column, because `isInBonus` counts **`FOUL` events**. → **two
   events**.
-- **The other seven causes** (`TRAVELLING`, `BAD_PASS`, `LOST_BALL_OUT_OF_BOUNDS`,
+- **The other eight causes** (`TRAVELLING`, `DOUBLE_DRIBBLE`, `BAD_PASS`, `LOST_BALL_OUT_OF_BOUNDS`,
   `SHOT_CLOCK_VIOLATION`, `3_SECONDS_VIOLATION`, `8_SECONDS_BACKCOURT_VIOLATION`,
   `OVER_AND_BACK`) have one actor, one fact, no second stat. → **nothing owed.** A second
   event would restate the first row with no new fact, at ~12 duplicate rows per game.
@@ -96,7 +96,7 @@ than from the emit site.
 migration, no API change. `play_type` is a **closed OpenAPI enum**
 (`[SHOT, TURNOVER, REBOUND, FOUL, FREE_THROW, JUMP_BALL, CHECK_IN, CHECK_OUT]`), so **a new play type is expensive**: an
 API change plus an unhandled case for every exhaustive consumer. That asymmetry is why
-nine turnover causes, technicals, flagrants and the non-shooting foul cost nothing, and
+ten turnover causes, technicals, flagrants and the non-shooting foul cost nothing, and
 why a `PlayType.STEAL` was rejected (every reader counting `TURNOVER` events would
 under-count by about 55%).
 
@@ -124,7 +124,7 @@ contract**, not unpopulated.
 | `SHOT` | `BLOCKED_2PT_DRIVE` · `BLOCKED_2PT_PERIMETER` · `BLOCKED_2PT_POST` · `BLOCKED_3PT` | shooter (the **victim**) | **the blocker** | — | — | Charges a missed FGA (no FGM; `+3PA` on a blocked three) and carries **no** assist. `BLOCKED_3PT` is rare (a closeout swat). Mirrors the steal: a defender-credit accumulator (`recordBlock()`) plus the counterparty column. **A `REBOUND` event follows** — since §3.21 (#043 E), exactly as off a `MISSED_*` shot. The flat four-way `BlockRecovery` draw (#025 D) picks the **side**; the `REBOUND` row then names **which of that side's five** secured it |
 | `TURNOVER` | `STOLEN` | ball-handler (the **victim**) | **the stealer** | — | — | ~56% of turnovers, kept dominant. |
 | `TURNOVER` | `OFFENSIVE_FOUL` | ball-handler | — *(the drawer is **not modelled**)* | — | — | The charge. ⚠ **Also emits a `FOUL` row below — two events, one occurrence.** ⚠ **`opponent` is null DELIBERATELY**: a charge has a real counterparty (the defender who drew it), but the engine never picks one and doing so requires a new RNG draw. See *The charge* |
-| `TURNOVER` | `SHOT_CLOCK_VIOLATION` · `BAD_PASS` · `TRAVELLING` · `LOST_BALL_OUT_OF_BOUNDS` · `3_SECONDS_VIOLATION` · `8_SECONDS_BACKCOURT_VIOLATION` · `OVER_AND_BACK` | ball-handler | — *(no counterparty exists)* | — | — | The seven unforced causes: one actor, one fact, nothing owed (rule 1). ⚠ `LOST_BALL_OUT_OF_BOUNDS` is **distinct** from `OUT_OF_BOUNDS_*` on `REBOUND` |
+| `TURNOVER` | `SHOT_CLOCK_VIOLATION` · `BAD_PASS` · `TRAVELLING` · `DOUBLE_DRIBBLE` · `LOST_BALL_OUT_OF_BOUNDS` · `3_SECONDS_VIOLATION` · `8_SECONDS_BACKCOURT_VIOLATION` · `OVER_AND_BACK` | ball-handler | — *(no counterparty exists)* | — | — | The eight unforced causes: one actor, one fact, nothing owed (rule 1). ⚠ `LOST_BALL_OUT_OF_BOUNDS` is **distinct** from `OUT_OF_BOUNDS_*` on `REBOUND` |
 | `FOUL` | `SHOOTING_FOUL` | **the defender** who committed it | **the fouled shooter** | — | defense | Stops a shot of **any** type; FTs follow — **3 if it stopped a `THREE`**, else 2. ⚠ **Note the orientation**: primary is the *committer* here, so the counterparty is on **offense**. A second roll re-partitions some of these into `NON_SHOOTING_FOUL`. ⚠ **Charges NO field-goal attempt** — see *Why a shooting foul is not folded into the `SHOT` event* |
 | `FOUL` | `NON_SHOOTING_FOUL` | the defender | **the fouled shooter** | — | defense | The same stopped-shot roll, re-partitioned by a second flat roll on the **already-charged** foul, so the foul total holds by construction. **No FTs outside the penalty, 2 bonus FTs inside it.** ⚠ The possession **ENDS either way** — deliberately wrong as basketball, and what protects the FGA budget |
 | `FOUL` | `OFFENSIVE_FOUL` | ball-handler (charged `recordFoul()`) | — *(as above)* | — | **offense** | The charge as a foul, emitted **in addition to** the `TURNOVER` row. ⚠ **`committing` = the OFFENSE** — with `REBOUNDING_FOUL_OFFENSE` the only two such sites, so the only paths that move the *defense* toward the bonus. Counts toward the bonus and the 6-foul limit; **not** flagrant-eligible; no FTs (the possession already ended) |
@@ -187,7 +187,7 @@ test asserts these stay empty. Three distinct reasons:
 | Reason | Events |
 |---|---|
 | **No individual victim is identified** — the foul is against the TEAM contesting the board. The bonus/flagrant FT shooter is a weighted **draw standing in for the award**, not the player who was pushed; using them would attribute the foul to someone the engine never decided was fouled | `REBOUNDING_FOUL_DEFENSE`, `REBOUNDING_FOUL_OFFENSE`, and a flagrant at the rebounding site |
-| **No counterparty exists at all** | `TECHNICAL_FOUL` (behavioral, no contest — the same premise that makes its FT shooter a best-shooter pick), every `CHECK_IN` and `CHECK_OUT` (a substitution swaps teammates, so the out and the in are two rows, never one row with the other in `opponent`), every `REBOUND` (a contest against four, with a winner but no named loser), every `FREE_THROW` (uncontested; the other side belongs to the `FOUL` that caused it), and the seven unforced turnover causes |
+| **No counterparty exists at all** | `TECHNICAL_FOUL` (behavioral, no contest — the same premise that makes its FT shooter a best-shooter pick), every `CHECK_IN` and `CHECK_OUT` (a substitution swaps teammates, so the out and the in are two rows, never one row with the other in `opponent`), every `REBOUND` (a contest against four, with a winner but no named loser), every `FREE_THROW` (uncontested; the other side belongs to the `FOUL` that caused it), and the eight unforced turnover causes |
 | **One exists but is not modelled** | `OFFENSIVE_FOUL` (both its events) — the charge-drawer is real, but the engine never picks one and doing so requires a new RNG draw |
 
 ---

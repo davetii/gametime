@@ -164,6 +164,11 @@ class TestPlayerFactory {
 
   // The baseline profile with one key overridden.
   static SimConfig baselineWith(String key, String value) {
+    return baselineWith(java.util.Map.of(key, value));
+  }
+
+  // The baseline profile with several keys overridden.
+  static SimConfig baselineWith(java.util.Map<String, String> overrides) {
     java.util.Properties props = new java.util.Properties();
     try (java.io.InputStream in =
         SimConfig.class.getClassLoader().getResourceAsStream(SimConfig.BASELINE_PROFILE_RESOURCE)) {
@@ -171,7 +176,7 @@ class TestPlayerFactory {
     } catch (java.io.IOException e) {
       throw new IllegalStateException(e);
     }
-    props.setProperty(key, value);
+    props.putAll(overrides);
     org.springframework.core.env.StandardEnvironment env =
         new org.springframework.core.env.StandardEnvironment();
     env.getPropertySources()
