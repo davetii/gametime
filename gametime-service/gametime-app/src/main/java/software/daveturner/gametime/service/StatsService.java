@@ -1,19 +1,24 @@
 package software.daveturner.gametime.service;
 
-import software.daveturner.gametime.model.*;
-
 import java.util.List;
+import software.daveturner.gametime.model.GameHighCategory;
+import software.daveturner.gametime.model.GameHighs;
+import software.daveturner.gametime.model.GameLogEntry;
+import software.daveturner.gametime.model.LeaderBoard;
+import software.daveturner.gametime.model.LeaderCategory;
+import software.daveturner.gametime.model.PlayerStats;
+import software.daveturner.gametime.model.TeamStats;
 
 /** Aggregates over box_score ⋈ game (decisions.md #045 C); never reads game_event. */
 public interface StatsService {
 
-    PlayerStats getPlayerStats(String playerId);
+  PlayerStats getPlayerStats(String playerId);
 
-    List<GameLogEntry> getPlayerGameLog(String playerId);
+  List<GameLogEntry> getPlayerGameLog(String playerId);
 
-    TeamStats getTeamStats(String teamId);
+  TeamStats getTeamStats(String teamId);
 
-    LeaderBoard getLeaders(LeaderCategory category, Integer limit);
+  LeaderBoard getLeaders(LeaderCategory category, Integer limit);
 
-    GameHighs getGameHighs(GameHighCategory category, Integer limit);
+  GameHighs getGameHighs(GameHighCategory category, Integer limit);
 }

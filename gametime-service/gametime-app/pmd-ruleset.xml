@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="gametime"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+    <description>
+        Gametime's PMD ruleset (gametime-1mj.1): PMD's quickstart ruleset plus a method
+        cyclomatic-complexity limit. The only place PMD rules, thresholds and exclusions live.
+        Lowering a threshold or excluding a rule needs Dave's sign-off.
+
+        Categories quickstart pulls rules from:
+          bestpractices  - unused code and API misuse that hides bugs.
+          codestyle      - a small set of readability rules quickstart judges uncontroversial.
+          design         - structural smells: over-coupled, over-long or needlessly complex code.
+          documentation  - only the few rules about empty or misplaced comments.
+          errorprone     - patterns that are usually bugs (equals/hashCode, empty catch, and so on).
+          multithreading - unsafe sharing and synchronization mistakes.
+          performance    - avoidable allocation and slow collection/string idioms.
+          security       - hard-coded crypto keys and IVs.
+    </description>
+
+    <rule ref="rulesets/java/quickstart.xml"/>
+
+    <rule ref="category/java/design.xml/CyclomaticComplexity">
+        <properties>
+            <property name="methodReportLevel" value="15"/>
+            <!-- Class totals scale with method count; 160 is a growth ceiling (Dave, 2026-11-29). -->
+            <property name="classReportLevel" value="160"/>
+        </properties>
+    </rule>
+
+</ruleset>

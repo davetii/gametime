@@ -95,6 +95,37 @@ traps are real and cost real time — but it is **guidance, not authority**.
 - **Hard constraints** (which are NOT conventions): Java 25, the Liquibase
   checksum, the JaCoCo gate, and Part 1 above.
 
+## Guardrails
+
+Build gates; each fails `mvn clean install`. ⚠ **Lowering a threshold, or adding a baseline,
+exclusion or rule exception, needs Dave's sign-off** (his rule, 2026-11, not a convention).
+Don't work around a red gate.
+
+| gate | config (the only place its thresholds live) | fails at |
+|---|---|---|
+| JaCoCo line coverage ≥ 0.80, per package | `gametime-app/pom.xml` (`jacoco-check`) | `install` |
+| ArchUnit architecture rules | `gametime-app/src/test/java/software/daveturner/gametime/ArchitectureRulesTest.java` | `test` |
+| PMD 7: quickstart + method cyclomatic complexity < 15 (class total < 160), main sources only | `gametime-app/pmd-ruleset.xml` | `verify` |
+| SpotBugs 4.10.5: effort Max, threshold Low, any finding fails, main classes only | effort/threshold: `gametime-app/pom.xml` (`spotbugs-check`); every exclusion: `gametime-app/spotbugs-exclude.xml` | `verify` |
+| Checkstyle 14.5.0: Google Java Style (pinned google_checks, severity error), main sources only | `gametime-app/checkstyle.xml` (every module, threshold and suppression) | `verify` |
+
+**The code style is Google Java Style, enforced by Checkstyle** (2-space indent, 100 columns, no
+wildcard imports). **Checkstyle is lint only**: it reports and fails, it never rewrites code; fix
+findings by hand. The ruleset is a pinned copy of 14.5.0's `google_checks.xml`; its header lists
+every change. No inline suppression works (`// CHECKSTYLE:OFF`, `CHECKSTYLE.SUPPRESS` and
+`@SuppressWarnings("checkstyle:…")` have no filter behind them), and no rule requires a comment.
+The one-time reformat is in `.git-blame-ignore-revs` (`git config blame.ignoreRevsFile .git-blame-ignore-revs`).
+**All four gates cover main sources only**; test sources are out of scope (Dave, 2026-11-29).
+Checkstyle is declared first at `verify`, then SpotBugs, PMD, JaCoCo, so lint reports first.
+SpotBugs is declared before PMD and JaCoCo, so its findings report before theirs. Lombok-generated
+entity members are excluded through the filter (they carry `@lombok.Generated`), so there
+is no `lombok.config` and no `spotbugs-annotations` dependency.
+
+The ArchUnit rules: `sim` never depends on `GametimeService`/`GametimeServiceImp` (bean
+cycle; read teams through `TeamQueryService`); `entity` never depends on `service` or
+`sim`; the generated `api`/`model` packages hold only the `V1ApiDelegate` implementation
+and the `@RestControllerAdvice`. ArchUnit must stay ≥ 1.4.1 to read Java 25 classfiles.
+
 ## Where things live
 
 ```

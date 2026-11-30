@@ -5,21 +5,21 @@ import org.junit.jupiter.api.Test;
 
 public class PassingSkillCalculatorTest extends SkillSetCalculatorUnitTest {
 
-    @BeforeEach
-    public void setup() {
-        calc = new PassingSkillCalculator();
-        player = BASE_PLAYER();
-    }
+  @BeforeEach
+  public void setup() {
+    calc = new PassingSkillCalculator();
+    player = BASE_PLAYER();
+  }
 
-    @Test
-    public void ensureAveragePassingReturnsExpected() {
-        assertPlayer(AVERAGE_SKILLSET, calc);
-    }
+  @Test
+  public void ensureAveragePassingReturnsExpected() {
+    assertPlayer(AVERAGE_SKILLSET, calc);
+  }
 
-    @Test
-    public void ensureHighHandleAndIntelligencePassWell() {
-        player.setHandle(16);
-        player.setIntelligence(16);
-        assertPlayer(16.5d, calc);
-    }
+  @Test
+  public void ensureHighHandleAndIntelligencePassWell() {
+    player.setHandle(16);
+    player.setIntelligence(16);
+    assertPlayer(16.5d, calc);
+  }
 }

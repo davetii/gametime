@@ -10,11 +10,11 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public record StatsConfig(@NotNull @Valid Leaders leaders) {
 
-    public record Leaders(@NotNull Double minGamesFraction,
-                          @NotNull Double minFgmPerGame,
-                          @NotNull Double min3pmPerGame,
-                          @NotNull Double minFtmPerGame,
-                          @NotNull Integer defaultLimit,
-                          @NotNull Integer maxLimit) {
-    }
+  public record Leaders(
+      @NotNull Double minGamesFraction,
+      @NotNull Double minFgmPerGame,
+      @NotNull Double min3pmPerGame,
+      @NotNull Double minFtmPerGame,
+      @NotNull Integer defaultLimit,
+      @NotNull Integer maxLimit) {}
 }

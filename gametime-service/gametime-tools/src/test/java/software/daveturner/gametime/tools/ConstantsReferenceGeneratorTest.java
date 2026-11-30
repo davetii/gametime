@@ -135,7 +135,11 @@ class ConstantsReferenceGeneratorTest {
     }
 
     private static List<String> expectedStaticNames(String bindingTest) {
-        int start = bindingTest.indexOf("EXPECTED_STATIC = List.of(");
+        Matcher decl = Pattern.compile("EXPECTED_STATIC\\s*=\\s*List\\.of\\(").matcher(bindingTest);
+        if (!decl.find()) {
+            throw new IllegalStateException("EXPECTED_STATIC = List.of( not found in the binding test");
+        }
+        int start = decl.start();
         int end = bindingTest.indexOf(");", start);
         String body = bindingTest.substring(start, end).replaceAll("//[^\n]*", "");
         Matcher m = Pattern.compile("\"([A-Z][A-Z0-9_]*)\"").matcher(body);
