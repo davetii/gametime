@@ -200,6 +200,7 @@ public class EntityMapper {
         event.setPrimaryPlayerId(e.getPrimaryPlayerId());
         event.setAssistPlayerId(e.getAssistPlayerId());
         event.setOpponentPlayerId(e.getOpponentPlayerId());
+        event.setCommittingTeamId(e.getCommittingTeamId());
         return event;
     }
 

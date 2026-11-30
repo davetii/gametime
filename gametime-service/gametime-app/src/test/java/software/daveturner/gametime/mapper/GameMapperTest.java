@@ -93,7 +93,37 @@ class GameMapperTest {
         GameEvent ev = mapper.entityToGameEvent(e);
 
         assertNull(ev.getAssistPlayerId());
+        assertNull(ev.getCommittingTeamId());
         assertEquals(GameEvent.PlayTypeEnum.TURNOVER, ev.getPlayType());
+    }
+
+    @Test
+    void entityToGameEventMapsTheFoulsCommittingTeam() {
+        GameEventEntity e = new GameEventEntity();
+        e.setOffenseTeamId("BOS");
+        e.setDefenseTeamId("LA");
+        e.setPlayType(PlayType.FOUL);
+        e.setOutcome("REBOUNDING_FOUL_OFFENSE");
+        e.setPrimaryPlayerId("crasher");
+        e.setCommittingTeamId("BOS");
+
+        GameEvent ev = mapper.entityToGameEvent(e);
+
+        assertEquals("BOS", ev.getCommittingTeamId());
+    }
+
+    @Test
+    void entityToGameEventCarriesThePlayersTeamOnCheckInAndCheckOut() {
+        for (PlayType type : List.of(PlayType.CHECK_IN, PlayType.CHECK_OUT)) {
+            GameEventEntity e = new GameEventEntity();
+            e.setOffenseTeamId("BOS");
+            e.setDefenseTeamId("LA");
+            e.setPlayType(type);
+            e.setPrimaryPlayerId("sub");
+            e.setCommittingTeamId("LA");
+
+            assertEquals("LA", mapper.entityToGameEvent(e).getCommittingTeamId(), type.name());
+        }
     }
 
     @Test
