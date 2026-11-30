@@ -133,6 +133,13 @@
             <version>3.13.0</version>
             <scope>test</scope>
         </dependency>
+        <!-- Architecture rules (ArchitectureRulesTest). 1.4.1+ reads Java 25 classfiles. -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.5.1</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.jacoco</groupId>
             <artifactId>jacoco-maven-plugin</artifactId>

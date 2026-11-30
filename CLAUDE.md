@@ -95,6 +95,22 @@ traps are real and cost real time — but it is **guidance, not authority**.
 - **Hard constraints** (which are NOT conventions): Java 25, the Liquibase
   checksum, the JaCoCo gate, and Part 1 above.
 
+## Guardrails
+
+Build gates; each fails `mvn clean install`. ⚠ **Lowering a threshold, or adding a baseline,
+exclusion or rule exception, needs Dave's sign-off** (his rule, 2026-11, not a convention).
+Don't work around a red gate.
+
+| gate | config (the only place its thresholds live) | fails at |
+|---|---|---|
+| JaCoCo line coverage ≥ 0.80, per package | `gametime-app/pom.xml` (`jacoco-check`) | `install` |
+| ArchUnit architecture rules | `gametime-app/src/test/java/software/daveturner/gametime/ArchitectureRulesTest.java` | `test` |
+
+The ArchUnit rules: `sim` never depends on `GametimeService`/`GametimeServiceImp` (bean
+cycle; read teams through `TeamQueryService`); `entity` never depends on `service` or
+`sim`; the generated `api`/`model` packages hold only the `V1ApiDelegate` implementation
+and the `@RestControllerAdvice`. ArchUnit must stay ≥ 1.4.1 to read Java 25 classfiles.
+
 ## Where things live
 
 ```
